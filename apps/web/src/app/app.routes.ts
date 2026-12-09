@@ -100,6 +100,13 @@ export const routes: Routes = [
                 redirectTo: workspaceEntryRedirect,
             },
             {
+                path: 'home',
+                loadComponent: () =>
+                    import('@iptvnator/workspace/dashboard/feature').then(
+                        (c) => c.MimetHomeComponent
+                    ),
+            },
+            {
                 path: 'dashboard',
                 canActivate: [dashboardAccessGuard],
                 loadComponent: () =>

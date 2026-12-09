@@ -38,3 +38,4 @@ export type {
     DashboardRecentContentSkeletonInput,
     DashboardSourceActionId,
 } from './lib/rails/dashboard-rail.utils';
+export * from './lib/home/mimet-home.component';

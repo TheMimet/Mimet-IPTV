@@ -1,0 +1,49 @@
+<section class="mimet-home">
+    <h1 class="mimet-home__title">{{ 'MIMET_HOME.TITLE' | translate }}</h1>
+
+    @if (sources().length > 1) {
+        <div class="mimet-home__sources" role="radiogroup">
+            @for (source of sources(); track source._id) {
+                <button
+                    type="button"
+                    class="mimet-home__source"
+                    role="radio"
+                    [attr.aria-checked]="source._id === activeSource()?._id"
+                    [class.is-active]="source._id === activeSource()?._id"
+                    (click)="pickSource(source._id)"
+                >
+                    {{ source.title }}
+                </button>
+            }
+        </div>
+    }
+
+    @if (activeSource()) {
+        <div class="mimet-home__cards">
+            @for (card of cards; track card.section) {
+                <button
+                    type="button"
+                    class="mimet-home__card"
+                    [attr.data-section]="card.section"
+                    (click)="open(card.section)"
+                >
+                    <mat-icon class="mimet-home__icon">{{ card.icon }}</mat-icon>
+                    <span class="mimet-home__label">{{
+                        card.labelKey | translate
+                    }}</span>
+                </button>
+            }
+        </div>
+    } @else {
+        <div class="mimet-home__empty">
+            <p>{{ 'MIMET_HOME.NO_SOURCE' | translate }}</p>
+            <button
+                type="button"
+                class="mimet-home__source is-active"
+                (click)="addSource()"
+            >
+                {{ 'MIMET_HOME.ADD_SOURCE' | translate }}
+            </button>
+        </div>
+    }
+</section>

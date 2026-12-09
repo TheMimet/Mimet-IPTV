@@ -2935,5 +2935,14 @@
             "BUTTON": "Profil: {{name}}. Profil değiştir",
             "MANAGE": "Profilleri yönet"
         }
+    },
+    "MIMET_HOME": {
+        "TITLE": "Ne izlemek istersin?",
+        "LIVE": "Canlı TV",
+        "SERIES": "Diziler",
+        "MOVIES": "Filmler",
+        "NO_SOURCE": "Başlamak için Xtream (get.php) linkini kaynak olarak ekle.",
+        "ADD_SOURCE": "Kaynak ekle",
+        "RAIL": "Ana sayfa"
     }
 }
