@@ -1,8 +1,9 @@
 name: Windows kurulum dosyası
 
 # Mimet-IPTV için tek iş akışı: Windows x64 NSIS kurulum dosyasını derler.
-# Pull request ve main push'larında dosya "Artifacts" olarak yüklenir.
-# v*.*.* etiketi push'landığında ayrıca bir GitHub Release oluşturulur.
+# Pull request derlemelerinde dosya sadece "Artifacts" olarak yüklenir.
+# main'e her push'ta package.json sürümüyle (v<sürüm>) bir GitHub Release
+# oluşturulur ya da aynı sürümün Release'i güncellenir.
 on:
     push:
         branches: [main]
@@ -104,15 +105,24 @@ jobs:
     release:
         name: GitHub Release oluştur
         needs: build-windows
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push'
         runs-on: ubuntu-latest
         permissions:
             contents: write
         steps:
+            - uses: actions/checkout@v4
+
+            - name: Sürümü oku
+              id: version
+              run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
             - uses: actions/download-artifact@v4
               with:
                   name: Mimet-IPTV-windows
                   path: artifacts
             - uses: softprops/action-gh-release@v2
               with:
+                  tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.version.outputs.tag }}
+                  target_commitish: ${{ github.sha }}
+                  name: Mimet-IPTV ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.version.outputs.tag }}
                   files: artifacts/**
