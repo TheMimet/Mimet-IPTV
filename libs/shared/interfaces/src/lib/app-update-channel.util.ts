@@ -44,8 +44,8 @@ interface AppUpdateRepository {
 }
 
 const APP_UPDATE_REPOSITORIES: Record<AppUpdateChannel, AppUpdateRepository> = {
-    stable: { owner: '4gray', repo: 'iptvnator' },
-    nightly: { owner: '4gray', repo: 'iptvnator-nightly' },
+    stable: { owner: 'TheMimet', repo: 'Mimet-IPTV' },
+    nightly: { owner: 'TheMimet', repo: 'Mimet-IPTV' },
 };
 
 export function appUpdateRepository(
