@@ -5,11 +5,11 @@ export const PREFERRED_LANGUAGE_STORAGE_KEY = 'iptvnator:preferred-language';
 /** Read the saved hint before IndexedDB settings are available. */
 export function getInitialLanguage(): Language {
     try {
-        return normalizeAppLanguage(
-            localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY)
-        );
+        const saved = localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY);
+        // Mimet-IPTV: Turkish until the user picks another language.
+        return saved ? normalizeAppLanguage(saved) : Language.TURKISH;
     } catch {
-        return Language.ENGLISH;
+        return Language.TURKISH;
     }
 }
 

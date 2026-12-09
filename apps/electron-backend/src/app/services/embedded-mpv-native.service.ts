@@ -940,7 +940,7 @@ export class EmbeddedMpvNativeService {
         mkdirSync(directory, { recursive: true });
 
         const fallbackChannelName =
-            options.title || session.title || 'IPTVnator recording';
+            options.title || session.title || 'Mimet-IPTV kaydı';
         const targetPath = this.reserveRecordingTargetPath(
             directory,
             fallbackChannelName
@@ -1542,7 +1542,7 @@ export class EmbeddedMpvNativeService {
             .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
             .replace(/\s+/g, ' ')
             .trim();
-        return (normalized || 'IPTVnator recording').slice(0, 120);
+        return (normalized || 'Mimet-IPTV kaydı').slice(0, 120);
     }
 
     private formatRecordingTimestamp(date: Date): string {
@@ -1606,7 +1606,7 @@ export class EmbeddedMpvNativeService {
             return 'Embedded MPV is not available in sandboxed Flatpak/Snap packages because they cannot access a system mpv executable. Use the built-in player, or install the .deb/.rpm/AppImage package to enable Embedded MPV.';
         }
 
-        return 'Embedded MPV on Linux requires the mpv executable on PATH. Install the mpv package for your distribution and restart IPTVnator.';
+        return 'Embedded MPV on Linux requires the mpv executable on PATH. Install the mpv package for your distribution and restart Mimet-IPTV.';
     }
 
     private isInvalidLinuxWaylandWindowHandle(windowHandle: Buffer): boolean {

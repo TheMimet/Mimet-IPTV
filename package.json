@@ -1,12 +1,12 @@
 {
-    "name": "iptvnator",
+    "name": "mimet-iptv",
     "version": "0.25.0",
     "engines": {
         "node": "^22.23.4 || ^24.22.1"
     },
     "license": "MIT",
     "description": "IPTV player application.",
-    "homepage": "https://github.com/4gray/iptvnator",
+    "homepage": "https://github.com/TheMimet/Mimet-IPTV",
     "author": {
         "name": "4gray",
         "email": "fourgray@proton.me"
