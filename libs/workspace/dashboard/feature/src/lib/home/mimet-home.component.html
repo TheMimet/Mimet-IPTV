@@ -36,10 +36,27 @@
         </div>
     } @else {
         <div class="mimet-home__empty">
-            <p>{{ 'MIMET_HOME.NO_SOURCE' | translate }}</p>
+            @if (convertibleM3u(); as m3u) {
+                <p>
+                    {{
+                        'MIMET_HOME.CONVERT_HINT'
+                            | translate: { title: m3u.title }
+                    }}
+                </p>
+                <button
+                    type="button"
+                    class="mimet-home__source is-active"
+                    (click)="convertM3u()"
+                >
+                    {{ 'MIMET_HOME.CONVERT' | translate }}
+                </button>
+            } @else {
+                <p>{{ 'MIMET_HOME.NO_SOURCE' | translate }}</p>
+            }
             <button
                 type="button"
-                class="mimet-home__source is-active"
+                class="mimet-home__source"
+                [class.is-active]="!convertibleM3u()"
                 (click)="addSource()"
             >
                 {{ 'MIMET_HOME.ADD_SOURCE' | translate }}
