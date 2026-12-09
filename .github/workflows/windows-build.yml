@@ -1,0 +1,109 @@
+name: Windows kurulum dosyası
+
+# Mimet-IPTV için tek iş akışı: Windows x64 NSIS kurulum dosyasını derler.
+# Pull request ve main push'larında dosya "Artifacts" olarak yüklenir.
+# v*.*.* etiketi push'landığında ayrıca bir GitHub Release oluşturulur.
+on:
+    push:
+        branches: [main]
+        tags: ['v*.*.*']
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    build-windows:
+        name: Windows x64 derlemesi
+        runs-on: windows-2022
+        timeout-minutes: 120
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: 'pnpm'
+
+            - name: Bağımlılıkları kur
+              run: pnpm install --frozen-lockfile
+
+            - name: Derleme commit'ini yaz
+              env:
+                  BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: node tools/build/inject-build-commit.mjs
+
+            - name: Arayüzü derle
+              run: pnpm nx build web --skip-nx-cache
+
+            - name: Gömülü MPV sürümünü çöz
+              id: mpv-pin
+              shell: bash
+              run: node tools/embedded-mpv/windows-runtime-pin.mjs --github-output
+
+            - name: Gömülü MPV'yi hazırla
+              shell: bash
+              env:
+                  WINDOWS_RUNTIME_URL: ${{ steps.mpv-pin.outputs.url }}
+                  WINDOWS_RUNTIME_SHA256: ${{ steps.mpv-pin.outputs.sha256 }}
+              run: |
+                  set -euo pipefail
+                  pnpm embedded-mpv:stage-runtime:windows-archive -- "${WINDOWS_RUNTIME_URL}" "${WINDOWS_RUNTIME_SHA256}"
+
+            - name: Arka ucu derle
+              env:
+                  IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+                  IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+                  IPTVNATOR_REQUIRE_EMBEDDED_MPV: '1'
+              run: pnpm run build:backend
+
+            - name: Sadece x64 hedefle
+              shell: bash
+              run: |
+                  node -e "
+                    const fs = require('fs');
+                    const cfg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
+                    for (const t of cfg.win.target) if (typeof t === 'object') t.arch = ['x64'];
+                    fs.writeFileSync('electron-builder.json', JSON.stringify(cfg, null, 4) + '\n');
+                  "
+
+            - name: Kurulum dosyasını oluştur
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+                  IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+                  IPTVNATOR_REQUIRE_EMBEDDED_MPV: '1'
+              run: pnpm run make:app -- --publishPolicy=never
+
+            - name: Kurulum dosyasını yükle
+              uses: actions/upload-artifact@v4
+              with:
+                  name: Mimet-IPTV-windows
+                  path: |
+                      dist/executables/*.exe
+                      dist/executables/latest.yml
+                      dist/executables/*.blockmap
+                  retention-days: 30
+
+    release:
+        name: GitHub Release oluştur
+        needs: build-windows
+        if: startsWith(github.ref, 'refs/tags/v')
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v4
+              with:
+                  name: Mimet-IPTV-windows
+                  path: artifacts
+            - uses: softprops/action-gh-release@v2
+              with:
+                  files: artifacts/**
