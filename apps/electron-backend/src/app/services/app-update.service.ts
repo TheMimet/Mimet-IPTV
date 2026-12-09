@@ -356,7 +356,8 @@ export class AppUpdateService {
             this.options.prepareQuit?.();
 
             try {
-                this.updater.quitAndInstall();
+                // Mimet-IPTV: install silently (no NSIS wizard) and relaunch.
+                this.updater.quitAndInstall(true, true);
             } catch (error) {
                 this.handleError(error);
             }
