@@ -83,7 +83,7 @@ export function createSettingsForm(
             : {}),
         streamFormat: StreamFormat.AutoStreamFormat,
         openStreamOnDoubleClick: false,
-        language: Language.ENGLISH,
+        language: Language.TURKISH,
         showCaptions: false,
         showDashboard: true,
         dashboardRails: formBuilder.group({
