@@ -6,3 +6,4 @@ export * from './lib/portal-playback-positions';
 export * from './lib/portal-player';
 export * from './lib/portal-shell-actions';
 export * from './lib/portal-watch-state-classifier';
+export * from './lib/portal-catalog-top-row';

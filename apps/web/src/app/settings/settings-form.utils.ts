@@ -67,7 +67,7 @@ export function createSettingsForm(
     supportsEpgDisplay = supportsEpg
 ) {
     const form = formBuilder.group({
-        player: [VideoPlayer.VideoJs],
+        player: [VideoPlayer.EmbeddedMpv],
         webPlayerSharedControls: true,
         playerAmbientMode: false,
         detailTrailerBackdrop: false,

@@ -63,6 +63,7 @@ import { PwaService } from './services/pwa.service';
 import { shouldEnableServiceWorker } from './services/runtime-config';
 import { LazyStalkerPlaylistConnectionEditor } from './services/lazy-stalker-playlist-connection-editor';
 import { provideWorkspaceShellActions } from './services/workspace-shell-actions.service';
+import { PORTAL_CATALOG_TOP_ROW_COMPONENT } from '@iptvnator/portal/shared/util/tokens';
 import {
     provideSourceSync,
     sourceAuthInterceptor,
@@ -100,6 +101,14 @@ export function DataFactory() {
 export const appConfig: ApplicationConfig = {
     providers: [
         provideZonelessChangeDetection(),
+        // Mimet-IPTV: "Continue watching" row above Movies and Series.
+        {
+            provide: PORTAL_CATALOG_TOP_ROW_COMPONENT,
+            useValue: () =>
+                import('@iptvnator/workspace/dashboard/feature').then(
+                    (m) => m.MimetContinueRowComponent
+                ),
+        },
         provideRouter(routes, withComponentInputBinding()),
         // No provideAnimations(): nothing declares an Angular animation
         // trigger, and Material 22 animates with CSS, reading

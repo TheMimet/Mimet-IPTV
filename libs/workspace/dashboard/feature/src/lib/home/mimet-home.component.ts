@@ -9,8 +9,15 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe } from '@ngx-translate/core';
-import { selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
-import type { PlaylistMeta } from '@iptvnator/shared/interfaces';
+import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
+import {
+    createRandomId,
+    extractXtreamCredentialsFromUrl,
+    normalizeXtreamServerUrl,
+    XTREAM_CONTENT_TYPES,
+    type Playlist,
+    type PlaylistMeta,
+} from '@iptvnator/shared/interfaces';
 
 export type MimetHomeSection = 'live' | 'series' | 'vod';
 
@@ -42,6 +49,35 @@ export function sortHomeSources(playlists: PlaylistMeta[]): PlaylistMeta[] {
         );
 }
 
+/**
+ * An M3U source whose link is an Xtream download URL
+ * (`.../get.php?username=..&password=..`) can be added as an Xtream source.
+ */
+export function xtreamFromM3uSource(
+    playlist: PlaylistMeta
+): Pick<Playlist, 'serverUrl' | 'username' | 'password'> | null {
+    if (playlist.serverUrl || playlist.macAddress || !playlist.url) {
+        return null;
+    }
+    try {
+        const url = new URL(playlist.url.trim());
+        if (!/\/(?:get|player_api|panel_api)\.php\/?$/i.test(url.pathname)) {
+            return null;
+        }
+        const credentials = extractXtreamCredentialsFromUrl(playlist.url);
+        if (!credentials) {
+            return null;
+        }
+        return {
+            serverUrl: normalizeXtreamServerUrl(playlist.url),
+            username: credentials.username,
+            password: credentials.password,
+        };
+    } catch {
+        return null;
+    }
+}
+
 export function mimetHomeSectionLink(
     playlistId: string,
     section: MimetHomeSection
@@ -62,7 +98,8 @@ export function mimetHomeSectionLink(
 })
 export class MimetHomeComponent {
     private readonly router = inject(Router);
-    private readonly playlists = inject(Store).selectSignal(
+    private readonly store = inject(Store);
+    private readonly playlists = this.store.selectSignal(
         selectAllPlaylistsMeta
     );
 
@@ -74,6 +111,35 @@ export class MimetHomeComponent {
         const picked = this.pickedId();
         return sources.find((s) => s._id === picked) ?? sources[0] ?? null;
     });
+
+    /** First M3U source that can be added as Xtream, when none exists yet. */
+    readonly convertibleM3u = computed(() =>
+        this.sources().length > 0
+            ? null
+            : (this.playlists().find((p) => xtreamFromM3uSource(p)) ?? null)
+    );
+
+    convertM3u(): void {
+        const source = this.convertibleM3u();
+        const connection = source ? xtreamFromM3uSource(source) : null;
+        if (!source || !connection) {
+            return;
+        }
+        const id = createRandomId();
+        this.store.dispatch(
+            PlaylistActions.addPlaylist({
+                playlist: {
+                    _id: id,
+                    title: source.title,
+                    importDate: new Date().toISOString(),
+                    userAgent: source.userAgent || undefined,
+                    xtreamContentTypes: [...XTREAM_CONTENT_TYPES],
+                    ...connection,
+                } as Playlist,
+            })
+        );
+        this.pickedId.set(id);
+    }
 
     pickSource(id: string): void {
         this.pickedId.set(id);
