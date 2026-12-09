@@ -23,7 +23,7 @@ import {
 
 /** Defaults and boot-time helpers of `SettingsStore`, split out for size. */
 export const DEFAULT_SETTINGS = {
-    player: VideoPlayer.VideoJs,
+    player: VideoPlayer.EmbeddedMpv,
     webPlayerSharedControls: true,
     playerAmbientMode: false,
     detailTrailerBackdrop: false,
