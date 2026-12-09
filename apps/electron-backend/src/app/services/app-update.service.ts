@@ -208,7 +208,8 @@ export class AppUpdateService {
         if (this.supportedSelfUpdate) {
             this.updater = this.resolveUpdater(options.updater);
             this.updater.autoDownload = false;
-            this.updater.autoInstallOnAppQuit = false;
+            // Mimet-IPTV: a downloaded update installs silently on quit.
+            this.updater.autoInstallOnAppQuit = true;
             this.attachUpdaterEvents(this.updater);
         }
     }
@@ -378,6 +379,9 @@ export class AppUpdateService {
             release,
             status: ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Available,
         });
+        // Mimet-IPTV: download in the background while the app keeps
+        // running; the user only restarts (or it installs on quit).
+        void this.downloadUpdate().catch(() => undefined);
     }
 
     handleUpdateNotAvailable(info: AppUpdateInfo): void {
