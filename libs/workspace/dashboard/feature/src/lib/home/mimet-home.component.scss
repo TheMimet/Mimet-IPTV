@@ -1,0 +1,103 @@
+:host {
+    display: block;
+    height: 100%;
+    overflow: auto;
+}
+
+.mimet-home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    min-height: 100%;
+    padding: 32px;
+    box-sizing: border-box;
+}
+
+.mimet-home__title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface);
+}
+
+.mimet-home__sources {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.mimet-home__source {
+    padding: 8px 16px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mat-sys-on-surface);
+    font: inherit;
+    cursor: pointer;
+
+    &.is-active {
+        background: var(--mat-sys-primary);
+        border-color: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+    }
+}
+
+.mimet-home__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(180px, 280px));
+    gap: 24px;
+
+    @media (max-width: 720px) {
+        grid-template-columns: minmax(180px, 320px);
+    }
+}
+
+.mimet-home__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 20px;
+    background: var(--mat-sys-surface-container);
+    color: var(--mat-sys-on-surface);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        transform 120ms ease,
+        background-color 120ms ease,
+        border-color 120ms ease;
+
+    &:hover,
+    &:focus-visible {
+        transform: translateY(-2px);
+        background: var(--mat-sys-surface-container-high);
+        border-color: var(--mat-sys-primary);
+        outline: none;
+    }
+}
+
+.mimet-home__icon {
+    width: 64px;
+    height: 64px;
+    font-size: 64px;
+    color: var(--mat-sys-primary);
+}
+
+.mimet-home__label {
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.mimet-home__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: var(--mat-sys-on-surface-variant);
+}

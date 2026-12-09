@@ -6,6 +6,9 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { parseWorkspaceShellRoute } from './navigation/workspace-shell-route.utils';
 
+export const MIMET_HOME_PATH = '/workspace/home';
+const MIMET_HOME_ON_STARTUP = true;
+
 const LAST_RESTORABLE_ROUTE_STORAGE_KEY = 'workspace-last-restorable-route-v1';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +18,11 @@ export class WorkspaceStartupPreferencesService {
 
     async resolveInitialWorkspacePath(): Promise<string> {
         await this.settingsStore.loadSettings();
+
+        // Mimet-IPTV: always start on the Live TV / Series / Movies screen.
+        if (MIMET_HOME_ON_STARTUP) {
+            return MIMET_HOME_PATH;
+        }
 
         const showDashboard = this.showDashboard();
         const firstViewPath = this.getFirstAvailableWorkspacePath(showDashboard);

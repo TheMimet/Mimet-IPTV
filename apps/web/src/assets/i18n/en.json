@@ -2935,5 +2935,14 @@
             "BUTTON": "Profile: {{name}}. Switch profile",
             "MANAGE": "Manage profiles"
         }
+    },
+    "MIMET_HOME": {
+        "TITLE": "What do you want to watch?",
+        "LIVE": "Live TV",
+        "SERIES": "Series",
+        "MOVIES": "Movies",
+        "NO_SOURCE": "Add your Xtream (get.php) link as a source to get started.",
+        "ADD_SOURCE": "Add source",
+        "RAIL": "Home"
     }
 }

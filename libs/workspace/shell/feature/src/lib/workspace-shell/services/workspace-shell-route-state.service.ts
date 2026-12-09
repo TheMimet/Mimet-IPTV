@@ -62,7 +62,14 @@ export class WorkspaceShellRouteStateService {
     readonly workspaceLinks = computed<PortalRailLink[]>(() => {
         this.languageTick();
 
-        const links: PortalRailLink[] = [];
+        const links: PortalRailLink[] = [
+            {
+                icon: 'home',
+                tooltip: this.translateText('MIMET_HOME.RAIL'),
+                path: ['/workspace/home'],
+                exact: true,
+            },
+        ];
 
         if (this.showDashboard()) {
             links.push({
