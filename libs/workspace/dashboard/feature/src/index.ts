@@ -39,3 +39,4 @@ export type {
     DashboardSourceActionId,
 } from './lib/rails/dashboard-rail.utils';
 export * from './lib/home/mimet-home.component';
+export * from './lib/home/mimet-continue-row.component';

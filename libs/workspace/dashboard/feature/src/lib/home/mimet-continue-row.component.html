@@ -1,0 +1,29 @@
+@if (cards().length > 0) {
+    <section class="continue-row" aria-labelledby="mimet-continue-title">
+        <h3 id="mimet-continue-title" class="continue-row__title">
+            {{ 'MIMET_HOME.CONTINUE' | translate }}
+        </h3>
+        <div class="continue-row__list">
+            @for (card of cards(); track card.item.playlist_id + card.item.xtream_id) {
+                <button
+                    type="button"
+                    class="continue-row__card"
+                    [attr.aria-label]="card.title"
+                    (click)="resume(card.item)"
+                >
+                    <span class="continue-row__poster">
+                        @if (card.poster) {
+                            <img [src]="card.poster" alt="" loading="lazy" />
+                        }
+                        @if (card.progress !== null && card.progress !== undefined) {
+                            <span class="continue-row__progress">
+                                <span [style.width.%]="card.progress"></span>
+                            </span>
+                        }
+                    </span>
+                    <span class="continue-row__label">{{ card.title }}</span>
+                </button>
+            }
+        </div>
+    </section>
+}

@@ -10,6 +10,7 @@ import {
     OnDestroy,
     OnInit,
     signal,
+    Type,
     untracked,
     viewChild,
 } from '@angular/core';
@@ -34,6 +35,7 @@ import {
 import {
     PortalCatalogFacade,
     PORTAL_CATALOG_DETAIL_COMPONENT,
+    PORTAL_CATALOG_TOP_ROW_COMPONENT,
     PORTAL_CATALOG_FACADE,
     STALKER_SIMILAR_FRAGMENT,
     PortalCatalogSortMode,
@@ -109,6 +111,12 @@ export class CategoryContentViewComponent implements OnInit, OnDestroy {
         this.host.nativeElement
     );
     readonly detailComponent = inject(PORTAL_CATALOG_DETAIL_COMPONENT);
+    private readonly topRowLoader = inject(PORTAL_CATALOG_TOP_ROW_COMPONENT);
+    readonly topRowComponent = signal<Type<unknown> | null>(null);
+    readonly topRowInputs = computed(() => ({
+        playlistId: this.catalog.playlist()?.id ?? null,
+        contentType: this.contentType() ?? null,
+    }));
     readonly contentType = this.catalog.contentType;
     readonly selectedCategory = this.catalog.selectedCategory;
     readonly paginatedContent = this.catalog.paginatedContent;
@@ -227,6 +235,10 @@ export class CategoryContentViewComponent implements OnInit, OnDestroy {
     } | null = null;
 
     constructor() {
+        void this.topRowLoader?.().then(
+            (component) => this.topRowComponent.set(component),
+            () => undefined
+        );
         const host = this.host.nativeElement;
         host.addEventListener('scroll', this.trackGridScroll, {
             capture: true,

@@ -2945,6 +2945,7 @@
         "ADD_SOURCE": "Add source",
         "RAIL": "Home",
         "CONVERT_HINT": "Your \"{{title}}\" source is an Xtream link. Add it as Xtream to get Live TV, Series and Movies.",
-        "CONVERT": "Add as Xtream with one click"
+        "CONVERT": "Add as Xtream with one click",
+        "CONTINUE": "Continue watching"
     }
 }

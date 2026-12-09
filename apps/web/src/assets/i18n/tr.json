@@ -2945,6 +2945,7 @@
         "ADD_SOURCE": "Kaynak ekle",
         "RAIL": "Ana sayfa",
         "CONVERT_HINT": "\"{{title}}\" kaynağın Xtream linki içeriyor. Canlı TV, Diziler ve Filmler bölümleri için Xtream olarak eklenmesi gerekiyor.",
-        "CONVERT": "Tek tıkla Xtream olarak ekle"
+        "CONVERT": "Tek tıkla Xtream olarak ekle",
+        "CONTINUE": "İzlemeye devam et"
     }
 }
