@@ -43,6 +43,15 @@ jobs:
             - name: Arayüzü derle
               run: pnpm nx build web --skip-nx-cache
 
+            # Kaynak depo eski derlemeleri ~30 gün sonra siler. Sabitlenen sürüm
+            # her derlemede en yeni yayına güncellenir; SHA-256 değeri GitHub'ın
+            # kendi varlık özetinden alınır ve indirme sırasında doğrulanır.
+            - name: Gömülü MPV sabitlemesini güncelle
+              shell: bash
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: node tools/embedded-mpv/update-windows-runtime-pin.mjs
+
             - name: Gömülü MPV sürümünü çöz
               id: mpv-pin
               shell: bash
