@@ -163,7 +163,7 @@ test('a device provider service found over Luna carries Stalker without a home s
                 onservicecallback: (text: string) => void = () => undefined;
                 call(uri: string) {
                     const reply = uri.startsWith(
-                        'luna://com.iptvnator.tv.prototype.service/'
+                        'luna://com.mimet.iptv.service/'
                     )
                         ? {
                               returnValue: true,

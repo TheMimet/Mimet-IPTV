@@ -5,8 +5,10 @@ import {
     PROVIDER_REPLY_HEADER,
     PROVIDER_TARGET_NOT_FOUND,
     type ProviderQuery,
+    XTREAM_CLIENT_USER_AGENT,
 } from '@iptvnator/shared/interfaces/provider-gateway';
 import { Cancellation } from './cancellation';
+import { readMediaTracks } from './media-tracks';
 import {
     parseRoute,
     ProviderRoute,
@@ -220,6 +222,35 @@ export function createProviderService(
             send(res, 200, {
                 cutForSize: cut.has(url.pathname.slice('/replies/'.length)),
             });
+            return;
+        }
+        if (req.method === 'GET' && url.pathname === '/media-tracks') {
+            const stream = providerUrl(
+                JSON.stringify({ url: url.searchParams.get('url') ?? '' })
+            );
+            if (!stream) {
+                send(res, 400, { message: 'Invalid stream URL', status: 400 });
+                return;
+            }
+            const cancel = new Cancellation();
+            res.on('close', () => cancel.cancel());
+            try {
+                const tracks = await readMediaTracks(
+                    open,
+                    stream,
+                    cancel,
+                    XTREAM_CLIENT_USER_AGENT
+                );
+                log.info(
+                    `Stream tracks: ${tracks.audio.length} audio, ${tracks.text.length} subtitle (${tracks.container})`
+                );
+                send(res, 200, tracks);
+            } catch (error) {
+                log.warn(
+                    `Stream tracks unavailable (${failureName(error)})`
+                );
+                send(res, 200, { container: 'unknown', audio: [], text: [] });
+            }
             return;
         }
         if (req.method === 'POST' && url.pathname === '/provider-targets') {

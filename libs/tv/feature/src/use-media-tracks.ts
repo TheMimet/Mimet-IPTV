@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import {
+    audioChoices,
+    currentAudio,
+    loadTrackPreferences,
+    readFileTracks,
+    sameLanguage,
+    saveTrackPreferences,
+    selectAudio,
+    selectText,
+    textChoices,
+    type FileTracks,
+    type TrackChoice,
+} from '@iptvnator/tv/data-access';
+import type { Media } from '@iptvnator/tv/util';
+
+export interface MediaTracksModel {
+    audio: TrackChoice[];
+    text: TrackChoice[];
+    audioIndex: number;
+    /** Index into `text`, or -1 when subtitles are off. */
+    textIndex: number;
+    cycleAudio: () => void;
+    cycleText: () => void;
+}
+
+/**
+ * Audio and subtitle choices of the playing title. The viewer's last chosen
+ * languages are applied to each new title when it offers them.
+ */
+export function useMediaTracks(
+    video: RefObject<HTMLVideoElement>,
+    playing: Media | undefined,
+    url: string | undefined
+): MediaTracksModel {
+    const [file, setFile] = useState<FileTracks>();
+    const [revision, setRevision] = useState(0);
+    const [textIndex, setTextIndex] = useState(-1);
+    const applied = useRef('');
+    const key = playing && url ? `${playing.id}\n${url}` : '';
+
+    useEffect(() => {
+        setFile(undefined);
+        setTextIndex(-1);
+        applied.current = '';
+        if (!key || !url || playing?.kind === 'live') return;
+        const controller = new AbortController();
+        // Wait until playback opened its own connection to the provider.
+        const timer = setTimeout(() => {
+            readFileTracks(url, controller.signal).then((tracks) => {
+                if (!controller.signal.aborted) setFile(tracks);
+            });
+        }, 1500);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [key]);
+
+    useEffect(() => {
+        const element = video.current;
+        if (!element) return;
+        const changed = () => setRevision((value) => value + 1);
+        const events = ['loadedmetadata', 'playing'];
+        events.forEach((name) => element.addEventListener(name, changed));
+        const lists = [
+            (element as unknown as { audioTracks?: EventTarget }).audioTracks,
+            element.textTracks as unknown as EventTarget | undefined,
+        ];
+        lists.forEach((list) => {
+            if (list && list.addEventListener) {
+                list.addEventListener('addtrack', changed);
+                list.addEventListener('change', changed);
+            }
+        });
+        return () => {
+            events.forEach((name) =>
+                element.removeEventListener(name, changed)
+            );
+            lists.forEach((list) => {
+                if (list && list.removeEventListener) {
+                    list.removeEventListener('addtrack', changed);
+                    list.removeEventListener('change', changed);
+                }
+            });
+        };
+    }, [video.current]);
+
+    const element = video.current;
+    const audio = element && key ? audioChoices(element, file) : [];
+    const text = element && key ? textChoices(element, file) : [];
+    const audioIndex = element ? currentAudio(element) : 0;
+
+    // Preferred languages, once per title after its tracks are known.
+    useEffect(() => {
+        if (!element || !key || element.readyState < 1) return;
+        const ready = `${key}\n${audio.length}\n${text.length}\n${file ? 1 : 0}`;
+        if (applied.current === ready) return;
+        applied.current = ready;
+        const preferences = loadTrackPreferences();
+        if (preferences.audio && audio.length > 1) {
+            const match = audio.find((choice) =>
+                sameLanguage(choice.language, preferences.audio ?? '')
+            );
+            if (match && match.index !== audioIndex)
+                void selectAudio(element, match);
+        }
+        if (preferences.text && preferences.text !== 'off' && text.length) {
+            const match = text.findIndex((choice) =>
+                sameLanguage(choice.language, preferences.text ?? '')
+            );
+            if (match >= 0) {
+                setTextIndex(match);
+                void selectText(element, text[match], text);
+            }
+        }
+    }, [key, audio.length, text.length, file, revision]);
+
+    return {
+        audio,
+        text,
+        audioIndex,
+        textIndex: textIndex < text.length ? textIndex : -1,
+        cycleAudio: () => {
+            if (!element || audio.length < 2) return;
+            const next = audio[(audioIndex + 1) % audio.length];
+            saveTrackPreferences({ audio: next.language || undefined });
+            void selectAudio(element, next).then(() =>
+                setRevision((value) => value + 1)
+            );
+            setRevision((value) => value + 1);
+        },
+        cycleText: () => {
+            if (!element || !text.length) return;
+            // Off → first → … → last → Off
+            const next = textIndex + 1 >= text.length ? -1 : textIndex + 1;
+            setTextIndex(next);
+            const choice = next >= 0 ? text[next] : undefined;
+            saveTrackPreferences({
+                text: choice ? choice.language || undefined : 'off',
+            });
+            void selectText(element, choice, text);
+        },
+    };
+}

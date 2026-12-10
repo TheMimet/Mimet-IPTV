@@ -1,6 +1,53 @@
 import { cloneElement, VNode } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+/** `:focus-within` arrived in Chromium 60; older engines reject the selector. */
+function unfocusedEntry(grid: HTMLElement | null) {
+    if (!grid) return null;
+    try {
+        return grid.querySelector<HTMLElement>(
+            '[data-virtual-index]:not(:focus):not(:focus-within)'
+        );
+    } catch {
+        const active = document.activeElement;
+        const entries = grid.querySelectorAll<HTMLElement>(
+            '[data-virtual-index]'
+        );
+        for (let i = 0; i < entries.length; i++)
+            if (!entries[i].contains(active)) return entries[i];
+        return null;
+    }
+}
+
+/**
+ * Without CSS Grid (Chromium 53) the collection is a wrapping flex row:
+ * columns are the entries on the first line, the row gap is the distance
+ * between the first two lines minus an entry's height.
+ */
+function legacyGrid(
+    grid: HTMLElement,
+    style: CSSStyleDeclaration,
+    layout: string
+): { columns: number; gap: number } | undefined {
+    if (
+        layout === 'channels' ||
+        (typeof CSS !== 'undefined' && CSS.supports('display', 'grid') &&
+            style.gridTemplateColumns !== undefined)
+    )
+        return undefined;
+    const entries = grid.querySelectorAll<HTMLElement>('[data-virtual-index]');
+    if (!entries.length) return undefined;
+    const top = entries[0].offsetTop;
+    let columns = 0;
+    while (columns < entries.length && entries[columns].offsetTop === top)
+        columns++;
+    const below = entries[columns];
+    const gap = below
+        ? Math.max(0, below.offsetTop - top - entries[0].offsetHeight)
+        : 0;
+    return { columns: Math.max(1, columns), gap };
+}
+
 const windowRow = (index: number, columns: number) =>
     Math.max(0, Math.floor(index / columns) - 2);
 const itemIndex = (element: HTMLElement) =>
@@ -83,21 +130,22 @@ export function VirtualCollection<T extends { id: string }>({
             const current = latest.current;
             // Measure an item without focus: the focused card is scaled.
             const first =
-                grid.current?.querySelector<HTMLElement>(
-                    '[data-virtual-index]:not(:focus):not(:focus-within)'
-                ) ??
+                unfocusedEntry(grid.current) ??
                 grid.current?.querySelector<HTMLElement>(
                     '[data-virtual-index]'
                 );
             if (!first || !element.offsetWidth || !root.clientHeight) return;
             const style = getComputedStyle(grid.current!);
+            const legacy = legacyGrid(grid.current!, style, layout);
             const columns =
                 layout === 'channels'
                     ? 1
-                    : style.gridTemplateColumns.split(' ').filter(Boolean)
-                          .length;
+                    : (legacy?.columns ??
+                      style.gridTemplateColumns.split(' ').filter(Boolean)
+                          .length);
             const gap =
-                parseFloat(style.rowGap) || (layout === 'channels' ? 9 : 0);
+                legacy?.gap ??
+                (parseFloat(style.rowGap) || (layout === 'channels' ? 9 : 0));
             const track =
                 layout === 'episodes' ? parseFloat(style.gridAutoRows) : NaN;
             const step =

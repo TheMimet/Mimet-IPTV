@@ -1,9 +1,11 @@
 name: Windows kurulum dosyası
 
-# Mimet-IPTV için tek iş akışı: Windows x64 NSIS kurulum dosyasını derler.
-# Pull request derlemelerinde dosya sadece "Artifacts" olarak yüklenir.
+# Mimet-IPTV için tek iş akışı: Windows x64 NSIS kurulum dosyasını, LG webOS
+# TV paketini (.ipk) ve Android uygulamasını (.apk) derler.
+# Pull request derlemelerinde dosyalar sadece "Artifacts" olarak yüklenir.
 # main'e her push'ta package.json sürümüyle (v<sürüm>) bir GitHub Release
-# oluşturulur ya da aynı sürümün Release'i güncellenir.
+# oluşturulur ya da aynı sürümün Release'i güncellenir. TV ve Android
+# derlemesi başarısız olursa Windows sürümü yine yayınlanır.
 on:
     push:
         branches: [main]
@@ -102,10 +104,108 @@ jobs:
                       dist/executables/*.blockmap
                   retention-days: 30
 
+    build-webos:
+        name: LG webOS TV paketi
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: 'pnpm'
+
+            - name: Bağımlılıkları kur
+              run: pnpm install --frozen-lockfile --ignore-scripts
+
+            - name: TV testleri
+              env:
+                  NX_DAEMON: 'false'
+                  NX_NO_CLOUD: 'true'
+              run: pnpm nx run-many -t test -p tv,tv-webos-service --skip-nx-cache
+
+            - name: IPK paketini oluştur
+              env:
+                  NX_DAEMON: 'false'
+                  NX_NO_CLOUD: 'true'
+              run: |
+                  set -euo pipefail
+                  pnpm nx run tv:package --skip-nx-cache
+                  VERSION=$(node -p "require('./package.json').version")
+                  mkdir -p dist/mimet-tv
+                  cp dist/tv-package/*.ipk "dist/mimet-tv/Mimet-IPTV-LG-webOS-${VERSION}.ipk"
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: Mimet-IPTV-lg-webos
+                  path: dist/mimet-tv/*.ipk
+                  retention-days: 30
+
+    build-android:
+        name: Android uygulaması
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: 'pnpm'
+
+            - name: Bağımlılıkları kur
+              run: pnpm install --frozen-lockfile --ignore-scripts
+
+            - name: Arayüzü (PWA) derle
+              env:
+                  BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+                  NX_DAEMON: 'false'
+                  NX_NO_CLOUD: 'true'
+              run: |
+                  set -euo pipefail
+                  node tools/build/inject-build-commit.mjs
+                  pnpm nx build web --configuration=pwa --skip-nx-cache
+                  tv-shell/scripts/bundle-pwa.sh dist/apps/web
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: '17'
+
+            - uses: gradle/actions/setup-gradle@v4
+
+            - name: Android SDK ve NDK
+              uses: android-actions/setup-android@v3
+              with:
+                  packages: platforms;android-36 ndk;28.2.13676358
+
+            - name: APK oluştur
+              working-directory: tv-shell/android
+              run: |
+                  set -euo pipefail
+                  # versionCode: commit zamanı (dakika); yeni sürüm eskisinin üzerine kurulur.
+                  TVSHELL_VERSION_CODE=$(( $(git log -1 --format=%ct HEAD) / 60 ))
+                  export TVSHELL_VERSION_CODE
+                  ./gradlew --no-daemon :app:assembleRelease
+                  VERSION=$(node -p "require('../../package.json').version")
+                  mkdir -p ../../dist/mimet-android
+                  cp app/build/outputs/apk/release/app-release.apk "../../dist/mimet-android/Mimet-IPTV-Android-${VERSION}.apk"
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: Mimet-IPTV-android
+                  path: dist/mimet-android/*.apk
+                  retention-days: 30
+
     release:
         name: GitHub Release oluştur
-        needs: build-windows
-        if: github.event_name == 'push'
+        needs: [build-windows, build-webos, build-android]
+        if: always() && github.event_name == 'push' && needs.build-windows.result == 'success'
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -118,7 +218,7 @@ jobs:
 
             - uses: actions/download-artifact@v4
               with:
-                  name: Mimet-IPTV-windows
+                  pattern: Mimet-IPTV-*
                   path: artifacts
             - uses: softprops/action-gh-release@v2
               with:
