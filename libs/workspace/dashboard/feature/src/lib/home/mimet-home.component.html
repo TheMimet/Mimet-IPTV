@@ -1,6 +1,18 @@
 <section class="mimet-home">
     <h1 class="mimet-home__title">{{ 'MIMET_HOME.TITLE' | translate }}</h1>
 
+    <form class="mimet-home__search" role="search" (submit)="search($event, searchInput.value)">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+            #searchInput
+            type="search"
+            name="q"
+            autocomplete="off"
+            [attr.aria-label]="'MIMET_HOME.SEARCH' | translate"
+            [placeholder]="'MIMET_HOME.SEARCH' | translate"
+        />
+    </form>
+
     @if (sources().length > 1) {
         <div class="mimet-home__sources" role="radiogroup">
             @for (source of sources(); track source._id) {
@@ -34,6 +46,11 @@
                 </button>
             }
         </div>
+
+        <app-mimet-favorites-row
+            class="mimet-home__row"
+            [playlistId]="activeSource()?._id ?? null"
+        />
     } @else {
         <div class="mimet-home__empty">
             @if (convertibleM3u(); as m3u) {

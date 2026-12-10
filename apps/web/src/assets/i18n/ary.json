@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "شغل العنصر المختار فلوحة الأوامر",
                 "CLOSE_DIALOGS": "سد النافذة ولا خبي الطبقة",
                 "DOWNLOADS_OPEN_ITEM": "حل عنصر التحميل المحدد فالمكتبة",
-                "OPEN_PLAYLIST_SWITCHER": "بدّل المصدر"
+                "OPEN_PLAYLIST_SWITCHER": "بدّل المصدر",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

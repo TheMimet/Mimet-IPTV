@@ -531,3 +531,17 @@
         width: 96px;
     }
 }
+
+/* Mimet-IPTV: intro skip / next episode button */
+.mimet-skip-button {
+    position: absolute;
+    right: 32px;
+    bottom: 120px;
+    z-index: 5;
+    gap: 6px;
+    padding-inline: 18px;
+    color: #111;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}

@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Geselecteerd item in opdrachtpalet uitvoeren",
                 "CLOSE_DIALOGS": "Dialoogvenster sluiten of overlay verbergen",
                 "DOWNLOADS_OPEN_ITEM": "Gefocust downloaditem in de bibliotheek openen",
-                "OPEN_PLAYLIST_SWITCHER": "Bron wisselen"
+                "OPEN_PLAYLIST_SWITCHER": "Bron wisselen",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

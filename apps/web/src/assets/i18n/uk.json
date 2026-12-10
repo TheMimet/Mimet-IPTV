@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Виконати обраний пункт палітри команд",
                 "CLOSE_DIALOGS": "Закрити діалог або сховати оверлей",
                 "DOWNLOADS_OPEN_ITEM": "Відкрити виділений елемент завантаження в бібліотеці",
-                "OPEN_PLAYLIST_SWITCHER": "Змінити джерело"
+                "OPEN_PLAYLIST_SWITCHER": "Змінити джерело",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

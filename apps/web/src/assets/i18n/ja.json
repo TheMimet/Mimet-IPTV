@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "選択中のコマンドパレット項目を実行",
                 "CLOSE_DIALOGS": "ダイアログを閉じる、またはオーバーレイを解除",
                 "DOWNLOADS_OPEN_ITEM": "フォーカス中のダウンロード項目をライブラリで開く",
-                "OPEN_PLAYLIST_SWITCHER": "ソースを切り替え"
+                "OPEN_PLAYLIST_SWITCHER": "ソースを切り替え",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

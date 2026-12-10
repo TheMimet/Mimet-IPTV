@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "A parancspalettán kijelölt művelet végrehajtása",
                 "CLOSE_DIALOGS": "Párbeszédpanel bezárása vagy az előugró felület eltüntetése",
                 "DOWNLOADS_OPEN_ITEM": "A fókuszban lévő letöltés megnyitása a médiatárban",
-                "OPEN_PLAYLIST_SWITCHER": "Forrás váltása"
+                "OPEN_PLAYLIST_SWITCHER": "Forrás váltása",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

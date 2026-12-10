@@ -101,3 +101,36 @@
     gap: 16px;
     color: var(--mat-sys-on-surface-variant);
 }
+
+.mimet-home__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(560px, 100%);
+    padding: 10px 18px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 999px;
+    background: var(--mat-sys-surface-container);
+    color: var(--mat-sys-on-surface-variant);
+    box-sizing: border-box;
+
+    &:focus-within {
+        border-color: var(--mat-sys-primary);
+    }
+
+    input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--mat-sys-on-surface);
+        font: inherit;
+        font-size: 15px;
+    }
+}
+
+.mimet-home__row {
+    width: 100%;
+    max-width: 1100px;
+}

@@ -51,6 +51,8 @@ export interface EmbeddedMpvControlsContext {
     readonly volumeCommandsEnabled?: Signal<boolean>;
     readonly playback: Signal<ResolvedPortalPlayback>;
     readonly selectSubtitleTrack?: (trackId: number) => Promise<void>;
+    /** Mimet-IPTV: told about the viewer's audio pick to remember its language. */
+    readonly onAudioTrackSelected?: (trackId: number) => void;
     readonly seriesNavigation: Signal<SeriesPlaybackNavigation | null>;
     readonly recordingFolder: Signal<string>;
     /** Channel/EPG snapshot the live host captured for the recording tracker. */
@@ -246,7 +248,10 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
             if (this.configuredContext()?.volumeCommandsEnabled?.() !== false)
                 void this.volumeController().applyVolume(value);
         },
-        setAudioTrack: (id) => void this.controller.setAudioTrack(id),
+        setAudioTrack: (id) => {
+            this.configuredContext()?.onAudioTrackSelected?.(id);
+            void this.controller.setAudioTrack(id);
+        },
         setSubtitleTrack: (id) =>
             void (
                 this.configuredContext()?.selectSubtitleTrack ??

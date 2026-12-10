@@ -44,6 +44,8 @@ const KEY_LABELS = new Map<string, string>([
     ['ArrowUp', '↑'],
     ['ArrowDown', '↓'],
     ['Escape', 'Esc'],
+    ['PageUp', 'PgUp'],
+    ['PageDown', 'PgDn'],
     ['Plus', '+'],
     ['Minus', '−'],
 ]);
@@ -56,6 +58,8 @@ const KEY_ARIA_LABELS = new Map<string, string>([
     ['ArrowUp', 'Up arrow'],
     ['ArrowDown', 'Down arrow'],
     ['Escape', 'Escape'],
+    ['PageUp', 'Page Up'],
+    ['PageDown', 'Page Down'],
     ['[', 'Left bracket'],
 ]);
 

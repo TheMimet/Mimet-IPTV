@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Seçili komut paleti öğesini çalıştır",
                 "CLOSE_DIALOGS": "İletişim kutusunu kapat veya katmanı gizle",
                 "DOWNLOADS_OPEN_ITEM": "Odaktaki indirme öğesini kitaplıkta aç",
-                "OPEN_PLAYLIST_SWITCHER": "Kaynağı değiştir"
+                "OPEN_PLAYLIST_SWITCHER": "Kaynağı değiştir",
+                "SWITCH_CHANNEL": "Kanal değiştir (canlı TV)"
             }
         },
         "GLOBAL_FAVORITES": {
@@ -2946,7 +2947,10 @@
         "RAIL": "Ana sayfa",
         "CONVERT_HINT": "\"{{title}}\" kaynağın Xtream linki içeriyor. Canlı TV, Diziler ve Filmler bölümleri için Xtream olarak eklenmesi gerekiyor.",
         "CONVERT": "Tek tıkla Xtream olarak ekle",
-        "CONTINUE": "İzlemeye devam et"
+        "CONTINUE": "İzlemeye devam et",
+        "FAVORITES": "Listem",
+        "SEE_ALL": "Tümünü gör",
+        "SEARCH": "Kanal, dizi veya film ara"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",
@@ -2957,5 +2961,9 @@
         "POSITION": "Alttan yükseklik",
         "HINT": "Kaydettikten sonra açılan yayınlarda geçerli olur.",
         "RESET": "Varsayılana dön"
+    },
+    "MIMET_PLAYER": {
+        "SKIP_INTRO": "İntroyu atla",
+        "NEXT_EPISODE": "Sonraki bölüm"
     }
 }
