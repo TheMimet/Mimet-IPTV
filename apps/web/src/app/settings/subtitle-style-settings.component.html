@@ -1,0 +1,70 @@
+<div class="subtitle-style">
+    <div class="subtitle-style__preview" aria-hidden="true">
+        <span
+            class="subtitle-style__sample"
+            [style.color]="style().color"
+            [style.font-size]="previewSize()"
+            [style.bottom]="previewBottom()"
+            >{{ 'MIMET_SUBTITLES.SAMPLE' | translate }}</span
+        >
+    </div>
+
+    <label class="subtitle-style__row">
+        <span>{{ 'MIMET_SUBTITLES.COLOR' | translate }}</span>
+        <span class="subtitle-style__colors">
+            @for (preset of presets; track preset) {
+                <button
+                    type="button"
+                    class="subtitle-style__swatch"
+                    [class.is-active]="style().color === preset"
+                    [style.background]="preset"
+                    [attr.aria-label]="preset"
+                    (click)="update({ color: preset })"
+                ></button>
+            }
+            <input
+                type="color"
+                [value]="style().color"
+                (change)="update({ color: textFrom($event) })"
+            />
+        </span>
+    </label>
+
+    <label class="subtitle-style__row">
+        <span
+            >{{ 'MIMET_SUBTITLES.SIZE' | translate }}: {{ style().size }}</span
+        >
+        <input
+            type="range"
+            min="20"
+            max="90"
+            step="1"
+            [value]="style().size"
+            (change)="update({ size: numberFrom($event) })"
+        />
+    </label>
+
+    <label class="subtitle-style__row">
+        <span
+            >{{ 'MIMET_SUBTITLES.POSITION' | translate }}:
+            {{ 100 - style().position }}</span
+        >
+        <input
+            type="range"
+            min="0"
+            max="60"
+            step="1"
+            [value]="100 - style().position"
+            (change)="update({ position: 100 - numberFrom($event) })"
+        />
+    </label>
+
+    <div class="subtitle-style__footer">
+        <span class="subtitle-style__hint">{{
+            'MIMET_SUBTITLES.HINT' | translate
+        }}</span>
+        <button type="button" mat-button (click)="reset()">
+            {{ 'MIMET_SUBTITLES.RESET' | translate }}
+        </button>
+    </div>
+</div>
