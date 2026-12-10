@@ -27,30 +27,58 @@ yöntem ücretsizdir ve TV'ye zarar vermez.
 4. Developer Mode uygulamasını tekrar açın ve **Key Server** düğmesini açın.
    Ekranda TV'nin **IP adresi** ve bir **Passphrase** (6 karakter) görünür.
 
-### 3. Bilgisayardan kurulum
+### 3. Telefondan kurulum (bilgisayar gerekmez)
 
-1. Bilgisayara **webOS Dev Manager**'ı kurun:
-   <https://github.com/webosbrew/dev-manager-desktop/releases/latest> →
-   `...x64.msi` dosyası.
-2. Programı açın, **Add Device** ile TV'yi ekleyin: TV'nin IP adresini ve
-   Passphrase'i girin (bilgisayar ve TV aynı ağda olmalı).
-3. **Apps** sekmesinde **Install** (veya sürükle-bırak) ile
-   `Mimet-IPTV-LG-webOS-<sürüm>.ipk` dosyasını seçin.
-4. TV'nin uygulama listesinde **Mimet IPTV** görünür.
+Telefon ve TV aynı Wi-Fi ağında olmalı.
 
-Yeni bir sürüm çıktığında sadece 3. adımı tekrarlayın; ayarlarınız ve
+1. Android telefona **Aphanes** uygulamasını kurun (açık kaynaklı webOS
+   Geliştirici Modu yöneticisi):
+   <https://github.com/symonxdd/aphanes/releases> → en yeni Android
+   sürümündeki `.apk` dosyası. Android "bilinmeyen kaynak" uyarısı verirse
+   izin verin.
+2. Mimet IPTV'nin Release sayfasından `Mimet-IPTV-LG-webOS-<sürüm>.ipk`
+   dosyasını telefona indirin.
+3. TV'de Developer Mode uygulamasında **Key Server** açıkken Aphanes'te TV'yi
+   ekleyin (TV'nin IP adresi; istenirse ekrandaki Passphrase).
+4. Aphanes'te **yerel IPK kur** seçeneğiyle indirdiğiniz `.ipk` dosyasını
+   seçin. TV'nin uygulama listesinde **Mimet IPTV** görünür.
+
+Yeni bir sürüm çıktığında 2. ve 4. adımları tekrarlayın; ayarlarınız ve
 kaynaklarınız korunur.
+
+#### Aphanes çalışmazsa: Termux ile
+
+1. Telefona **Termux**'u F-Droid'den kurun (<https://f-droid.org/packages/com.termux/>).
+2. Termux'ta:
+
+   ```sh
+   pkg install nodejs
+   npm install -g @webos-tools/cli
+   termux-setup-storage
+   ares-setup-device -a tv -i "host=TV_IP_ADRESI" -i "port=9922" -i "username=prisoner"
+   ares-novacom --device tv --getkey      # TV ekranındaki Passphrase'i girin
+   ares-install --device tv ~/storage/downloads/Mimet-IPTV-LG-webOS-<sürüm>.ipk
+   ```
+
+#### Bilgisayar varsa
+
+**webOS Dev Manager** (<https://github.com/webosbrew/dev-manager-desktop/releases/latest>,
+Windows için `...x64.msi`) ile TV'yi ekleyip **Apps → Install** ile `.ipk`
+dosyasını seçmek de aynı işi görür.
 
 ### Geliştirici Modu süresi
 
-Geliştirici Modu oturumu yaklaşık 50 gün sürer. Süre dolarsa TV, bu yolla
-kurulan uygulamaları kaldırır. Bunu önlemek için ara sıra TV'de Developer
-Mode uygulamasını açıp **Extend** düğmesine basın. webOS Dev Manager da süreyi
-gösterir ve uzatabilir.
+Geliştirici Modu sınırlı süre açık kalır; kalan süre TV'deki Developer Mode
+uygulamasında **Remain Session** satırında görünür. Süre dolarsa TV, bu yolla
+kurulan uygulamaları kaldırır. Bunu önlemek için süre bitmeden TV'de
+Developer Mode uygulamasını açıp **EXTEND** düğmesine basın (TV internete bağlı
+olmalı). Aphanes de kalan süreyi gösterir ve telefondan uzatabilir. Süre
+tamamen dolduktan sonra uzatılamaz; o zaman uygulamayı yeniden kurmanız
+gerekir.
 
 ### TV'de kullanım
 
-- İlk açılışta **Sources → Xtream** ile sunucu adresi, kullanıcı adı ve
+- İlk açılışta **Kaynaklar → XTREAM** ile sunucu adresi, kullanıcı adı ve
   şifreyi girin (M3U bağlantınızdaki `get.php?username=...&password=...`
   bilgileri).
 - Film veya dizi oynarken alt çubukta **Ses** ve **Altyazı** düğmeleri

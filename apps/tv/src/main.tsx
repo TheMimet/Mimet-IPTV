@@ -4,6 +4,7 @@ import { startTvLog } from '@iptvnator/tv/data-access';
 import { TvApp } from '@iptvnator/tv/feature';
 import { currentTvPlatform } from '@iptvnator/tv/ui';
 import { tvPlatformLabels } from '@iptvnator/tv/util';
+import { startTurkishUi } from './tr-locale';
 import './tokens.css';
 import './theme.css';
 import './horizontal-rail.css';
@@ -18,6 +19,7 @@ startTvLog({
     version: __TV_BUILD_INFO__.version,
     platform: tvPlatformLabels[currentTvPlatform()],
 });
+startTurkishUi(root);
 render(<TvApp buildInfo={__TV_BUILD_INFO__} />, root);
 
 import './settings.css';
