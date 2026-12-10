@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Ejecutar el elemento seleccionado de la paleta de comandos",
                 "CLOSE_DIALOGS": "Cerrar diálogo o descartar superposición",
                 "DOWNLOADS_OPEN_ITEM": "Abrir en la biblioteca el elemento de descarga enfocado",
-                "OPEN_PLAYLIST_SWITCHER": "Cambiar de fuente"
+                "OPEN_PLAYLIST_SWITCHER": "Cambiar de fuente",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

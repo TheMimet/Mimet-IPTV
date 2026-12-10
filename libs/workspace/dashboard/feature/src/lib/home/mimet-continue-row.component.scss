@@ -78,3 +78,30 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+.continue-row__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.continue-row__more {
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-primary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.continue-row__card--channel .continue-row__poster {
+    aspect-ratio: 1;
+
+    img {
+        object-fit: contain;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+}

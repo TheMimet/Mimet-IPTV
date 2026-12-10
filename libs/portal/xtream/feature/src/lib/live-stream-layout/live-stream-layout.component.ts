@@ -145,6 +145,13 @@ interface LiveTune {
     revision: number;
 }
 
+const MIMET_CHANNEL_KEYS: Record<string, 'up' | 'down' | undefined> = {
+    PageUp: 'up',
+    ChannelUp: 'up',
+    PageDown: 'down',
+    ChannelDown: 'down',
+};
+
 @Component({
     selector: 'app-live-stream-layout',
     templateUrl: './live-stream-layout.component.html',
@@ -1229,6 +1236,18 @@ export class LiveStreamLayoutComponent
     handleSidebarShortcut(event: KeyboardEvent): void {
         this.guide.handleKey(event);
         if (event.defaultPrevented || this.guide.isOpen()) return;
+
+        // Mimet-IPTV: Page Up/Down and remote channel keys switch channels.
+        const channelDirection = MIMET_CHANNEL_KEYS[event.key];
+        if (
+            channelDirection &&
+            !isTypingInInput(event) &&
+            !this.hostElement.nativeElement.closest('[inert]')
+        ) {
+            event.preventDefault();
+            this.handleRemoteChannelChange(channelDirection);
+            return;
+        }
 
         if (
             (event.metaKey || event.ctrlKey) &&

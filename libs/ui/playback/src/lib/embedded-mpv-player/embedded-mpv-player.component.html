@@ -96,6 +96,28 @@
                 <span>{{ feedback.label }}</span>
             </div>
         }
+
+        @if (mimetExtras.showSkipIntro()) {
+            <button
+                mat-flat-button
+                type="button"
+                class="mimet-skip-button"
+                (click)="mimetExtras.skipIntro()"
+            >
+                <mat-icon>fast_forward</mat-icon>
+                <span>{{ 'MIMET_PLAYER.SKIP_INTRO' | translate }}</span>
+            </button>
+        } @else if (mimetExtras.showNextEpisode()) {
+            <button
+                mat-flat-button
+                type="button"
+                class="mimet-skip-button"
+                (click)="mimetExtras.playNextEpisode()"
+            >
+                <mat-icon>skip_next</mat-icon>
+                <span>{{ 'MIMET_PLAYER.NEXT_EPISODE' | translate }}</span>
+            </button>
+        }
     </div>
 
     @if (isFrameCopyEngine() && isSupported()) {

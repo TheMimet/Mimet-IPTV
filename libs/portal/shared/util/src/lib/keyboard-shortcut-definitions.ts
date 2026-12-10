@@ -201,6 +201,14 @@ export const APP_KEYBOARD_SHORTCUTS: readonly KeyboardShortcutDefinition[] = [
         order: 50,
     },
     {
+        id: 'switch-channel',
+        group: 'playback',
+        labelKey: 'WORKSPACE.SHORTCUTS.ITEMS.SWITCH_CHANNEL',
+        icon: 'swap_vert',
+        keys: ['PageUp', 'PageDown'],
+        order: 55,
+    },
+    {
         id: 'close-player-popovers',
         group: 'playback',
         labelKey: 'WORKSPACE.SHORTCUTS.ITEMS.CLOSE_PLAYER_POPOVERS',
