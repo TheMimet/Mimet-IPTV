@@ -50,7 +50,7 @@
     grid-template-columns: repeat(3, minmax(180px, 280px));
     gap: 24px;
 
-    @media (max-width: 720px) {
+    @media (min-width: 641px) and (max-width: 720px) {
         grid-template-columns: minmax(180px, 320px);
     }
 }
@@ -133,4 +133,95 @@
 .mimet-home__row {
     width: 100%;
     max-width: 1100px;
+}
+
+// Phone: a compact, top-aligned home. Three square tiles share one row
+// instead of three screen-high cards stacked under each other.
+@media (max-width: 640px) {
+    .mimet-home {
+        justify-content: flex-start;
+        align-items: stretch;
+        gap: 18px;
+        padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mimet-home__title {
+        font-size: 24px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+    }
+
+    .mimet-home__search {
+        width: 100%;
+        padding: 12px 16px;
+    }
+
+    .mimet-home__sources {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .mimet-home__source {
+        flex: none;
+    }
+
+    .mimet-home__cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mimet-home__card {
+        position: relative;
+        overflow: hidden;
+        gap: 10px;
+        aspect-ratio: 1 / 1.05;
+        border: 0;
+        border-radius: 18px;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+        background: linear-gradient(150deg, #3b6cf6, #1c2f7a);
+
+        &[data-section='live'] {
+            background: linear-gradient(150deg, #f0524f, #7a1b2e);
+        }
+
+        &[data-section='series'] {
+            background: linear-gradient(150deg, #9b5cf6, #3b1f7a);
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                circle at 80% 10%,
+                rgba(255, 255, 255, 0.22),
+                transparent 55%
+            );
+            pointer-events: none;
+        }
+
+        &:hover,
+        &:focus-visible {
+            transform: none;
+            filter: brightness(1.08);
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    .mimet-home__icon {
+        width: 40px;
+        height: 40px;
+        font-size: 40px;
+        color: #fff;
+    }
+
+    .mimet-home__label {
+        font-size: 15px;
+    }
 }

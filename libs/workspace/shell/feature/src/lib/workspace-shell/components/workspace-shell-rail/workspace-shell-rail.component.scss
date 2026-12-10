@@ -190,80 +190,55 @@
         background: var(--app-rail-bg, var(--mat-sys-surface-container-low));
     }
 
+    // Mimet: on a phone the rail is a bottom navigation bar, in thumb reach,
+    // instead of a crowded strip above the header.
     .app-rail {
-        height: 52px;
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
         flex-direction: row;
-        justify-content: flex-start;
-        gap: 4px;
-        padding: 6px 8px;
+        justify-content: space-around;
+        align-items: flex-start;
+        gap: 0;
+        padding: 6px 4px env(safe-area-inset-bottom, 0px);
         border-right: none;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-        // A phone cannot fit every portal section at once, so the bar
-        // scrolls sideways instead of squeezing the icons into overlap.
+        border-top: 1px solid var(--mat-sys-outline-variant);
+        box-sizing: border-box;
+        // Many portal sections still fit by scrolling sideways.
         overflow-x: auto;
         overflow-y: hidden;
         overscroll-behavior-x: contain;
+        scrollbar-width: none;
         touch-action: pan-x;
         touch-action: pan-x pinch-zoom;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
 
         &.is-macos {
             padding-top: 6px;
         }
 
-        a {
-            flex: 0 0 auto;
+        a,
+        button {
+            border-radius: 14px;
         }
     }
 
     .rail-divider {
-        width: 1px;
-        height: 24px;
-        margin: 0 4px;
+        display: none;
     }
 
-    .rail-context-region {
-        width: auto;
-        // The vertical rail caps this at 48px; in a row that cap would
-        // stack every portal section on top of itself.
-        max-width: none;
-        flex: 0 0 auto;
-        flex-direction: row;
-        margin: 0;
-        padding: 2px 4px;
-        border-radius: 10px;
-
-        &::before {
-            display: none;
-        }
-
-        .rail-divider {
-            width: 1px;
-            height: 24px;
-            margin: 0 2px;
-        }
-    }
-
-    // Settings sits at the end of a bar that scrolls sideways once a portal
-    // adds its sections, so it is pinned instead of scrolling out of reach.
+    .rail-context-region,
     .rail-footer {
-        margin-top: 0;
-        margin-left: auto;
-        flex: 0 0 auto;
-        position: sticky;
-        right: 0;
-        padding-left: 4px;
-        background: linear-gradient(
-            to right,
-            transparent,
-            var(--app-rail-bg, var(--mat-sys-surface-container-low)) 25%
-        );
+        display: contents;
     }
-}
 
-@media #{bp.width-below(phone)} and (display-mode: standalone) {
-    // Keep the spacing below the system status bar outside the scroller.
-    :host {
-        padding-top: max(8px, env(safe-area-inset-top, 0px));
+    .app-rail .rail-shortcut {
+        flex: 1 1 0;
+        min-width: 36px;
+        max-width: 64px;
+        width: auto;
+        height: 44px;
     }
 }
 

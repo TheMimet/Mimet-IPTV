@@ -85,19 +85,25 @@
 // The rail turns into a horizontal top bar below this width, so the links
 // have to follow. Without the row direction the host keeps stacking its
 // links downwards out of the 52px bar and they overlap the header.
+// Mimet: in the phone bottom bar every link is a direct item of the bar,
+// so all sections share its width evenly.
 @include bp.width-below(phone) {
-    :host {
-        width: auto;
-    }
-
+    :host,
     .rail-links {
-        flex-direction: row;
-        width: auto;
+        display: contents;
     }
 
     .portal-rail-link {
-        width: 40px;
-        height: 40px;
-        flex: 0 0 auto;
+        flex: 1 1 0;
+        min-width: 36px;
+        max-width: 64px;
+        width: auto;
+        height: 44px;
+
+        mat-icon {
+            font-size: 24px;
+            width: 24px;
+            height: 24px;
+        }
     }
 }

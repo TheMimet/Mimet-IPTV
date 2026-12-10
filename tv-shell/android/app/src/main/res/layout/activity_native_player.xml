@@ -5,40 +5,66 @@
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
+    <!-- Mimet: slim accent time bar; the dim layer is replaced by soft top
+         and bottom gradients in NativePlayerControls. -->
     <org.tvshell.iptvnator.ui.NativePlayerView
         android:id="@+id/native_player"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:show_next_button="false"
         app:show_previous_button="false"
-        app:show_subtitle_button="false" />
+        app:show_subtitle_button="false"
+        app:show_buffering="when_playing"
+        app:bar_height="4dp"
+        app:played_color="#7CC4FF"
+        app:scrubber_color="#FFFFFF"
+        app:buffered_color="#80FFFFFF"
+        app:unplayed_color="#33FFFFFF"
+        app:scrubber_enabled_size="14dp"
+        app:scrubber_dragged_size="20dp" />
 
     <LinearLayout
         android:id="@+id/native_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="#CC000000"
+        android:background="@drawable/native_top_scrim"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="32dp"
         android:visibility="gone">
 
         <ImageButton
             android:id="@+id/native_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="8dp"
-            android:background="?android:attr/selectableItemBackground"
+            style="@style/NativePlayerRound"
+            android:layout_marginEnd="12dp"
             android:contentDescription="@string/native_playback_back"
-            android:src="@drawable/native_back"
-            android:tint="@android:color/white" />
+            android:src="@drawable/native_back" />
 
-        <HorizontalScrollView
+        <TextView
+            android:id="@+id/native_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="12dp"
             android:layout_weight="1"
-            android:scrollbars="horizontal">
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:shadowColor="#99000000"
+            android:shadowRadius="6"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp" />
+
+        <HorizontalScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:fillViewport="false"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -48,30 +74,31 @@
                 <Button
                     android:id="@+id/native_audio"
                     style="@style/NativePlayerAction"
+                    android:drawableStart="@drawable/native_ic_audio"
                     android:text="@string/native_playback_audio" />
                 <Button
                     android:id="@+id/native_subtitles"
                     style="@style/NativePlayerAction"
+                    android:drawableStart="@drawable/native_ic_subtitles"
                     android:text="@string/native_playback_subtitles" />
                 <Button
                     android:id="@+id/native_quality"
                     style="@style/NativePlayerAction"
+                    android:drawableStart="@drawable/native_ic_quality"
                     android:text="@string/native_playback_quality" />
                 <Button
                     android:id="@+id/native_picture"
                     style="@style/NativePlayerAction"
+                    android:drawableStart="@drawable/native_ic_picture"
                     android:text="@string/native_playback_picture" />
             </LinearLayout>
         </HorizontalScrollView>
 
         <ImageButton
             android:id="@+id/native_mute"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="8dp"
-            android:background="?android:attr/selectableItemBackground"
+            style="@style/NativePlayerRound"
+            android:layout_marginStart="4dp"
             android:contentDescription="@string/native_playback_mute"
-            android:tint="@android:color/white" />
+            android:src="@drawable/native_ic_volume" />
     </LinearLayout>
 </FrameLayout>

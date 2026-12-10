@@ -50,6 +50,11 @@ final class NativePlaybackRequest {
 
     private NativePlaybackRequest() {}
 
+    private static String title(Object value) {
+        String text = text(value).trim();
+        return text.length() > 200 ? text.substring(0, 200) : text;
+    }
+
     @OptIn(markerClass = UnstableApi.class)
     static Intent toIntent(Context context, Object payload) {
         if (!(payload instanceof Map<?, ?>)) return null;
@@ -74,6 +79,7 @@ final class NativePlaybackRequest {
         }
         return new Intent(context, NativePlayerActivity.class)
             .putExtra("url", stream.toString())
+            .putExtra("title", title(request.get("title")))
             .putExtra("hls", hls)
             .putExtra("live", Boolean.TRUE.equals(request.get("live")))
             .putExtra("requiresFreshStreamUrl", Boolean.TRUE.equals(request.get("requiresFreshStreamUrl")))

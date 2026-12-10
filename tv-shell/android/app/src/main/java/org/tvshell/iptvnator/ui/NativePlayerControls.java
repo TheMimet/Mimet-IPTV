@@ -3,9 +3,12 @@ package org.tvshell.iptvnator.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.annotation.OptIn;
 import androidx.core.graphics.Insets;
@@ -41,12 +44,29 @@ final class NativePlayerControls {
         subtitles = activity.findViewById(R.id.native_subtitles);
         quality = activity.findViewById(R.id.native_quality);
         picture = activity.findViewById(R.id.native_picture);
-        int padding = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        float density = activity.getResources().getDisplayMetrics().density;
+        int side = Math.round(16 * density);
+        int top = Math.round(12 * density);
+        int bottom = Math.round(32 * density);
         ViewCompat.setOnApplyWindowInsetsListener(bar, (view, insets) -> {
             Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(padding + cutout.left, padding + cutout.top, padding + cutout.right, padding);
+            view.setPadding(side + cutout.left, top + cutout.top, side + cutout.right, bottom);
             return insets;
         });
+        TextView title = activity.findViewById(R.id.native_title);
+        String name = activity.getIntent().getStringExtra("title");
+        title.setText(name == null ? "" : name);
+        if (activity.getResources().getConfiguration().screenWidthDp < 560) {
+            // Narrow screen: icon-only chips so every action stays in reach.
+            for (Button chip : new Button[] { audio, subtitles, quality, picture }) {
+                if (chip.getContentDescription() == null) chip.setContentDescription(chip.getText());
+                chip.setText(null);
+                chip.setCompoundDrawablePadding(0);
+                int pad = Math.round(10 * density);
+                chip.setPadding(pad, 0, pad, 0);
+            }
+        }
+        softenControllerBackground(playerView);
         activity.findViewById(R.id.native_back).setOnClickListener(button -> activity.finish());
         audio.setOnClickListener(button -> showTracks(C.TRACK_TYPE_AUDIO, R.string.native_playback_audio, audio));
         subtitles.setOnClickListener(button -> showTracks(C.TRACK_TYPE_TEXT, R.string.native_playback_subtitles, subtitles));
@@ -56,6 +76,21 @@ final class NativePlayerControls {
             visibility -> bar.setVisibility(failed ? View.VISIBLE : visibility));
         updateTracks(Tracks.EMPTY);
         updatePicture();
+    }
+
+    /** Media3 dims the whole picture while its controls show; use soft top and bottom fades instead. */
+    private static void softenControllerBackground(PlayerView playerView) {
+        android.content.res.Resources res = playerView.getResources();
+        String pkg = playerView.getContext().getPackageName();
+        int backgroundId = res.getIdentifier("exo_controls_background", "id", pkg);
+        View background = backgroundId == 0 ? null : playerView.findViewById(backgroundId);
+        if (background != null) {
+            background.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x99000000, 0x26000000, 0x1A000000, 0x40000000, 0xD9000000 }));
+        }
+        int bottomBarId = res.getIdentifier("exo_bottom_bar", "id", pkg);
+        View bottomBar = bottomBarId == 0 ? null : playerView.findViewById(bottomBarId);
+        if (bottomBar != null) bottomBar.setBackgroundColor(Color.TRANSPARENT);
     }
 
     void updateTracks(Tracks tracks) {
