@@ -64,6 +64,7 @@ import {
     volumeIcon,
 } from './embedded-mpv-format.utils';
 import type { PlayerTimeUpdate } from '../playback-history/player-time-update';
+import { MimetPlaybackExtras } from './mimet-playback-extras';
 
 const RECORDING_MESSAGE_DISMISS_DELAY_MS = 5000;
 
@@ -394,6 +395,20 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         );
     }
 
+    readonly mimetExtras = new MimetPlaybackExtras({
+        session: this.session,
+        isLive: this.isLivePlayback,
+        isEpisode: computed(
+            () => this.playback().contentInfo?.contentType === 'episode'
+        ),
+        isFrameCopyEngine: this.isFrameCopyEngine,
+        canNextEpisode: this.canNextEpisode,
+        setAudioTrack: (id) => this.controller.setAudioTrack(id),
+        setSubtitleTrack: (id) => this.controller.setSubtitleTrack(id),
+        seekTo: (seconds) => this.controller.seekTo(seconds),
+        nextEpisode: () => this.requestNextEpisode(),
+    });
+
     constructor() {
         this.legacyInteractions = new EmbeddedMpvLegacyInteractions({
             isAvailable: () => !this.isFrameCopyEngine(),
@@ -441,6 +456,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
                 this.sharedVolumeController() ?? this.controller,
             volumeCommandsEnabled: this.showControls,
             selectSubtitleTrack: this.applySubtitleTrack,
+            onAudioTrackSelected: (id) => this.mimetExtras.onAudioSelected(id),
             seriesNavigation: this.seriesNavigation,
             recordingFolder: this.recordingFolder,
             recordingMetadata: this.recordingMetadata,
@@ -795,6 +811,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
     async selectAudioTrack(trackId: number): Promise<void> {
         this.legacyInteractions.revealControls(false);
         await this.controller.setAudioTrack(trackId);
+        this.mimetExtras.onAudioSelected(trackId);
         this.menus.close('audio');
         this.legacyInteractions.scheduleControlsHide();
     }
@@ -803,6 +820,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         if (this.isLivePlayback()) {
             this.liveSubtitlesOff.set(trackId === -1);
         }
+        this.mimetExtras.onSubtitleSelected(trackId);
         return this.controller.setSubtitleTrack(trackId);
     };
 

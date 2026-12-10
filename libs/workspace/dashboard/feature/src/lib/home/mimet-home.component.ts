@@ -9,6 +9,7 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MimetFavoritesRowComponent } from './mimet-favorites-row.component';
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import {
     createRandomId,
@@ -91,7 +92,7 @@ export function mimetHomeSectionLink(
  */
 @Component({
     selector: 'app-mimet-home',
-    imports: [MatIcon, TranslatePipe],
+    imports: [MatIcon, TranslatePipe, MimetFavoritesRowComponent],
     templateUrl: './mimet-home.component.html',
     styleUrl: './mimet-home.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -152,6 +153,14 @@ export class MimetHomeComponent {
             return;
         }
         void this.router.navigate(mimetHomeSectionLink(source._id, section));
+    }
+
+    search(event: Event, term: string): void {
+        event.preventDefault();
+        const q = term.trim();
+        void this.router.navigate(['/workspace', 'search'], {
+            queryParams: q ? { q } : {},
+        });
     }
 
     addSource(): void {

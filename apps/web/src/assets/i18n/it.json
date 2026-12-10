@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Esegui elemento selezionato della palette comandi",
                 "CLOSE_DIALOGS": "Chiudi dialogo o nascondi overlay",
                 "DOWNLOADS_OPEN_ITEM": "Apri nella libreria l’elemento download selezionato",
-                "OPEN_PLAYLIST_SWITCHER": "Cambia sorgente"
+                "OPEN_PLAYLIST_SWITCHER": "Cambia sorgente",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

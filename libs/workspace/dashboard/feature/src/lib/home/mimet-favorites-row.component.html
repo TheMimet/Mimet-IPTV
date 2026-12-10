@@ -1,0 +1,28 @@
+@if (cards().length > 0) {
+    <section class="continue-row" aria-labelledby="mimet-favorites-title">
+        <h3 id="mimet-favorites-title" class="continue-row__title">
+            {{ 'MIMET_HOME.FAVORITES' | translate }}
+            <button type="button" class="continue-row__more" (click)="openAll()">
+                {{ 'MIMET_HOME.SEE_ALL' | translate }}
+            </button>
+        </h3>
+        <div class="continue-row__list">
+            @for (item of cards(); track item.playlist_id + ':' + item.type + ':' + item.xtream_id) {
+                <button
+                    type="button"
+                    class="continue-row__card"
+                    [class.continue-row__card--channel]="item.type === 'live'"
+                    [attr.aria-label]="item.title"
+                    (click)="open(item)"
+                >
+                    <span class="continue-row__poster">
+                        @if (item.poster_url) {
+                            <img [src]="item.poster_url" alt="" loading="lazy" />
+                        }
+                    </span>
+                    <span class="continue-row__label">{{ item.title }}</span>
+                </button>
+            }
+        </div>
+    </section>
+}

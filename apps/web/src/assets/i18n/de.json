@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Ausgewählten Eintrag der Befehlspalette ausführen",
                 "CLOSE_DIALOGS": "Dialog schließen oder Overlay ausblenden",
                 "DOWNLOADS_OPEN_ITEM": "Fokussierten Download-Eintrag in der Bibliothek öffnen",
-                "OPEN_PLAYLIST_SWITCHER": "Quelle wechseln"
+                "OPEN_PLAYLIST_SWITCHER": "Quelle wechseln",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {

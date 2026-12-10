@@ -2398,7 +2398,8 @@
                 "COMMAND_PALETTE_RUN": "Εκτέλεση επιλεγμένου στοιχείου παλέτας εντολών",
                 "CLOSE_DIALOGS": "Κλείσιμο διαλόγου ή απόκρυψη overlay",
                 "DOWNLOADS_OPEN_ITEM": "Άνοιγμα εστιασμένου στοιχείου λήψης στη βιβλιοθήκη",
-                "OPEN_PLAYLIST_SWITCHER": "Εναλλαγή πηγής"
+                "OPEN_PLAYLIST_SWITCHER": "Εναλλαγή πηγής",
+                "SWITCH_CHANNEL": "Switch channel (live TV)"
             }
         },
         "GLOBAL_FAVORITES": {
