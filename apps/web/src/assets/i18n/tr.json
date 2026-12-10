@@ -2947,5 +2947,15 @@
         "CONVERT_HINT": "\"{{title}}\" kaynağın Xtream linki içeriyor. Canlı TV, Diziler ve Filmler bölümleri için Xtream olarak eklenmesi gerekiyor.",
         "CONVERT": "Tek tıkla Xtream olarak ekle",
         "CONTINUE": "İzlemeye devam et"
+    },
+    "MIMET_SUBTITLES": {
+        "TITLE": "Altyazı görünümü",
+        "DESCRIPTION": "Gömülü MPV oynatıcıda altyazının rengi, boyutu ve konumu.",
+        "SAMPLE": "Örnek altyazı metni",
+        "COLOR": "Renk",
+        "SIZE": "Boyut",
+        "POSITION": "Alttan yükseklik",
+        "HINT": "Kaydettikten sonra açılan yayınlarda geçerli olur.",
+        "RESET": "Varsayılana dön"
     }
 }

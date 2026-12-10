@@ -26,6 +26,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { SettingsPlayerOption } from './settings.models';
 import { markSectionForCheckOnFormEvents } from './settings-section-form-render';
+import { SubtitleStyleSettingsComponent } from './subtitle-style-settings.component';
 import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-defaults';
 import { merge } from 'rxjs';
 
@@ -42,6 +43,7 @@ import { merge } from 'rxjs';
         MatSlideToggleModule,
         MatTooltipModule,
         ReactiveFormsModule,
+        SubtitleStyleSettingsComponent,
         TranslateModule,
     ],
     templateUrl: './settings-playback-section.component.html',

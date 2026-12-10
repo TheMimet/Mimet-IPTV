@@ -332,6 +332,20 @@
                 @if (isEmbeddedMpvSelected()) {
                     <div
                         class="setting-item setting-item--full-control"
+                        data-setting-id="mimet-subtitle-style"
+                    >
+                        <div class="setting-item__meta">
+                            <h4>{{ 'MIMET_SUBTITLES.TITLE' | translate }}</h4>
+                            <p>
+                                {{ 'MIMET_SUBTITLES.DESCRIPTION' | translate }}
+                            </p>
+                        </div>
+                        <div class="setting-item__control">
+                            <app-subtitle-style-settings [form]="form()" />
+                        </div>
+                    </div>
+                    <div
+                        class="setting-item setting-item--full-control"
                         data-setting-id="embedded-mpv-extra-options"
                         data-test-id="embedded-mpv-extra-options-setting"
                     >

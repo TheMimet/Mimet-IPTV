@@ -2947,5 +2947,15 @@
         "CONVERT_HINT": "Your \"{{title}}\" source is an Xtream link. Add it as Xtream to get Live TV, Series and Movies.",
         "CONVERT": "Add as Xtream with one click",
         "CONTINUE": "Continue watching"
+    },
+    "MIMET_SUBTITLES": {
+        "TITLE": "Subtitle appearance",
+        "DESCRIPTION": "Subtitle color, size and position in the embedded MPV player.",
+        "SAMPLE": "Sample subtitle text",
+        "COLOR": "Color",
+        "SIZE": "Size",
+        "POSITION": "Height from bottom",
+        "HINT": "Applies to streams opened after saving.",
+        "RESET": "Reset to default"
     }
 }
