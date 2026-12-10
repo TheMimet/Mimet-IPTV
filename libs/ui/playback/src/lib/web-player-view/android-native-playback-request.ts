@@ -164,6 +164,8 @@ export function createAndroidNativePlaybackMessage(options: {
         id,
         {
             url: playback.streamUrl,
+            // Mimet: shown in the built-in player's top bar.
+            title: (playback.title ?? '').slice(0, 200),
             hls: isHlsManifest(
                 decodeURIComponent(new URL(playback.streamUrl).pathname),
                 extension

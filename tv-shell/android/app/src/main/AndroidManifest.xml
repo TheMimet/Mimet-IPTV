@@ -78,7 +78,8 @@
 
         <activity
             android:name=".ui.NativePlayerActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
 
         <activity
             android:name=".ui.LibraryQrActivity"

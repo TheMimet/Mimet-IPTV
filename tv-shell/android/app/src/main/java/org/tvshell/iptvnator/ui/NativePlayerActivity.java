@@ -403,8 +403,7 @@ public final class NativePlayerActivity extends Activity {
 
     private void updateMuteButton() {
         boolean muted = nativeVolume == 0f;
-        muteButton.setImageResource(muted
-            ? android.R.drawable.ic_lock_silent_mode : android.R.drawable.ic_lock_silent_mode_off);
+        muteButton.setImageResource(muted ? R.drawable.native_ic_volume_off : R.drawable.native_ic_volume);
         muteButton.setContentDescription(getString(muted
             ? R.string.native_playback_unmute : R.string.native_playback_mute));
     }

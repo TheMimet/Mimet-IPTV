@@ -31,3 +31,15 @@
         --cover-rail-width: 170px;
     }
 }
+
+// Mimet: three posters per row on a phone (two looked oversized), with
+// tighter gaps. The "large" cover size keeps two.
+@include bp.width-below(phone) {
+    :root,
+    :root[data-cover-size='small'],
+    :root[data-cover-size='medium'] {
+        --cover-grid-min-width: 100px;
+        --cover-rail-width: 120px;
+        --cover-gap: 10px;
+    }
+}
