@@ -69,6 +69,9 @@ public final class NativePlayerActivity extends Activity {
     private boolean hls;
     private boolean autoplay = true;
     private boolean failed;
+    /** Error code or unsupported codecs, shown under the failure message (never a URL). */
+    private String failureDetail = "";
+    private boolean retriedOnce;
     private boolean ended;
     private boolean started;
     private boolean positionVerified;
@@ -124,6 +127,7 @@ public final class NativePlayerActivity extends Activity {
             started = savedState.getBoolean("started");
             played = savedState.getLong("played");
             failed = savedState.getBoolean("failed");
+            failureDetail = savedState.getString("failureDetail", "");
             hls = savedState.getBoolean("hls", hls);
             autoplay = savedState.getBoolean("playWhenReady");
             seedCaptions = savedState.getBoolean("seedCaptions", seedCaptions);
@@ -220,6 +224,7 @@ public final class NativePlayerActivity extends Activity {
                 if (hasUnsupportedTrack(tracks, C.TRACK_TYPE_VIDEO)
                     || hasUnsupportedTrack(tracks, C.TRACK_TYPE_AUDIO)) {
                     failed = true;
+                    failureDetail = unsupportedFormats(tracks);
                     player.stop();
                     showError();
                     return;
@@ -254,7 +259,17 @@ public final class NativePlayerActivity extends Activity {
                     }
                     retryNeedsFreshLink = true;
                 }
+                if (!retriedOnce && !isFinishing() && error.errorCode >= 2000 && error.errorCode < 3000) {
+                    // Network or HTTP error. The web player may still hold the provider's single
+                    // connection for a moment, so try once more after it has let go.
+                    retriedOnce = true;
+                    view.postDelayed(() -> {
+                        if (player != null && !isFinishing()) player.prepare();
+                    }, 2500);
+                    return;
+                }
                 failed = true;
+                failureDetail = describe(error);
                 if (retryNeedsFreshLink) {
                     finish();
                     return;
@@ -394,8 +409,38 @@ public final class NativePlayerActivity extends Activity {
             ? R.string.native_playback_unmute : R.string.native_playback_mute));
     }
 
+    /** Codecs of the video or audio type that has no playable track, such as audio/eac3. */
+    private static String unsupportedFormats(Tracks tracks) {
+        StringBuilder formats = new StringBuilder();
+        for (Tracks.Group group : tracks.getGroups()) {
+            int type = group.getType();
+            if ((type != C.TRACK_TYPE_VIDEO && type != C.TRACK_TYPE_AUDIO)
+                || tracks.isTypeSupported(type, true)) continue;
+            for (int i = 0; i < group.length; i++) {
+                androidx.media3.common.Format format = group.getTrackFormat(i);
+                String codec = format.sampleMimeType != null ? format.sampleMimeType : "?";
+                if (format.codecs != null) codec += " (" + format.codecs + ")";
+                if (formats.indexOf(codec) >= 0) continue;
+                if (formats.length() > 0) formats.append(", ");
+                formats.append(codec);
+            }
+        }
+        return formats.length() > 0 ? "Desteklenmeyen biçim: " + formats : "";
+    }
+
+    private static String describe(PlaybackException error) {
+        String detail = error.getErrorCodeName();
+        Throwable cause = error.getCause();
+        if (cause instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+            detail += " · HTTP "
+                + ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+        }
+        return detail;
+    }
+
     private void showError() {
-        view.setCustomErrorMessage(getString(R.string.native_playback_failed));
+        String message = getString(R.string.native_playback_failed);
+        view.setCustomErrorMessage(failureDetail.isEmpty() ? message : message + "\n" + failureDetail);
         view.setUseController(false);
         controls.showError();
         releaseMediaSession();
@@ -454,6 +499,7 @@ public final class NativePlayerActivity extends Activity {
         outState.putBoolean("started", started);
         outState.putLong("played", playedMs());
         outState.putBoolean("failed", failed);
+        outState.putString("failureDetail", failureDetail);
         outState.putBoolean("hls", hls);
         outState.putBoolean("playWhenReady", autoplay);
         outState.putBoolean("seedCaptions", seedCaptions);

@@ -38,6 +38,7 @@ import okhttp3.ResponseBody;
 final class NativePlaybackRequest {
     private static final List<String> PROVIDER_HEADERS = Arrays.asList(
         "accept", "authorization", "cookie", "origin", "referer", "sn", "user-agent", "x-user-agent");
+    static final String DEFAULT_USER_AGENT = "VLC/3.0.18 LibVLC/3.0.18";
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
         .addInterceptor(chain -> {
             Response response = chain.proceed(chain.request());
@@ -85,6 +86,8 @@ final class NativePlaybackRequest {
 
     static OkHttpClient client(HttpUrl stream, Bundle headers, TemporaryEntry entry) {
         Headers.Builder builder = new Headers.Builder();
+        // Xtream panels often refuse OkHttp's own User-Agent. Send the one the app uses elsewhere.
+        builder.set("User-Agent", DEFAULT_USER_AGENT);
         if (headers != null) {
             for (String name : headers.keySet()) {
                 if (!name.equalsIgnoreCase("Cookie")) builder.set(name, headers.getString(name));
