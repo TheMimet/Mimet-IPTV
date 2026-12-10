@@ -99,3 +99,17 @@ export * from './favorites-server';
 export * from './favorites-import';
 
 export { hydrateStalkerFavorite } from './favorites-stalker';
+export {
+    audioChoices,
+    currentAudio,
+    languageLabel,
+    loadTrackPreferences,
+    readFileTracks,
+    sameLanguage,
+    saveTrackPreferences,
+    selectAudio,
+    selectText,
+    textChoices,
+    type FileTracks,
+    type TrackChoice,
+} from './media-tracks';

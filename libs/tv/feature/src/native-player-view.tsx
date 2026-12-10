@@ -7,6 +7,7 @@ import type { TvModel } from './use-tv';
 import type { useLiveOverlay } from './live-overlay';
 import type { useSeriesDetails } from './use-series-details';
 import { UpNextCard, useUpNext } from './up-next-card';
+import { useMediaTracks } from './use-media-tracks';
 import type { usePlayerControls } from './player-controls';
 import {
     isProgressSaveNoticeFocused,
@@ -37,6 +38,11 @@ export function NativePlayerView({
     const current = tv.playing;
     const element = video.current;
     const hasProgressWarning = !!tv.progressSaveNotice.message;
+    const tracks = useMediaTracks(
+        video,
+        current,
+        tv.player.current?.lastPlayback?.url
+    );
     const upNext = useUpNext(
         tv,
         video,
@@ -157,7 +163,7 @@ export function NativePlayerView({
                         <span class="eyebrow">
                             {current?.season
                                 ? `SEASON ${current.season} · EPISODE ${current.episode}`
-                                : 'IPTVNATOR TV'}
+                                : 'MIMET IPTV'}
                         </span>
                         <h1>{current && mediaTitle(current)}</h1>
                         <p class="player-source-name">{sourceName}</p>
@@ -240,6 +246,27 @@ export function NativePlayerView({
                                         {time(element?.duration ?? 0)}
                                     </span>
                                 </>
+                            ) : null}
+                            {tracks.audio.length > 1 ? (
+                                <button
+                                    data-focus="player-audio"
+                                    onClick={tracks.cycleAudio}
+                                >
+                                    Ses ·{' '}
+                                    {tracks.audio[tracks.audioIndex]?.label ??
+                                        tracks.audio[0].label}
+                                </button>
+                            ) : null}
+                            {tracks.text.length ? (
+                                <button
+                                    data-focus="player-subtitles"
+                                    onClick={tracks.cycleText}
+                                >
+                                    Altyazı ·{' '}
+                                    {tracks.textIndex >= 0
+                                        ? tracks.text[tracks.textIndex].label
+                                        : 'Kapalı'}
+                                </button>
                             ) : null}
                             {current?.kind === 'live' ? (
                                 <button

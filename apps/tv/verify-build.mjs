@@ -36,6 +36,8 @@ assert(
 const acgGroups = {
     'com.palm.activitymanager': 'activity.operation',
     'com.palm.connectionmanager': 'network.query',
+    // selectTrack and setSubtitleEnable (audio and subtitle choice).
+    'com.webos.media': 'public',
 };
 const lunaServices = new Set(
     [...appCode.matchAll(/luna:\/\/([\w.-]+)\//g)].map((match) => match[1])
@@ -54,7 +56,7 @@ for (const name of lunaServices) {
 }
 stageTizenPackage(process.cwd());
 console.log(
-    'Verified LG and Tizen inputs: classic deferred TV bundle, ES2018 syntax, unsupported-builtin scan (' +
+    'Verified LG and Tizen inputs: classic deferred TV bundle, ES2016 syntax, unsupported-builtin scan (' +
         bytes +
-        ' bytes), the LG provider service ID and its Luna ACG groups. This is not a Chromium 68 or device runtime test.'
+        ' bytes), the LG provider service ID and its Luna ACG groups. This is not a Chromium 53 or device runtime test.'
 );

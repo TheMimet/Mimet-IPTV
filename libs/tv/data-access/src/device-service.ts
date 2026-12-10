@@ -28,7 +28,7 @@ export interface DeviceServiceLocator {
 }
 
 /** Used where no webOS system object reports the running app's ID. */
-const DEFAULT_WEBOS_APP_ID = 'com.iptvnator.tv.prototype';
+const DEFAULT_WEBOS_APP_ID = 'com.mimet.iptv';
 
 /**
  * The packaged service's `start` method. `apps/tv-webos-service` registers as

@@ -136,7 +136,7 @@ test('with the TV service, Diagnostics adds that service’s own log', async ({
                     onservicecallback: (text: string) => void = () => undefined;
                     call(uri: string) {
                         const reply = uri.startsWith(
-                            'luna://com.iptvnator.tv.prototype.service/'
+                            'luna://com.mimet.iptv.service/'
                         )
                             ? {
                                   returnValue: true,

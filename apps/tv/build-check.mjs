@@ -18,7 +18,8 @@ export function verifyTvBundle(base) {
         'TV must ship one classic JavaScript bundle'
     );
     const code = readFileSync(base + '/assets/' + scripts[0], 'utf8');
-    parser.parse(code, { ecmaVersion: 2018 });
+    // LG webOS 4.x runs Chromium 53: ES2016 syntax, nothing newer.
+    parser.parse(code, { ecmaVersion: 2016 });
     assert.doesNotMatch(
         code,
         /\bglobalThis\b|Object\.fromEntries|\.flatMap\(|\.replaceAll\(|Promise\.allSettled/

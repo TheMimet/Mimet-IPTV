@@ -228,7 +228,7 @@ test('the webOS service is started once over Luna and serves backend routes with
     assert.equal(calls.length, 1);
     assert.equal(
         calls[0].uri,
-        'luna://com.iptvnator.tv.prototype.service/start'
+        'luna://com.mimet.iptv.service/start'
     );
     assert.deepEqual(calls[0].params, { subscribe: true });
     assert.equal(calls[0].cancelled, false, 'subscription stays open');
