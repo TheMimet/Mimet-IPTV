@@ -158,7 +158,14 @@ export class MimetHomeComponent {
     search(event: Event, term: string): void {
         event.preventDefault();
         const q = term.trim();
-        void this.router.navigate(['/workspace', 'search'], {
+        const source = this.activeSource();
+        // The global search page exists only in the desktop app; elsewhere
+        // (phone, browser) search the active Xtream source.
+        const target =
+            'electron' in window || !source
+                ? ['/workspace', 'search']
+                : ['/workspace', 'xtreams', source._id, 'search'];
+        void this.router.navigate(target, {
             queryParams: q ? { q } : {},
         });
     }

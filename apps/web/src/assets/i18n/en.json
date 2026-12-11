@@ -2938,6 +2938,10 @@
         }
     },
     "MIMET_HOME": {
+        "MORE": "More",
+        "NAV_FAVORITES": "Favorites",
+        "NAV_RECENT": "History",
+        "NAV_MENU": "Menu",
         "TITLE": "What do you want to watch?",
         "LIVE": "Live TV",
         "SERIES": "Series",

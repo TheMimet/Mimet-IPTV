@@ -118,3 +118,44 @@
         </a>
     </div>
 </aside>
+
+<!-- Mimet: phone bottom navigation. Four destinations with labels and a
+     "More" menu replace the icon strip below the phone breakpoint. -->
+<nav class="phone-nav" [attr.aria-label]="'MIMET_HOME.NAV_MENU' | translate">
+    @for (link of phoneLinks(); track link.path.join('/')) {
+        <a
+            class="phone-nav__item"
+            [routerLink]="link.path"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+        >
+            <span class="phone-nav__icon">
+                <mat-icon aria-hidden="true">{{ link.icon }}</mat-icon>
+            </span>
+            <span class="phone-nav__label">{{ link.label | translate }}</span>
+        </a>
+    }
+    <button
+        type="button"
+        class="phone-nav__item"
+        [matMenuTriggerFor]="phoneMore"
+        [class.is-active]="isSettingsRoute()"
+    >
+        <span class="phone-nav__icon">
+            <mat-icon aria-hidden="true">menu</mat-icon>
+        </span>
+        <span class="phone-nav__label">{{ 'MIMET_HOME.MORE' | translate }}</span>
+    </button>
+    <mat-menu #phoneMore="matMenu" yPosition="above" xPosition="before" class="phone-nav-menu">
+        @for (link of phoneMoreLinks(); track link.path.join('/')) {
+            <a mat-menu-item [routerLink]="link.path">
+                <mat-icon aria-hidden="true">{{ link.icon }}</mat-icon>
+                <span>{{ link.tooltip }}</span>
+            </a>
+        }
+        <a mat-menu-item routerLink="/workspace/settings">
+            <mat-icon aria-hidden="true">settings</mat-icon>
+            <span>{{ 'WORKSPACE.SHELL.RAIL_SETTINGS' | translate }}</span>
+        </a>
+    </mat-menu>
+</nav>

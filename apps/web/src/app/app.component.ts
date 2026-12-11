@@ -36,6 +36,7 @@ import {
     normalizeAppLanguage,
 } from '@iptvnator/shared/interfaces';
 import { AppDateLocaleService } from './app-date-locales';
+import { getInitialLanguage } from './app-language-preference';
 import { SettingsService } from './services/settings.service';
 import { ParentalLockEnforcementService } from './services/parental-lock-enforcement.service';
 import { PlaybackKeepAwakeService } from './services/playback-keep-awake.service';
@@ -157,6 +158,9 @@ export class AppComponent implements OnInit {
         this.triggerAutoUpdatePlaylists();
         this.store.dispatch(PlaylistActions.loadPlaylists());
         this.translate.setDefaultLang(this.DEFAULT_LANG);
+        // Mimet-IPTV: English stays the fallback for missing keys, but the UI
+        // starts in the saved (default Turkish) language before settings load.
+        void this.dateLocales.use(getInitialLanguage());
 
         this.initSettings();
     }
@@ -174,9 +178,14 @@ export class AppComponent implements OnInit {
                     // Settings are stored in IndexedDB and loaded by the settings store
                     // Only specific Electron settings (MPV/VLC paths) are sent when changed in settings component
 
-                    const resolvedLang = normalizeAppLanguage(
+                    let resolvedLang = normalizeAppLanguage(
                         settings.language
                     );
+                    // Mimet-IPTV: switch earlier installs to Turkish once;
+                    // a language picked later in the settings is kept.
+                    if (this.migrateToTurkishOnce(resolvedLang)) {
+                        resolvedLang = Language.TURKISH;
+                    }
                     // The switch re-renders every date with the new locale;
                     // its data is a lazy chunk that must be registered first.
                     void this.dateLocales.use(resolvedLang);
@@ -200,6 +209,19 @@ export class AppComponent implements OnInit {
                     this.detectDarkMode();
                 }
             });
+    }
+
+    private migrateToTurkishOnce(current: Language): boolean {
+        const key = 'mimet:turkish-default-v1';
+        try {
+            if (localStorage.getItem(key)) return false;
+            localStorage.setItem(key, '1');
+        } catch {
+            return false;
+        }
+        if (current === Language.TURKISH) return false;
+        void this.settingsStore.updateSettings({ language: Language.TURKISH });
+        return true;
     }
 
     /**

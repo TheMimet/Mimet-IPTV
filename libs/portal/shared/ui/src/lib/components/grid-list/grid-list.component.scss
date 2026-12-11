@@ -360,3 +360,14 @@ mat-card {
     height: 100%;
     background: var(--app-selection-color);
 }
+
+// Mimet phone: smaller, left-aligned titles under the three-up posters.
+@media (max-width: 640px) {
+    .grid-list__grid mat-card .title {
+        margin-top: 6px;
+        padding: 0 2px;
+        text-align: left;
+        font-size: 12px;
+        line-height: 1.3;
+    }
+}

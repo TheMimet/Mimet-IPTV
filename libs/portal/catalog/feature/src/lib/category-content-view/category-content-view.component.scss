@@ -313,3 +313,37 @@ app-grid-list {
         app-region: no-drag;
     }
 }
+
+// Mimet phone: title, sort and filter share one compact row; the chips and
+// the filter button show their icons only.
+@media (max-width: 640px) {
+    .category-content-header {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: 'meta refinements refine';
+        gap: 6px;
+        padding: 8px 12px;
+    }
+
+    .category-title {
+        font-size: 17px;
+    }
+
+    .active-refinements {
+        grid-area: refinements;
+        justify-self: end;
+        flex-wrap: nowrap;
+    }
+
+    .refinement-chip-label,
+    .refine-action__label,
+    .refine-action__chevron {
+        display: none;
+    }
+
+    .refinement-chip,
+    .refine-action {
+        min-width: 40px;
+        height: 36px;
+        padding-inline: 8px;
+    }
+}

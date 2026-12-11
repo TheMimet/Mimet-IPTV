@@ -568,3 +568,31 @@
     background: var(--app-selection-surface);
     color: var(--app-selection-color);
 }
+
+// Mimet phone header: drawer toggle, source picker and a roomy search field.
+// The command palette and "Add source" (also in the source picker's menu and
+// on the Sources page) give their room to the search field.
+@include bp.width-below(phone) {
+    .workspace-header {
+        gap: 6px;
+    }
+
+    .playlist-switcher {
+        min-width: 72px;
+        flex: 0 1 112px;
+    }
+
+    .search-field {
+        min-width: 0;
+        border-radius: 999px;
+
+        .command-trigger {
+            display: none;
+        }
+    }
+
+    [data-test-id='header-add-source'],
+    [data-test-id='header-command-palette'] {
+        display: none;
+    }
+}

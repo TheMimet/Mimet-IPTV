@@ -190,55 +190,9 @@
         background: var(--app-rail-bg, var(--mat-sys-surface-container-low));
     }
 
-    // Mimet: on a phone the rail is a bottom navigation bar, in thumb reach,
-    // instead of a crowded strip above the header.
+    // Mimet: the icon strip gives way to the phone bottom navigation.
     .app-rail {
-        height: calc(60px + env(safe-area-inset-bottom, 0px));
-        flex-direction: row;
-        justify-content: space-around;
-        align-items: flex-start;
-        gap: 0;
-        padding: 6px 4px env(safe-area-inset-bottom, 0px);
-        border-right: none;
-        border-top: 1px solid var(--mat-sys-outline-variant);
-        box-sizing: border-box;
-        // Many portal sections still fit by scrolling sideways.
-        overflow-x: auto;
-        overflow-y: hidden;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-        touch-action: pan-x;
-        touch-action: pan-x pinch-zoom;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-
-        &.is-macos {
-            padding-top: 6px;
-        }
-
-        a,
-        button {
-            border-radius: 14px;
-        }
-    }
-
-    .rail-divider {
         display: none;
-    }
-
-    .rail-context-region,
-    .rail-footer {
-        display: contents;
-    }
-
-    .app-rail .rail-shortcut {
-        flex: 1 1 0;
-        min-width: 36px;
-        max-width: 64px;
-        width: auto;
-        height: 44px;
     }
 }
 
@@ -321,5 +275,79 @@
         .rail-server__dot {
             background: var(--app-expiry-expired-text);
         }
+    }
+}
+
+// ── Mimet phone bottom navigation ───────────────────────────────────────────
+.phone-nav {
+    display: none;
+    align-items: stretch;
+    justify-content: space-around;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 4px env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    background: var(--app-rail-bg, var(--mat-sys-surface-container-low));
+}
+
+.phone-nav__item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &.is-active {
+        color: var(--mat-sys-on-surface);
+
+        .phone-nav__icon {
+            background: var(--mat-sys-secondary-container);
+            color: var(--mat-sys-on-secondary-container);
+        }
+
+        .phone-nav__label {
+            font-weight: 600;
+        }
+    }
+}
+
+.phone-nav__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 30px;
+    border-radius: 15px;
+    transition: background-color 150ms ease;
+
+    mat-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 24px;
+    }
+}
+
+.phone-nav__label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@include bp.width-below(phone) {
+    .phone-nav {
+        display: flex;
     }
 }
