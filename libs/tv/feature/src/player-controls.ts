@@ -18,7 +18,10 @@ export function usePlayerControls(fullscreen: boolean, paused: boolean) {
         const key = (event: KeyboardEvent) => {
             if (
                 event.key === 'Enter' &&
-                document.querySelector('.player-controls.dormant')
+                document.querySelector('.player-controls.dormant') &&
+                !(document.activeElement as Element | null)?.closest?.(
+                    '.player-floating'
+                )
             ) {
                 event.preventDefault();
                 event.stopPropagation();

@@ -1,3 +1,5 @@
+import { TR_EXTRA } from './tr-dictionary-extra';
+
 /**
  * Turkish wording of the TV interface. Keys are the exact English texts of
  * the shared TV client; a text without an entry stays in English.
@@ -94,10 +96,8 @@ export const TR: Record<string, string> = {
     'Watch live ▶': 'Canlı izle ▶',
     'Open fullscreen': 'Tam ekran aç',
     'Fullscreen ↗': 'Tam ekran ↗',
-    'Select a channel to start preview':
-        'Önizleme için bir kanal seçin',
-    'OK: preview · OK again: fullscreen':
-        'OK: önizleme · Tekrar OK: tam ekran',
+    'Select a channel to start preview': 'Önizleme için bir kanal seçin',
+    'OK: preview · OK again: fullscreen': 'OK: önizleme · Tekrar OK: tam ekran',
     'OK: switch channel · Back: close': 'OK: kanal değiştir · Geri: kapat',
     'OK to play · Back to hide': 'Oynatmak için OK · Gizlemek için Geri',
     'Opening channel…': 'Kanal açılıyor…',
@@ -188,8 +188,7 @@ export const TR: Record<string, string> = {
     'Choose a channel': 'Bir kanal seçin',
     'Back to categories': 'Kategorilere dön',
     'No favorites in this playlist.': 'Bu listede favori yok.',
-    'Save a channel to see it here.':
-        'Burada görmek için bir kanalı kaydedin.',
+    'Save a channel to see it here.': 'Burada görmek için bir kanalı kaydedin.',
     'Save a movie to see it here.': 'Burada görmek için bir film kaydedin.',
     'Save a series or episode to see it here.':
         'Burada görmek için bir dizi veya bölüm kaydedin.',
@@ -358,6 +357,7 @@ export const TR: Record<string, string> = {
         'İzleme ilerlemesi kaydedilemedi. TV’de yer açıp tekrar deneyin.',
     'Favorite was not saved. Free TV storage and retry.':
         'Favori kaydedilemedi. TV’de yer açıp tekrar deneyin.',
+    ...TR_EXTRA,
 };
 
 /** Texts with numbers or names in them. */
@@ -372,4 +372,11 @@ export const TR_PATTERNS: Array<[RegExp, string]> = [
     [/^(\d+) min left$/, '$1 dk kaldı'],
     [/^(\d+) titles?$/, '$1 içerik'],
     [/^(\d+) channels?$/, '$1 kanal'],
+    [
+        /^Reconnecting in (\d+) seconds? \((\d+)\/(\d+)\)…$/,
+        '$1 saniye içinde yeniden bağlanılıyor ($2/$3)…',
+    ],
+    [/^Films · (.+)$/, 'Filmler · $1'],
+    [/^Series · (.+)$/, 'Diziler · $1'],
+    [/^On television · (.+)$/, 'Şimdi TV’de · $1'],
 ];

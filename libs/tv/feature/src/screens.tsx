@@ -13,14 +13,21 @@ import {
 import { mediaTitle, Media } from '@iptvnator/tv/util';
 import { TvModel } from './use-tv';
 import { ViewingCard } from './viewing-card';
+import type { HomeRow } from './home-rows';
 export function Home({
     tv,
     feature,
     actions,
     detailsBusy,
+    rows = [],
+    preview,
+    surprise,
 }: {
     tv: TvModel;
     feature: HomeFeature;
+    rows?: HomeRow[];
+    preview?: (item: Media) => void;
+    surprise?: () => void;
     actions: {
         open: (item: Media) => void;
         play: (item: Media) => void;
@@ -39,14 +46,16 @@ export function Home({
         [
             'favorite-channels',
             'Favorite channels',
-            tv.favoriteItems()
+            tv
+                .favoriteItems()
                 .filter((m) => m.kind === 'live')
                 .slice(0, 8),
         ],
         [
             'saved-movies',
             'Saved films',
-            tv.favoriteItems()
+            tv
+                .favoriteItems()
                 .filter((m) => m.kind === 'movie')
                 .slice(-12)
                 .reverse(),
@@ -54,7 +63,8 @@ export function Home({
         [
             'saved-series',
             'Saved series',
-            tv.favoriteItems()
+            tv
+                .favoriteItems()
                 .filter((m) => m.kind === 'series' || m.kind === 'episode')
                 .slice(-12)
                 .reverse(),
@@ -88,6 +98,7 @@ export function Home({
                 sourceName={feature.item ? sourceName(feature.item) : undefined}
                 detailsBusy={detailsBusy}
                 compact={tv.data.layout === 'shelf'}
+                surprise={surprise}
             />
             {history.length ? (
                 <section>
@@ -107,6 +118,29 @@ export function Home({
                 </section>
             ) : null}
             <RecentChannels data={tv.data} play={actions.play} />
+            {rows.map((row) => (
+                <section key={row.id} class={row.ranked ? 'ranked-row' : ''}>
+                    <h2>{row.title}</h2>
+                    <HorizontalRail label={row.title}>
+                        <div class="rail" data-tv-horizontal>
+                            {row.items.map((item, n) => (
+                                <Poster
+                                    key={item.id}
+                                    focusKey={JSON.stringify([
+                                        'home',
+                                        row.id,
+                                        item.id,
+                                    ])}
+                                    item={{ ...item, title: mediaTitle(item) }}
+                                    open={() => actions.open(item)}
+                                    focus={preview}
+                                    rank={row.ranked ? n + 1 : undefined}
+                                />
+                            ))}
+                        </div>
+                    </HorizontalRail>
+                </section>
+            ))}
             {rails
                 .filter(([, , list]) => list.length)
                 .map(([railId, title, list]) => (
@@ -139,6 +173,7 @@ export function Home({
                                         }}
                                         open={() => actions.open(item)}
                                         sourceName={sourceName(item)}
+                                        focus={preview}
                                     />
                                 ))}
                             </div>

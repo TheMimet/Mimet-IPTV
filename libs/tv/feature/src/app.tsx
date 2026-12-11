@@ -6,6 +6,8 @@ import { LiveOverlay, useLiveOverlay } from './live-overlay';
 import { useLiveBrowse } from './use-live-browse';
 import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
+import { useHomeRows } from './home-rows';
+import { useHomeShowcase } from './use-home-showcase';
 import { PageHeader } from './page-header';
 import { Favorites } from './favorites';
 import { History } from './history';
@@ -104,12 +106,25 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         vod.lists,
         vod.revision
     );
+    const homeRows = useHomeRows(
+        tv.guideClient,
+        tv.data.activeId,
+        r.view === 'home',
+        tv.data.tmdb
+    );
+    const showcase = useHomeShowcase(
+        tv.guideClient,
+        r.view === 'home',
+        feature.history.length > 0,
+        homeRows,
+        tv.home
+    );
     const cinematic = r.view === 'home' || r.view === 'detail';
     const metadata = useMetadata(
         r.view === 'detail'
             ? tv.selected
             : r.view === 'home'
-              ? feature.item
+              ? (showcase.item ?? feature.item)
               : undefined,
         tv.data.tmdb
     );
@@ -242,7 +257,19 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                 {r.view === 'home' ? (
                     <Home
                         tv={display}
-                        feature={{ ...feature, item: metadata.item }}
+                        feature={{
+                            ...feature,
+                            item: metadata.item,
+                            ...(showcase.item
+                                ? { progress: undefined, count: 0 }
+                                : {}),
+                        }}
+                        rows={homeRows}
+                        preview={showcase.focus}
+                        surprise={() => {
+                            const pick = showcase.surprise();
+                            if (pick) homeActions.open(pick);
+                        }}
                         actions={homeActions}
                         detailsBusy={seriesDetails.busy || homeActions.pending}
                     />

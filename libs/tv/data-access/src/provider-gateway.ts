@@ -52,6 +52,10 @@ export function createProviderGateway(
         : new DirectProviderTransport();
 }
 
+const SERVICE_FAILED_KEY = 'mimet:tv-service-failed-at';
+/** How long direct requests are used before the service is tried again. */
+const SERVICE_RETRY_MS = 7 * 24 * 3600 * 1000;
+
 /**
  * The TV service first; when it does not start at all, Xtream and M3U requests
  * go from the app itself, which webOS lets read other sites. Stalker still
@@ -61,8 +65,33 @@ export class DeviceOrDirectGateway implements ProviderGateway {
     private direct?: DirectProviderTransport;
     constructor(
         private readonly device: ProviderGateway,
-        private readonly fallback = () => new DirectProviderTransport()
-    ) {}
+        private readonly fallback = () => new DirectProviderTransport(),
+        private readonly memory:
+            | Pick<Storage, 'getItem' | 'setItem'>
+            | undefined = typeof localStorage === 'undefined'
+            ? undefined
+            : localStorage,
+        private readonly now = () => Date.now()
+    ) {
+        // A service that failed recently is not waited for at every launch.
+        const failed = Number(this.read() || 0);
+        if (failed && this.now() - failed < SERVICE_RETRY_MS)
+            this.direct = this.fallback();
+    }
+    private read() {
+        try {
+            return this.memory?.getItem(SERVICE_FAILED_KEY);
+        } catch {
+            return null;
+        }
+    }
+    private remember() {
+        try {
+            this.memory?.setItem(SERVICE_FAILED_KEY, String(this.now()));
+        } catch {
+            /* Storage full: the next launch waits once more. */
+        }
+    }
     async request(
         source: Source,
         route: ProviderRoute,
@@ -91,6 +120,7 @@ export class DeviceOrDirectGateway implements ProviderGateway {
                 'service',
                 'The TV service did not start; this app now requests the source itself'
             );
+            this.remember();
             this.direct ??= this.fallback();
             return this.direct.request(source, route, params, signal, endpoint);
         }

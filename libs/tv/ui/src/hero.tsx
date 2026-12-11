@@ -16,6 +16,7 @@ export function Hero({
     select,
     compact = false,
     detailsBusy = false,
+    surprise,
 }: {
     item?: Media;
     sourceName?: string;
@@ -27,6 +28,8 @@ export function Hero({
     select: (index: number) => void;
     compact?: boolean;
     detailsBusy?: boolean;
+    /** Opens a random title: "Ne izlesem?". */
+    surprise?: () => void;
 }) {
     return (
         <section
@@ -106,6 +109,14 @@ export function Hero({
                                   ? 'Details →'
                                   : 'Explore title →'}
                         </button>
+                        {surprise ? (
+                            <button
+                                data-focus="hero-surprise"
+                                onClick={surprise}
+                            >
+                                Ne izlesem?
+                            </button>
+                        ) : null}
                     </div>
                 ) : null}
                 {count > 1 ? (
