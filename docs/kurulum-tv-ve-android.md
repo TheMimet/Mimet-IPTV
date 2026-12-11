@@ -27,38 +27,48 @@ yöntem ücretsizdir ve TV'ye zarar vermez.
 4. Developer Mode uygulamasını tekrar açın ve **Key Server** düğmesini açın.
    Ekranda TV'nin **IP adresi** ve bir **Passphrase** (6 karakter) görünür.
 
-### 3. Telefondan kurulum (bilgisayar gerekmez)
+### 3. Telefondan kurulum (bilgisayar gerekmez): Termux ile
 
-Telefon ve TV aynı Wi-Fi ağında olmalı.
+Telefon ve TV aynı Wi-Fi ağında olmalı. Bu yol webOS 4.x bir LG TV'de
+denendi ve çalıştı; Aphanes ile kurulum aynı TV'de hata vermeden hiçbir şey
+kurmadı.
 
-1. Android telefona **Aphanes** uygulamasını kurun (açık kaynaklı webOS
-   Geliştirici Modu yöneticisi):
-   <https://github.com/symonxdd/aphanes/releases> → en yeni Android
-   sürümündeki `.apk` dosyası. Android "bilinmeyen kaynak" uyarısı verirse
-   izin verin.
-2. Mimet IPTV'nin Release sayfasından `Mimet-IPTV-LG-webOS-<sürüm>.ipk`
-   dosyasını telefona indirin.
-3. TV'de Developer Mode uygulamasında **Key Server** açıkken Aphanes'te TV'yi
-   ekleyin (TV'nin IP adresi; istenirse ekrandaki Passphrase).
-4. Aphanes'te **yerel IPK kur** seçeneğiyle indirdiğiniz `.ipk` dosyasını
-   seçin. TV'nin uygulama listesinde **Mimet IPTV** görünür.
-
-Yeni bir sürüm çıktığında 2. ve 4. adımları tekrarlayın; ayarlarınız ve
-kaynaklarınız korunur.
-
-#### Aphanes çalışmazsa: Termux ile
-
-1. Telefona **Termux**'u F-Droid'den kurun (<https://f-droid.org/packages/com.termux/>).
-2. Termux'ta:
+1. Mimet IPTV'nin Release sayfasından `Mimet-IPTV-LG-webOS-<sürüm>.ipk`
+   dosyasını telefona indirin. Tarayıcı dosyayı `.bin` uzantısıyla
+   kaydederse, Dosyalar uygulamasında adını `Mimet-IPTV.ipk` olarak
+   değiştirin.
+2. Telefona **Termux**'u F-Droid'den kurun
+   (<https://f-droid.org/packages/com.termux/>). Play Store sürümü eski
+   olduğu için çalışmaz.
+3. TV'deki Developer Mode uygulamasında **Key Server**'ı açın. Ekranda 6
+   karakterlik bir Passphrase görünür.
+4. Termux'ta aşağıdaki komutları sırayla çalıştırın:
 
    ```sh
-   pkg install nodejs
-   npm install -g @webos-tools/cli
-   termux-setup-storage
+   termux-setup-storage                      # depolama iznini onaylayın
+   # Paket aynası "429" hatası verirse ana sunucuyu kullanın:
+   echo "deb https://packages.termux.dev/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list
+   pkg update -y && pkg upgrade -y           # node'un çalışması için upgrade gerekli
+   pkg install -y nodejs-lts
+   npm install -g --force @webos-tools/cli   # Android'de EBADPLATFORM uyarısı yüzünden --force
    ares-setup-device -a tv -i "host=TV_IP_ADRESI" -i "port=9922" -i "username=prisoner"
-   ares-novacom --device tv --getkey      # TV ekranındaki Passphrase'i girin
-   ares-install --device tv ~/storage/downloads/Mimet-IPTV-LG-webOS-<sürüm>.ipk
+   ares-novacom -d tv --getkey               # TV ekranındaki Passphrase'i girin
+   ares-install -d tv ~/storage/downloads/Mimet-IPTV.ipk
+   ares-launch -d tv com.mimet.iptv
    ```
+
+   `ares-install` "Success" yazınca kurulum tamamdır. TV'nin uygulama
+   listesinde **Mimet IPTV** görünür.
+
+Yeni bir sürüm çıktığında yalnızca 1. adımı, ardından `ares-install` ve
+`ares-launch` satırlarını tekrarlayın. Ayarlarınız ve kaynaklarınız korunur.
+
+#### Aphanes (alternatif)
+
+**Aphanes** (<https://github.com/symonxdd/aphanes/releases>) Android'den
+TV'ye bağlanıp Geliştirici Modu süresini gösterir ve uzatabilir. Yerel `.ipk`
+kurulumu bazı TV'lerde sessizce başarısız oluyor. O durumda yukarıdaki Termux
+yolunu kullanın.
 
 #### Bilgisayar varsa
 
