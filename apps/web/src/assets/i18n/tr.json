@@ -2073,7 +2073,7 @@
             "TOP_RATED": "En yüksek puan",
             "LOWEST_RATED": "En düşük puan"
         },
-        "REFINE_ACTION": "Daralt",
+        "REFINE_ACTION": "Filtrele",
         "REFINE_SORT_SECTION": "Sıralama",
         "REFINE_HIDE_WATCHED": "İzlenenleri gizle",
         "REFINE_HIDE_WATCHED_CLEAR": "İzlenenleri gizleme filtresini temizle",
@@ -2938,6 +2938,10 @@
         }
     },
     "MIMET_HOME": {
+        "MORE": "Daha fazla",
+        "NAV_FAVORITES": "Favoriler",
+        "NAV_RECENT": "Geçmiş",
+        "NAV_MENU": "Menü",
         "TITLE": "Ne izlemek istersin?",
         "LIVE": "Canlı TV",
         "SERIES": "Diziler",

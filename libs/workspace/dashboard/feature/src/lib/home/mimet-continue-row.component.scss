@@ -105,3 +105,18 @@
         box-sizing: border-box;
     }
 }
+
+@media (max-width: 640px) {
+    .continue-row {
+        padding: 12px 12px 0;
+    }
+
+    .continue-row__card {
+        flex-basis: 104px;
+    }
+
+    .continue-row__list {
+        gap: 10px;
+        scrollbar-width: none;
+    }
+}

@@ -33,6 +33,8 @@ export function normalizeAppLanguage(value: unknown): Language {
         typeof value === 'string'
             ? value.trim().replace(/_/g, '-').toLowerCase()
             : '';
+    // Mimet-IPTV: settings saved without a language mean the default, Turkish.
+    if (code === '') return Language.TURKISH;
     if (code === 'pt' || code === 'pt-br') {
         return Language.PORTUGUESE_BRAZIL;
     }
