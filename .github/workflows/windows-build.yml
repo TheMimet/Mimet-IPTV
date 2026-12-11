@@ -10,6 +10,10 @@ on:
     push:
         branches: [main]
         tags: ['v*.*.*']
+        # Belge ya da TV süre uzatma değişiklikleri yeni sürüm derlemez.
+        paths-ignore:
+            - 'docs/**'
+            - '.github/workflows/lg-devmode-extend.yml'
     pull_request:
     workflow_dispatch:
 
