@@ -4,6 +4,7 @@ import {
     createProvider,
     createProviderGateway,
     DEVICE_SERVICE_UNAVAILABLE,
+    DeviceOrDirectGateway,
     DeviceServiceTransport,
     DirectProviderTransport,
     localNetwork,
@@ -80,7 +81,47 @@ test('the configured server wins; otherwise the device service or direct request
     installBridge(t, () => []);
     assert.equal(providerGatewayMode(server), 'server');
     assert.equal(providerGatewayMode(none), 'device');
-    assert(createProviderGateway(none) instanceof DeviceServiceTransport);
+    assert(createProviderGateway(none) instanceof DeviceOrDirectGateway);
+});
+
+test('a TV service that never starts hands Xtream to direct requests, not Stalker', async () => {
+    let deviceCalls = 0;
+    const direct: string[] = [];
+    const gateway = new DeviceOrDirectGateway(
+        {
+            async request() {
+                deviceCalls++;
+                throw new ProviderUnavailableError(DEVICE_SERVICE_UNAVAILABLE);
+            },
+            clear() {
+                /* nothing */
+            },
+        },
+        () =>
+            ({
+                async request(_s: Source, route: string) {
+                    direct.push(route);
+                    return { ok: route };
+                },
+                clear() {
+                    /* nothing */
+                },
+            }) as unknown as DirectProviderTransport
+    );
+    const source = { provider: 'xtream', url: 'http://x.example' } as Source;
+    const signal = new AbortController().signal;
+    assert.deepEqual(await gateway.request(source, 'xtream', {}, signal), {
+        ok: 'xtream',
+    });
+    assert.deepEqual(await gateway.request(source, 'parse', {}, signal), {
+        ok: 'parse',
+    });
+    assert.equal(deviceCalls, 1);
+    await assert.rejects(
+        gateway.request(source, 'stalker', {}, signal),
+        ProviderUnavailableError
+    );
+    assert.deepEqual(direct, ['xtream', 'parse']);
 });
 
 test('direct Xtream requests use the backend URL rules and return the payload', async (t) => {
