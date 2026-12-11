@@ -28,6 +28,7 @@ import { useSeriesDetails } from './use-series-details';
 import { NativePlayerView } from './native-player-view';
 import { useTvRemote } from './use-tv-remote';
 import { useBackendUnavailable } from './use-backend-unavailable';
+import { useLaunchSource } from './launch-source';
 import { ConnectionAlerts } from './connection-alerts';
 import { PersonPage } from './person-page';
 import type { FilmographyMemory } from './use-filmography-search';
@@ -40,6 +41,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     });
     const video = useRef<HTMLVideoElement>(null);
     const tv = useTv(video);
+    useLaunchSource(tv);
     const backendUnavailable = useBackendUnavailable({
         enabled: tv.connectionEnabled,
         connecting: tv.connecting,

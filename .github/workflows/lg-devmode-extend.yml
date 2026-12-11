@@ -1,0 +1,40 @@
+name: LG TV Geliştirici Modu süresini uzat
+
+# LG TV'de Geliştirici Modu süresi dolarsa TV, Mimet IPTV'yi siler. Bu iş
+# akışı her gün LG'nin sunucusundaki süreyi baştan başlatır, böylece süre hiç
+# dolmaz. TV'nin açık olması gerekmez; yalnızca TV'deki oturum anahtarı
+# gerekir. Anahtar depo ayarlarında LG_DEVMODE_TOKEN adlı secret olarak
+# durur ve loglara yazılmaz.
+on:
+    schedule:
+        - cron: '17 3 * * *' # Her gün 06:17 (Türkiye saati)
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    extend:
+        name: Süreyi uzat
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: LG sunucusunda oturumu yenile
+              env:
+                  TOKEN: ${{ secrets.LG_DEVMODE_TOKEN }}
+              run: |
+                  set -euo pipefail
+                  if [ -z "${TOKEN:-}" ]; then
+                      echo "::error::LG_DEVMODE_TOKEN secret'ı eklenmemiş."
+                      exit 1
+                  fi
+                  # The token goes only into the request; the reply carries no token.
+                  reply=$(curl -sS --fail --max-time 60 --get \
+                      --data-urlencode "sessionToken=${TOKEN}" \
+                      https://developer.lge.com/secure/ResetDevModeSession.dev)
+                  echo "LG yanıtı: ${reply}"
+                  if ! printf '%s' "$reply" | grep -qi 'success'; then
+                      echo "::error::LG süreyi uzatmadı. Anahtar değişmiş olabilir: TV'den yeniden alıp secret'ı güncelleyin."
+                      exit 1
+                  fi
+                  echo "Süre uzatıldı."

@@ -209,7 +209,9 @@ export function Sources({ tv }: { tv: TvModel }) {
                 {stalkerNeedsServer && !tv.backend.url.trim() ? (
                     <p role="note">{STALKER_SERVER_NOTE}</p>
                 ) : null}
-                <BackendConnection tv={tv} />
+                {/* Mimet: Xtream and M3U connect from the TV itself; the home
+                    server section only matters for Stalker portals. */}
+                {type === 'stalker' ? <BackendConnection tv={tv} /> : null}
                 <label>
                     Name
                     <input name="name" required defaultValue={editing?.name} />
