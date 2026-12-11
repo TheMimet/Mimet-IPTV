@@ -1508,3 +1508,48 @@ main.live-page {
     padding: 18px 24px;
     margin-bottom: 24px;
 }
+
+/* Ranked "Bu hafta popüler" row: a large outlined number beside each poster. */
+.rail > .poster-card.ranked {
+    position: relative;
+    width: 272px;
+    min-width: 272px;
+    padding-left: 80px;
+}
+.poster-card.ranked .poster-rank {
+    position: absolute;
+    left: 0;
+    bottom: 48px;
+    font-size: 150px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -12px;
+    color: #0b1220;
+    -webkit-text-stroke: 4px rgba(255, 255, 255, 0.85);
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+.player-floating {
+    position: absolute;
+    right: 64px;
+    bottom: 220px;
+    z-index: 5;
+}
+.player-floating button {
+    font-size: 26px;
+    padding: 16px 30px;
+    background: rgba(12, 18, 32, 0.82);
+    border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.channel-entry {
+    position: absolute;
+    top: 48px;
+    right: 64px;
+    z-index: 6;
+    font-size: 72px;
+    font-weight: 800;
+    padding: 8px 28px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+}

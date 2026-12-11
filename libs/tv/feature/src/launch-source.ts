@@ -54,6 +54,14 @@ export function launchSource(params: unknown): Source | null {
     return null;
 }
 
+/** A TMDB key sent the same way: {"tmdb":"KEY"}, alone or with a source. */
+export function launchTmdbKey(params: unknown): string | null {
+    const value =
+        typeof params === 'string' ? safeJson(params) : (params as unknown);
+    if (!value || typeof value !== 'object') return null;
+    return text((value as Record<string, unknown>)['tmdb']) || null;
+}
+
 function xtreamFromGetPhp(
     link: string
 ): Pick<Source, 'provider' | 'url' | 'username' | 'password'> | null {
@@ -88,26 +96,44 @@ function safeJson(raw: string): unknown {
 /** Saves a source passed at launch or relaunch, once storage has loaded. */
 export function useLaunchSource(tv: TvModel): void {
     const pending = useRef<Source | null>(null);
+    const pendingKey = useRef<string | null>(null);
     const saveRef = useRef(tv.saveSource);
     saveRef.current = tv.saveSource;
+    const updateRef = useRef(tv.update);
+    updateRef.current = tv.update;
+    const saveKey = (key: string) =>
+        void updateRef
+            .current((data) => ({
+                ...data,
+                tmdb: { enabled: true, apiKey: key, language: 'tr' },
+            }))
+            .catch(() => undefined);
     useEffect(() => {
         const scope = window as unknown as {
             PalmSystem?: { launchParams?: string };
         };
-        pending.current = launchSource(scope.PalmSystem?.launchParams ?? '');
+        const params = scope.PalmSystem?.launchParams ?? '';
+        pending.current = launchSource(params);
+        pendingKey.current = launchTmdbKey(params);
         const relaunch = (event: Event) => {
-            const source = launchSource(
+            const detail =
                 (event as CustomEvent).detail ??
-                    scope.PalmSystem?.launchParams ??
-                    ''
-            );
+                scope.PalmSystem?.launchParams ??
+                '';
+            const source = launchSource(detail);
             if (source) void saveRef.current(source, '');
+            const key = launchTmdbKey(detail);
+            if (key) saveKey(key);
         };
         document.addEventListener('webOSRelaunch', relaunch);
         return () => document.removeEventListener('webOSRelaunch', relaunch);
     }, []);
     useEffect(() => {
-        if (!tv.storageReady || !pending.current) return;
+        if (!tv.storageReady) return;
+        const key = pendingKey.current;
+        pendingKey.current = null;
+        if (key) saveKey(key);
+        if (!pending.current) return;
         const source = pending.current;
         pending.current = null;
         void tv.saveSource(source, '');

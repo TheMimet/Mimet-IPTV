@@ -84,7 +84,16 @@ test('the configured server wins; otherwise the device service or direct request
     assert(createProviderGateway(none) instanceof DeviceOrDirectGateway);
 });
 
+function memoryStore() {
+    const values = new Map<string, string>();
+    return {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => void values.set(key, value),
+    };
+}
+
 test('a TV service that never starts hands Xtream to direct requests, not Stalker', async () => {
+    const memory = memoryStore();
     let deviceCalls = 0;
     const direct: string[] = [];
     const gateway = new DeviceOrDirectGateway(
@@ -106,7 +115,8 @@ test('a TV service that never starts hands Xtream to direct requests, not Stalke
                 clear() {
                     /* nothing */
                 },
-            }) as unknown as DirectProviderTransport
+            }) as unknown as DirectProviderTransport,
+        memory
     );
     const source = { provider: 'xtream', url: 'http://x.example' } as Source;
     const signal = new AbortController().signal;
@@ -122,6 +132,31 @@ test('a TV service that never starts hands Xtream to direct requests, not Stalke
         ProviderUnavailableError
     );
     assert.deepEqual(direct, ['xtream', 'parse']);
+    // The next launch goes direct at once instead of waiting for the service.
+    let later = 0;
+    const next = new DeviceOrDirectGateway(
+        {
+            async request() {
+                later++;
+                return null;
+            },
+            clear() {
+                /* nothing */
+            },
+        },
+        () =>
+            ({
+                async request() {
+                    return 'direct';
+                },
+                clear() {
+                    /* nothing */
+                },
+            }) as unknown as DirectProviderTransport,
+        memory
+    );
+    assert.equal(await next.request(source, 'xtream', {}, signal), 'direct');
+    assert.equal(later, 0);
 });
 
 test('direct Xtream requests use the backend URL rules and return the payload', async (t) => {
@@ -267,10 +302,7 @@ test('the webOS service is started once over Luna and serves backend routes with
     });
     await transport.request(xtream, 'xtream', {}, signal());
     assert.equal(calls.length, 1);
-    assert.equal(
-        calls[0].uri,
-        'luna://com.mimet.iptv.service/start'
-    );
+    assert.equal(calls[0].uri, 'luna://com.mimet.iptv.service/start');
     assert.deepEqual(calls[0].params, { subscribe: true });
     assert.equal(calls[0].cancelled, false, 'subscription stays open');
     assert(requests.every((r) => r.url.startsWith('http://127.0.0.1:41234/')));

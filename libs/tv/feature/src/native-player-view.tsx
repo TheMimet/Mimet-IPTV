@@ -8,6 +8,7 @@ import type { useLiveOverlay } from './live-overlay';
 import type { useSeriesDetails } from './use-series-details';
 import { UpNextCard, useUpNext } from './up-next-card';
 import { useMediaTracks } from './use-media-tracks';
+import { usePlayerExtras } from './use-player-extras';
 import type { usePlayerControls } from './player-controls';
 import {
     isProgressSaveNoticeFocused,
@@ -43,6 +44,7 @@ export function NativePlayerView({
         current,
         tv.player.current?.lastPlayback?.url
     );
+    const extras = usePlayerExtras(tv, video, !!overlay.panel);
     const upNext = useUpNext(
         tv,
         video,
@@ -101,6 +103,21 @@ export function NativePlayerView({
             onClick={clickPicture}
         >
             <video ref={video} playsInline preload="metadata" />
+            {tv.fullscreen && extras.channelEntry ? (
+                <div class="channel-entry" role="status">
+                    {extras.channelEntry}
+                </div>
+            ) : null}
+            {tv.fullscreen && extras.skipIntro && !upNext.card ? (
+                <div class="player-floating">
+                    <button
+                        data-focus="player-skip-intro"
+                        onClick={extras.skipIntro}
+                    >
+                        İntroyu atla »
+                    </button>
+                </div>
+            ) : null}
             {tv.fullscreen && upNext.card ? (
                 <UpNextCard
                     buttonRef={upNext.buttonRef}
@@ -268,6 +285,12 @@ export function NativePlayerView({
                                         : 'Kapalı'}
                                 </button>
                             ) : null}
+                            <button
+                                data-focus="player-sleep"
+                                onClick={extras.cycleSleep}
+                            >
+                                {extras.sleepLabel}
+                            </button>
                             {current?.kind === 'live' ? (
                                 <button
                                     data-focus="player-playlist"

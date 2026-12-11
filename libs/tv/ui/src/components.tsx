@@ -7,6 +7,8 @@ export function Poster({
     saved,
     sourceName,
     focusKey,
+    focus,
+    rank,
     ...attributes
 }: {
     item: Media;
@@ -14,6 +16,10 @@ export function Poster({
     saved?: boolean;
     sourceName?: string;
     focusKey?: string;
+    /** Called when the card gains focus, for a Home preview. */
+    focus?: (m: Media) => void;
+    /** A place in a ranked row, shown as a large number. */
+    rank?: number;
     'data-virtual-index'?: number;
 }) {
     if (item.kind === 'live')
@@ -29,10 +35,16 @@ export function Poster({
     return (
         <button
             {...attributes}
-            class="poster-card"
+            class={`poster-card ${rank ? 'ranked' : ''}`}
             data-focus={focusKey ?? item.id}
             onClick={() => open(item)}
+            onFocus={focus ? () => focus(item) : undefined}
         >
+            {rank ? (
+                <span class="poster-rank" aria-hidden="true">
+                    {rank}
+                </span>
+            ) : null}
             <span class="poster-art">
                 {item.poster ? (
                     <img
