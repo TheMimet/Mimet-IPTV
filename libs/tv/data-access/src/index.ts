@@ -55,6 +55,7 @@ export {
 } from './device-service';
 export {
     createProviderGateway,
+    DeviceOrDirectGateway,
     deviceServiceLocator,
     loggedProviderGateway,
     providerGatewayMode,
