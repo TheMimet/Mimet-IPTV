@@ -94,9 +94,10 @@ export function useHomeShowcase(
             );
         },
         surprise: (): Media | undefined => {
-            const pool = [...rows.flatMap((row) => row.items), ...home].filter(
-                watchable
-            );
+            const pool = rows
+                .reduce<Media[]>((all, row) => all.concat(row.items), [])
+                .concat(home)
+                .filter(watchable);
             return pool[Math.floor(Math.random() * pool.length)];
         },
     };
