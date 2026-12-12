@@ -117,3 +117,9 @@ export {
     type FileTracks,
     type TrackChoice,
 } from './media-tracks';
+export {
+    launchLogUpload,
+    logReport,
+    saveLogUpload,
+    startLogUpload,
+} from './log-upload';

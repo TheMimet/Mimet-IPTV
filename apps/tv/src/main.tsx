@@ -1,6 +1,11 @@
 import './legacy-runtime';
 import { render } from 'preact';
-import { startTvLog } from '@iptvnator/tv/data-access';
+import {
+    launchLogUpload,
+    saveLogUpload,
+    startLogUpload,
+    startTvLog,
+} from '@iptvnator/tv/data-access';
 import { TvApp } from '@iptvnator/tv/feature';
 import { currentTvPlatform } from '@iptvnator/tv/ui';
 import { tvPlatformLabels } from '@iptvnator/tv/util';
@@ -18,6 +23,19 @@ if (!root) throw new Error('Missing TV application root');
 startTvLog({
     version: __TV_BUILD_INFO__.version,
     platform: tvPlatformLabels[currentTvPlatform()],
+});
+// {"logs":{"repo","token"}} from the phone turns on log uploads.
+const palm = (window as unknown as { PalmSystem?: { launchParams?: string } })
+    .PalmSystem;
+const keepLogUpload = (params: unknown) => {
+    const config = launchLogUpload(params);
+    if (config) saveLogUpload(config);
+};
+keepLogUpload(palm?.launchParams ?? '');
+const logs = startLogUpload(__TV_BUILD_INFO__.version);
+document.addEventListener('webOSRelaunch', (event) => {
+    keepLogUpload((event as CustomEvent).detail ?? palm?.launchParams ?? '');
+    logs.schedule(0);
 });
 startTurkishUi(root);
 render(<TvApp buildInfo={__TV_BUILD_INFO__} />, root);
