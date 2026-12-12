@@ -11,6 +11,9 @@ import { exceedsSizeLimit } from '@iptvnator/tv/data-access';
 import { restoreFocus } from '@iptvnator/tv/ui';
 import type { Route } from './navigation';
 import { SIZE_LIMIT_ADVICE, useCatalog } from './use-catalog';
+/** One empty list, so hooks that compare Home by identity do not rerun each render. */
+const NO_HOME: Media[] = [];
+
 export function useContent(
     route: Route,
     provider: { current?: ProviderClient },
@@ -37,7 +40,7 @@ export function useContent(
     const [homeState, setHomeState] = useState<{ key: string; value: Media[] }>(
         { key: '', value: [] }
     );
-    const home = homeState.key === key ? homeState.value : [];
+    const home = homeState.key === key ? homeState.value : NO_HOME;
     const setHome = (value: Media[]) => setHomeState({ key, value });
     const [episodes, setEpisodes] = useState<Media[]>([]);
     const [guideState, setGuideState] = useState<{

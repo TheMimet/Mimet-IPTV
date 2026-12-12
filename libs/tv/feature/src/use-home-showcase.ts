@@ -13,6 +13,7 @@ function useProviderDetails(
     item: Media | undefined
 ) {
     const cache = useRef(new Map<string, Media>());
+    const merged = useRef(new Map<string, Media>());
     const [, setRevision] = useState(0);
     useEffect(() => {
         if (!client || !item || item.backdrop || cache.current.has(item.id))
@@ -29,14 +30,21 @@ function useProviderDetails(
     }, [client, item?.id]);
     if (!item) return undefined;
     const detail = cache.current.get(item.id);
-    return detail
-        ? {
-              ...item,
-              backdrop: item.backdrop || detail.backdrop,
-              description: item.description || detail.description,
-              year: item.year || detail.year,
-          }
-        : item;
+    if (!detail) return item;
+    // The same object on every render: metadata lookups key on identity, and
+    // a fresh copy each time made them run in an endless loop that froze the
+    // TV (v0.27.3 to v0.27.6).
+    const key = `${item.id}\n${item.backdrop ?? ''}`;
+    const kept = merged.current.get(key);
+    if (kept) return kept;
+    const value = {
+        ...item,
+        backdrop: item.backdrop || detail.backdrop,
+        description: item.description || detail.description,
+        year: item.year || detail.year,
+    };
+    merged.current.set(key, value);
+    return value;
 }
 
 /**
