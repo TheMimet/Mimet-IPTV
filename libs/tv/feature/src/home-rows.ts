@@ -19,7 +19,8 @@ export interface HomeRow {
 const ADULT = /x{3}|adult|\+ ?18|18 ?\+|yeti[sş]kin|erotik|porn|for adults/i;
 /** Catch-all provider buckets that make poor rows. */
 const GENERIC = /^(all|t[uü]m[uü]?|hepsi|di[gğ]er|other|uncategori[sz]ed)\b/i;
-const ROW_SIZE = 15;
+// Twelve posters a row and five rows keep image memory low on a 2019 TV.
+const ROW_SIZE = 12;
 
 /** Provider categories worth a Home row: no adult or catch-all buckets. */
 export function rowCategories(categories: Category[], limit: number) {
@@ -258,7 +259,7 @@ export function useHomeRows(
         void (async () => {
             if (client.capabilities.movies) {
                 rows = rows.concat(
-                    await categoryRows(client, 'movie', 4, signal).catch(
+                    await categoryRows(client, 'movie', 3, signal).catch(
                         () => []
                     )
                 );
@@ -266,7 +267,7 @@ export function useHomeRows(
             }
             if (client.capabilities.series) {
                 rows = rows.concat(
-                    await categoryRows(client, 'series', 3, signal).catch(
+                    await categoryRows(client, 'series', 2, signal).catch(
                         () => []
                     )
                 );

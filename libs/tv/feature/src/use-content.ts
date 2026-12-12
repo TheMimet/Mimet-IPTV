@@ -90,8 +90,12 @@ export function useContent(
         const load = async () => {
             if (route.view === 'home') {
                 const failures: unknown[] = [];
+                // Films and series only: the channel list is the largest a
+                // provider sends, and Home opens faster on the owner's 2019
+                // LG without it. Live TV loads it when opened.
+                const kinds: Kind[] = ['movie', 'series'];
                 const lists = await Promise.all(
-                    (['movie', 'series', 'live'] as Kind[]).map((kind) =>
+                    kinds.map((kind) =>
                         client
                             .catalog(kind, '', 0, '', job.signal)
                             .then((c) => c.items.slice(0, 12))
@@ -101,12 +105,12 @@ export function useContent(
                             })
                     )
                 );
-                if (failures.length === 3)
+                if (failures.length === kinds.length)
                     throw failures.every(exceedsSizeLimit)
                         ? failures[0]
                         : new Error('Catalog unavailable');
                 if (lane.owns(job)) {
-                    const items = [...lists[0], ...lists[1], ...lists[2]];
+                    const items = [...lists[0], ...lists[1]];
                     setHome(items);
                     // Catalog rows often have only posters. Fill the featured
                     // title's actual provider backdrop without holding the page.

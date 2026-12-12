@@ -58,7 +58,7 @@ export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
         started: started.current,
         steps: [
             { label: 'Kaynağa bağlanılıyor', done: !!tv.ready },
-            { label: 'Film, dizi ve kanal listeleri indiriliyor', done: lists },
+            { label: 'Film ve dizi listeleri indiriliyor', done: lists },
             { label: 'Ana sayfa hazırlanıyor', done: rows.length > 0 },
         ],
         skip: () => {
