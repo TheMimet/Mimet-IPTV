@@ -163,9 +163,16 @@ export class XtreamProvider implements ProviderClient {
         sort: CatalogSort = 'recent'
     ): Promise<Catalog> {
         const type = kind === 'movie' ? 'vod' : kind;
+        // Without the whole list, "all films" opens the first category.
+        if (!category && this.lightList(type, '-', query)) {
+            const first = (await this.categoryList(kind, signal))[0];
+            if (first) category = first.id;
+        }
         // A first page may adopt a list refreshed in the background; later pages keep theirs.
         const [data, categoryRows] = await Promise.all([
-            this.lists.get(type, page === 0, signal),
+            this.lightList(type, category, query)
+                ? this.categoryRows(type, category, signal)
+                : this.lists.get(type, page === 0, signal),
             this.categories(type, signal),
         ]);
         const categories = rows(categoryRows).map((r) => ({
@@ -193,6 +200,47 @@ export class XtreamProvider implements ProviderClient {
             page,
             categories,
         };
+    }
+    async categoryList(kind: Kind, signal: AbortSignal) {
+        const type = kind === 'movie' ? 'vod' : kind;
+        return rows(await this.categories(type, signal)).map((r) => ({
+            id: text(r.category_id),
+            name: text(r.category_name),
+        }));
+    }
+    /** Whether the whole list is at hand or can be read from the TV quickly. */
+    listReady(kind: Kind) {
+        const part = listOf(kind);
+        return !part || !!this.lists.peek(part) || !this.lists.unstorable(part);
+    }
+    /** A category alone, from the provider, when the whole list would not fit on the TV. */
+    private lightList(type: string, category: string, query: string) {
+        return (
+            !!category &&
+            !query &&
+            !this.lists.peek(type) &&
+            this.lists.unstorable(type)
+        );
+    }
+    private pieces = new Map<string, Promise<Record<string, unknown>[]>>();
+    private categoryRows(type: string, category: string, signal: AbortSignal) {
+        const key = `${type}:${category}`;
+        let rows = this.pieces.get(key);
+        if (!rows) {
+            rows = this.client
+                .request(
+                    `get_${type}_streams`,
+                    { category_id: category },
+                    signal
+                )
+                .then((value) => slimXtreamRows(validList(value)));
+            rows.catch(() => this.pieces.delete(key));
+            this.pieces.set(key, rows);
+            // A few categories at most stay in memory.
+            if (this.pieces.size > 12)
+                this.pieces.delete(this.pieces.keys().next().value as string);
+        }
+        return rows;
     }
     async eachTitle(
         kind: Kind,

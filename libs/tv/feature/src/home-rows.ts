@@ -71,10 +71,14 @@ async function categoryRows(
     limit: number,
     signal: AbortSignal
 ): Promise<HomeRow[]> {
-    const first = await client.catalog(kind, '', 0, '', signal);
+    // The categories alone when the whole list would mean a long download.
+    const categories =
+        client.categoryList && client.listReady?.(kind) === false
+            ? await client.categoryList(kind, signal)
+            : (await client.catalog(kind, '', 0, '', signal)).categories;
     const rows: HomeRow[] = [];
     // One at a time: the TV fetches these itself and has little memory.
-    for (const category of rowCategories(first.categories, limit)) {
+    for (const category of rowCategories(categories, limit)) {
         if (signal.aborted) break;
         try {
             const page = await client.catalog(kind, category.id, 0, '', signal);
@@ -192,7 +196,8 @@ async function trendingRow(
         const movie = movies[i] as unknown as
             Record<string, unknown> | undefined;
         const show = shows[i] as unknown as Record<string, unknown> | undefined;
-        if (movie)
+        // Matching films needs the whole film list: skipped when it is not at hand.
+        if (movie && client.listReady?.('movie') !== false)
             wanted.push({
                 kind: 'movie',
                 title: String(movie['title'] ?? ''),

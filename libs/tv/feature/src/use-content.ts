@@ -96,7 +96,12 @@ export function useContent(
                 // Films and series only: the channel list is the largest a
                 // provider sends, and Home opens faster on the owner's 2019
                 // LG without it. Live TV loads it when opened.
-                const kinds: Kind[] = ['movie', 'series'];
+                // Films too only when their whole list is at hand: on the
+                // owner's TV it does not fit and took 8 s to download.
+                const kinds: Kind[] =
+                    client.listReady?.('movie') === false
+                        ? ['series']
+                        : ['movie', 'series'];
                 const lists = await Promise.all(
                     kinds.map((kind) =>
                         client
@@ -113,25 +118,11 @@ export function useContent(
                         ? failures[0]
                         : new Error('Catalog unavailable');
                 if (lane.owns(job)) {
-                    const items = [...lists[0], ...lists[1]];
+                    const items = lists.reduce<Media[]>(
+                        (all, list) => all.concat(list),
+                        []
+                    );
                     setHome(items);
-                    // Catalog rows often have only posters. Fill the featured
-                    // title's actual provider backdrop without holding the page.
-                    const hero = items.find((item) => item.kind === 'movie');
-                    if (hero)
-                        void client
-                            .details(hero, job.signal)
-                            .then((detail) => {
-                                if (lane.owns(job))
-                                    setHome(
-                                        items.map((item) =>
-                                            item.id === detail.id
-                                                ? detail
-                                                : item
-                                        )
-                                    );
-                            })
-                            .catch(() => undefined);
                 }
             } else if (route.view === 'detail' && route.item) {
                 const detail = await client.details(route.item, job.signal);

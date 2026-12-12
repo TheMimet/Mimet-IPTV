@@ -132,6 +132,17 @@ export interface ProviderClient {
      * stays responsive; `visit` returns false to stop. Absent for paged
      * providers. Cheaper than one search per title on a slow TV.
      */
+    /**
+     * Mimet: false when the whole list of a kind is neither in memory nor
+     * stored on the TV, so reading it means a long download (and on the
+     * owner's TV a frozen screen). Callers then skip what needs all of it.
+     */
+    listReady?(kind: Kind): boolean;
+    /** The categories of a kind without its whole list. */
+    categoryList?(
+        kind: Kind,
+        signal: AbortSignal
+    ): Promise<{ id: string; name: string }[]>;
     eachTitle?(
         kind: Kind,
         signal: AbortSignal,

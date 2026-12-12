@@ -120,6 +120,8 @@ export {
 export {
     launchLogUpload,
     logReport,
+    logUploadStatus,
     saveLogUpload,
+    sendLogNow,
     startLogUpload,
 } from './log-upload';
