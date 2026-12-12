@@ -119,7 +119,6 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     const showcase = useHomeShowcase(
         tv.guideClient,
         r.view === 'home',
-        feature.history.length > 0,
         homeRows,
         tv.home
     );

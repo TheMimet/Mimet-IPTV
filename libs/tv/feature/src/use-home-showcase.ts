@@ -41,13 +41,11 @@ function useProviderDetails(
 
 /**
  * The Home showcase: the focused title after a short pause, otherwise a
- * featured title that changes every ten seconds when nothing is waiting to be
- * continued. `surprise` picks a random film or series for "Ne izlesem?".
+ * featured title that changes every ten seconds. `surprise` picks a random film or series for "Ne izlesem?".
  */
 export function useHomeShowcase(
     client: ProviderClient | undefined,
     onHome: boolean,
-    hasHistory: boolean,
     rows: HomeRow[],
     home: Media[]
 ) {
@@ -67,7 +65,9 @@ export function useHomeShowcase(
             .filter((item) => !seen.has(item.id) && !!seen.add(item.id))
             .slice(0, 6);
     }, [rows, home]);
-    const rotating = onHome && !preview && !hasHistory && featured.length > 1;
+    // Featured titles lead even when something is in progress: that has its
+    // own "İzlemeye devam et" row right below, as on streaming apps.
+    const rotating = onHome && !preview && featured.length > 1;
     useEffect(() => {
         if (!rotating) return;
         const id = setInterval(
@@ -78,9 +78,7 @@ export function useHomeShowcase(
     }, [rotating, featured.length]);
     const base =
         preview ??
-        (!hasHistory && featured.length
-            ? featured[slide % featured.length]
-            : undefined);
+        (featured.length ? featured[slide % featured.length] : undefined);
     const item = useProviderDetails(client, onHome ? base : undefined);
     return {
         /** Replaces the Home feature while set. */
