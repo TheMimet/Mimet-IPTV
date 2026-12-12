@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TmdbApiClient, toTmdbLanguage } from '@iptvnator/shared/tmdb';
 import type {
     Category,
@@ -110,7 +110,8 @@ async function trendingRow(
         originalTitle?: string;
         year?: string;
     }[] = [];
-    for (let i = 0; i < 20; i++) {
+    // Ten of each: every search scans the whole list on a slow TV.
+    for (let i = 0; i < 10; i++) {
         const movie = movies[i] as unknown as
             Record<string, unknown> | undefined;
         const show = shows[i] as unknown as Record<string, unknown> | undefined;
@@ -159,9 +160,11 @@ async function trendingRow(
 }
 
 /**
- * Netflix-style rows for Home: this week's TMDB trending titles found in
- * the source, then rows from the provider's own film and series
- * categories. Loaded in the background; Home works without them.
+ * Netflix-style rows for Home: rows from the provider's own film and series
+ * categories first, then this week's TMDB trending titles found in the
+ * source, placed on top when ready. Loaded in the background once per source
+ * and kept when the person leaves Home, so a visit to another screen does not
+ * start the work over. Home works without them.
  */
 export function useHomeRows(
     client: ProviderClient | undefined,
@@ -174,38 +177,49 @@ export function useHomeRows(
         rows: [],
     });
     const key = JSON.stringify([sourceId, tmdb.enabled, tmdb.apiKey]);
+    const started = useRef<{ key: string; client?: ProviderClient }>({
+        key: '',
+    });
+    const controller = useRef<AbortController>();
+    useEffect(() => () => controller.current?.abort(), []);
     useEffect(() => {
-        if (!client || !active || state.key === key) return;
-        const controller = new AbortController();
-        const signal = controller.signal;
-        const rows: HomeRow[] = [];
+        if (!client || !active) return;
+        const begun = started.current;
+        if (begun.key === key && begun.client === client) return;
+        controller.current?.abort();
+        const own = new AbortController();
+        controller.current = own;
+        started.current = { key, client };
+        const signal = own.signal;
+        let rows: HomeRow[] = [];
         const publish = () => {
             if (!signal.aborted) setState({ key, rows: rows.slice() });
         };
         void (async () => {
-            const trending = await trendingRow(client, tmdb, signal).catch(
-                () => undefined
-            );
-            if (trending) rows.push(trending);
-            publish();
             if (client.capabilities.movies) {
-                rows.push(
-                    ...(await categoryRows(client, 'movie', 4, signal).catch(
+                rows = rows.concat(
+                    await categoryRows(client, 'movie', 4, signal).catch(
                         () => []
-                    ))
+                    )
                 );
                 publish();
             }
             if (client.capabilities.series) {
-                rows.push(
-                    ...(await categoryRows(client, 'series', 3, signal).catch(
+                rows = rows.concat(
+                    await categoryRows(client, 'series', 3, signal).catch(
                         () => []
-                    ))
+                    )
                 );
                 publish();
             }
+            const trending = await trendingRow(client, tmdb, signal).catch(
+                () => undefined
+            );
+            if (trending) {
+                rows = [trending].concat(rows);
+                publish();
+            }
         })();
-        return () => controller.abort();
     }, [client, active, key]);
     return state.key === key ? state.rows : [];
 }

@@ -51,9 +51,8 @@ export function PageHeader({
                     {title ? <h1>{title}</h1> : null}
                     {count !== undefined ? (
                         <span class="catalog-count">
-                            {count}{' '}
-                            {tv.route.kind === 'live' ? 'channel' : 'title'}
-                            {count === 1 ? '' : 's'}
+                            {/* One text, so the TV's Turkish wording can match it. */}
+                            {`${count} ${tv.route.kind === 'live' ? 'channel' : 'title'}${count === 1 ? '' : 's'}`}
                         </span>
                     ) : null}
                 </div>

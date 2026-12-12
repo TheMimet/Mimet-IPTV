@@ -379,4 +379,8 @@ export const TR_PATTERNS: Array<[RegExp, string]> = [
     [/^Films · (.+)$/, 'Filmler · $1'],
     [/^Series · (.+)$/, 'Diziler · $1'],
     [/^On television · (.+)$/, 'Şimdi TV’de · $1'],
+    [/^Last updated today, (.+)$/, 'Son güncelleme: bugün $1'],
+    [/^Last updated yesterday, (.+)$/, 'Son güncelleme: dün $1'],
+    [/^Last updated (.+)$/, 'Son güncelleme: $1'],
+    [/^Update failed: (.+)$/, 'Güncellenemedi: $1'],
 ];

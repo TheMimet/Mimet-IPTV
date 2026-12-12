@@ -1,6 +1,7 @@
 import { lunaCall } from './luna';
 import { deviceServiceLocator } from './provider-gateway';
 import { tvLog } from './tv-log';
+import { locateTracks, parseTracks, readElement, MATROSKA_TRACKS_ID } from './matroska-tracks';
 
 /** One embedded track as the device service reads it from the file header. */
 export interface FileTrack {
@@ -128,7 +129,9 @@ export function audioChoices(
     file?: FileTracks
 ): TrackChoice[] {
     const engine = audioList(video);
-    if (engine.length)
+    const fileAudio = file?.audio ?? [];
+    // The engine may show fewer tracks than the file has; Luna can pick any of them.
+    if (engine.length && !(fileAudio.length > engine.length && hasMediaId(video)))
         return engine.map((track, index) => {
             const named = file?.audio[index];
             return {
@@ -257,8 +260,34 @@ export async function selectText(
     await media('selectTrack', { mediaId, type: 'text', index: choice.index });
 }
 
-/** The file's own track list from the TV's provider service; undefined elsewhere. */
+/**
+ * The file's own track list: from the TV's provider service, or read by the
+ * app itself when that service is not running. Undefined when neither works.
+ */
 export async function readFileTracks(
+    url: string,
+    signal: AbortSignal,
+    load: RangeLoader = fetchRange
+): Promise<FileTracks | undefined> {
+    const fromService = await serviceTracks(url, signal);
+    if (fromService || signal.aborted) return fromService;
+    try {
+        const tracks = await directTracks(url, load);
+        tvLog().info(
+            'player',
+            `File tracks read by the app: ${tracks.audio.length} audio, ${tracks.text.length} subtitle`
+        );
+        return tracks;
+    } catch (error) {
+        tvLog().warn(
+            'player',
+            `File tracks could not be read (${error instanceof Error ? error.message : 'error'})`
+        );
+        return undefined;
+    }
+}
+
+async function serviceTracks(
     url: string,
     signal: AbortSignal
 ): Promise<FileTracks | undefined> {
@@ -282,6 +311,69 @@ export async function readFileTracks(
     } catch {
         return undefined;
     }
+}
+
+/** At most `limit` bytes of `url` from `from`. */
+export type RangeLoader = (
+    url: string,
+    from: number,
+    limit: number
+) => Promise<Uint8Array>;
+
+const HEAD_BYTES = 1024 * 1024;
+const TRACKS_BYTES = 256 * 1024;
+
+export async function directTracks(
+    url: string,
+    load: RangeLoader
+): Promise<FileTracks> {
+    const head = await load(url, 0, HEAD_BYTES);
+    const located = locateTracks(head);
+    if (located.kind === 'tracks') return located.tracks;
+    if (located.kind === 'seek') {
+        const tail = await load(url, located.offset, TRACKS_BYTES);
+        const element = readElement(tail, 0);
+        if (element?.id === MATROSKA_TRACKS_ID)
+            return parseTracks(tail, element);
+    }
+    return { audio: [], text: [] };
+}
+
+/**
+ * Reads the bytes with a Range request and stops the download once it has
+ * them. Chromium 53's fetch ignores abort signals, so the reader is cancelled
+ * instead. A server that ignores Range sends the file from its start.
+ */
+export async function fetchRange(
+    url: string,
+    from: number,
+    limit: number
+): Promise<Uint8Array> {
+    const response = await fetch(url, {
+        headers: { Range: `bytes=${from}-${from + limit - 1}` },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const skip = response.status === 206 ? 0 : from;
+    const want = skip + limit;
+    const out = new Uint8Array(want);
+    let size = 0;
+    const reader = response.body?.getReader();
+    if (!reader) {
+        const whole = new Uint8Array(await response.arrayBuffer());
+        return whole.subarray(skip, want);
+    }
+    try {
+        while (size < want) {
+            const part = await reader.read();
+            if (part.done || !part.value) break;
+            const chunk = part.value.subarray(0, want - size);
+            out.set(chunk, size);
+            size += chunk.length;
+        }
+    } finally {
+        void reader.cancel().catch(() => undefined);
+    }
+    return out.subarray(Math.min(skip, size), size);
 }
 
 const PREFERENCE_KEY = 'mimet-track-preferences';

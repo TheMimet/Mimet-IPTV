@@ -244,53 +244,43 @@ export function NativePlayerView({
                             ) : null}
                             {current?.kind !== 'live' ? (
                                 <>
-                                    <button
-                                        onClick={() =>
-                                            tv.player.current?.seek(-10)
-                                        }
-                                    >
-                                        −10 sec
-                                    </button>
-                                    <button
-                                        onClick={() =>
-                                            tv.player.current?.seek(10)
-                                        }
-                                    >
-                                        +10 sec
-                                    </button>
                                     <span>
                                         {time(element?.currentTime ?? 0)} /{' '}
                                         {time(element?.duration ?? 0)}
                                     </span>
                                 </>
                             ) : null}
-                            {tracks.audio.length > 1 ? (
-                                <button
-                                    data-focus="player-audio"
-                                    onClick={tracks.cycleAudio}
-                                >
-                                    Ses ·{' '}
-                                    {tracks.audio[tracks.audioIndex]?.label ??
-                                        tracks.audio[0].label}
-                                </button>
+                            {current?.kind !== 'live' ? (
+                                <>
+                                    {/* Always shown: dubbing and subtitles matter most. */}
+                                    <button
+                                        data-focus="player-audio"
+                                        class="player-track"
+                                        onClick={tracks.cycleAudio}
+                                    >
+                                        {tracks.audio.length > 1
+                                            ? `Dublaj / Ses · ${
+                                                  tracks.audio[tracks.audioIndex]
+                                                      ?.label ??
+                                                  tracks.audio[0].label
+                                              }`
+                                            : tracks.audio.length
+                                              ? `Ses · ${tracks.audio[0].label} (tek)`
+                                              : 'Ses · Varsayılan'}
+                                    </button>
+                                    <button
+                                        data-focus="player-subtitles"
+                                        class="player-track"
+                                        onClick={tracks.cycleText}
+                                    >
+                                        {!tracks.text.length
+                                            ? 'Altyazı · Yok'
+                                            : tracks.textIndex >= 0
+                                              ? `Altyazı · ${tracks.text[tracks.textIndex].label}`
+                                              : 'Altyazı · Kapalı'}
+                                    </button>
+                                </>
                             ) : null}
-                            {tracks.text.length ? (
-                                <button
-                                    data-focus="player-subtitles"
-                                    onClick={tracks.cycleText}
-                                >
-                                    Altyazı ·{' '}
-                                    {tracks.textIndex >= 0
-                                        ? tracks.text[tracks.textIndex].label
-                                        : 'Kapalı'}
-                                </button>
-                            ) : null}
-                            <button
-                                data-focus="player-sleep"
-                                onClick={extras.cycleSleep}
-                            >
-                                {extras.sleepLabel}
-                            </button>
                             {current?.kind === 'live' ? (
                                 <button
                                     data-focus="player-playlist"
