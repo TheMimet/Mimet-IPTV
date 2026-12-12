@@ -127,6 +127,20 @@ export interface ProviderClient {
         signal: AbortSignal,
         sort?: CatalogSort
     ): Promise<Catalog>;
+    /**
+     * Walks the whole downloaded list once, pausing now and then so the TV
+     * stays responsive; `visit` returns false to stop. Absent for paged
+     * providers. Cheaper than one search per title on a slow TV.
+     */
+    eachTitle?(
+        kind: Kind,
+        signal: AbortSignal,
+        visit: (
+            title: string,
+            year: string,
+            media: () => Media
+        ) => boolean | void
+    ): Promise<void>;
     details(item: Media, signal: AbortSignal): Promise<Media>;
     episodes(item: Media, signal: AbortSignal): Promise<Media[]>;
     epg(item: Media, signal: AbortSignal): Promise<Program[]>;

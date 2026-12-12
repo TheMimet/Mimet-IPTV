@@ -7,6 +7,6 @@ export { useCatalogSync } from './use-catalog-sync';
 export { useReconnect } from './use-reconnect';
 export type { TvModel } from './use-tv';
 export type { VodSequence } from './use-vod-sequence';
-export { matchTitle, rowCategories, titleKey } from './home-rows';
+export { matchInOnePass, matchTitle, rowCategories, titleKey } from './home-rows';
 export { channelTarget, showSkipIntro } from './use-player-extras';
 export { launchSource, launchTmdbKey } from './launch-source';

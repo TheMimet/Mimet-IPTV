@@ -90,46 +90,64 @@ async function categoryRows(
     return rows;
 }
 
-async function trendingRow(
+type Wanted = {
+    kind: Kind;
+    title: string;
+    originalTitle?: string;
+    year?: string;
+};
+
+/** One walk per kind through the downloaded list, instead of a search per title. */
+export async function matchInOnePass(
     client: ProviderClient,
-    tmdb: UserData['tmdb'],
+    wanted: Wanted[],
     signal: AbortSignal
-): Promise<HomeRow | undefined> {
-    const key = tmdb.apiKey.trim();
-    if (!tmdb.enabled || !key) return undefined;
-    const api = new TmdbApiClient(signal);
-    const language = toTmdbLanguage(tmdb.language || 'tr');
-    const [movies, shows] = await Promise.all([
-        api.getTrending('movie', language, key).catch(() => []),
-        api.getTrending('tv', language, key).catch(() => []),
-    ]);
-    // Interleave so films and series share the ten places.
-    const wanted: {
-        kind: Kind;
-        title: string;
-        originalTitle?: string;
-        year?: string;
-    }[] = [];
-    // Ten of each: every search scans the whole list on a slow TV.
-    for (let i = 0; i < 10; i++) {
-        const movie = movies[i] as unknown as
-            Record<string, unknown> | undefined;
-        const show = shows[i] as unknown as Record<string, unknown> | undefined;
-        if (movie)
-            wanted.push({
-                kind: 'movie',
-                title: String(movie['title'] ?? ''),
-                originalTitle: String(movie['original_title'] ?? ''),
-                year: String(movie['release_date'] ?? '').slice(0, 4),
-            });
-        if (show)
-            wanted.push({
-                kind: 'series',
-                title: String(show['name'] ?? ''),
-                originalTitle: String(show['original_name'] ?? ''),
-                year: String(show['first_air_date'] ?? '').slice(0, 4),
-            });
+): Promise<Media[]> {
+    const found = new Map<Wanted, Media>();
+    for (const kind of ['movie', 'series'] as Kind[]) {
+        const keys = new Map<string, Wanted[]>();
+        wanted
+            .filter((w) => w.kind === kind)
+            .forEach((w) =>
+                [w.title, w.originalTitle]
+                    .filter((t): t is string => !!t)
+                    .map(titleKey)
+                    .filter(Boolean)
+                    .forEach((key) =>
+                        keys.set(key, (keys.get(key) ?? []).concat(w))
+                    )
+            );
+        if (!keys.size || signal.aborted) continue;
+        await client
+            .eachTitle?.(kind, signal, (title, year, media) => {
+                const hits = keys.get(titleKey(title));
+                if (!hits) return;
+                for (const w of hits) {
+                    const kept = found.get(w);
+                    // The same year wins over the first title of that name.
+                    if (
+                        !kept ||
+                        (w.year && year === w.year && kept.year !== w.year)
+                    )
+                        found.set(w, media());
+                }
+            })
+            .catch(() => undefined);
     }
+    const items: Media[] = [];
+    for (const w of wanted) {
+        const match = found.get(w);
+        if (match && items.length < 10 && !items.some((m) => m.id === match.id))
+            items.push(match);
+    }
+    return items;
+}
+
+async function matchBySearch(
+    client: ProviderClient,
+    wanted: Wanted[],
+    signal: AbortSignal
+): Promise<Media[]> {
     const items: Media[] = [];
     for (const title of wanted) {
         if (items.length >= 10 || signal.aborted) break;
@@ -149,6 +167,48 @@ async function trendingRow(
             /* Skip titles the source cannot search. */
         }
     }
+    return items;
+}
+
+async function trendingRow(
+    client: ProviderClient,
+    tmdb: UserData['tmdb'],
+    signal: AbortSignal
+): Promise<HomeRow | undefined> {
+    const key = tmdb.apiKey.trim();
+    if (!tmdb.enabled || !key) return undefined;
+    const api = new TmdbApiClient(signal);
+    const language = toTmdbLanguage(tmdb.language || 'tr');
+    const [movies, shows] = await Promise.all([
+        api.getTrending('movie', language, key).catch(() => []),
+        api.getTrending('tv', language, key).catch(() => []),
+    ]);
+    // Interleave so films and series share the ten places.
+    const wanted: Wanted[] = [];
+    // A provider without a downloaded list searches once per title: keep that short.
+    const each = client.eachTitle ? 20 : 10;
+    for (let i = 0; i < each; i++) {
+        const movie = movies[i] as unknown as
+            Record<string, unknown> | undefined;
+        const show = shows[i] as unknown as Record<string, unknown> | undefined;
+        if (movie)
+            wanted.push({
+                kind: 'movie',
+                title: String(movie['title'] ?? ''),
+                originalTitle: String(movie['original_title'] ?? ''),
+                year: String(movie['release_date'] ?? '').slice(0, 4),
+            });
+        if (show)
+            wanted.push({
+                kind: 'series',
+                title: String(show['name'] ?? ''),
+                originalTitle: String(show['original_name'] ?? ''),
+                year: String(show['first_air_date'] ?? '').slice(0, 4),
+            });
+    }
+    const items = client.eachTitle
+        ? await matchInOnePass(client, wanted, signal)
+        : await matchBySearch(client, wanted, signal);
     return items.length >= 3
         ? {
               id: 'trending',

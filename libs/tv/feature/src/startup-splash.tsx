@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { HomeRow } from './home-rows';
 import type { TvModel } from './use-tv';
+import { restoreFocus } from '@iptvnator/tv/ui';
 
 /** Longest wait for the lists before Home opens anyway. */
 const LISTS_MS = 120_000;
@@ -17,9 +18,11 @@ export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
         // Automated browser checks drive the English interface directly.
         navigator.webdriver ? 'done' : 'pending'
     );
+    // Timers, not a ticking clock: a re-render of the whole app every
+    // second is too much for a 2019 TV while it parses large lists.
+    const [timedOut, setTimedOut] = useState(false);
+    const [rowsTimedOut, setRowsTimedOut] = useState(false);
     const started = useRef(0);
-    const listsAt = useRef(0);
-    const [, tick] = useState(0);
     const lists = tv.home.length > 0;
     useEffect(() => {
         if (state !== 'pending' || !tv.storageReady) return;
@@ -29,30 +32,39 @@ export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
     }, [state, tv.storageReady]);
     useEffect(() => {
         if (state !== 'shown') return;
-        const id = setInterval(() => tick((n) => n + 1), 1000);
-        return () => clearInterval(id);
+        const id = setTimeout(() => setTimedOut(true), LISTS_MS);
+        return () => clearTimeout(id);
     }, [state]);
-    if (lists && !listsAt.current) listsAt.current = Date.now();
-    const now = Date.now();
+    useEffect(() => {
+        if (state !== 'shown' || !lists) return;
+        const id = setTimeout(() => setRowsTimedOut(true), ROWS_MS);
+        return () => clearTimeout(id);
+    }, [state, lists]);
     const finished =
         state === 'shown' &&
         (tv.providerFailed ||
             !!tv.error ||
             tv.route.view !== 'home' ||
-            now - started.current > LISTS_MS ||
-            (lists && (rows.length > 0 || now - listsAt.current > ROWS_MS)));
+            timedOut ||
+            (lists && (rows.length > 0 || rowsTimedOut)));
     useEffect(() => {
-        if (finished) setState('done');
+        if (!finished) return;
+        setState('done');
+        // The skip button had focus; give it to Home so the remote works at once.
+        restoreFocus('nav:home');
     }, [finished]);
     return {
         visible: state === 'shown' && !finished,
+        started: started.current,
         steps: [
             { label: 'Kaynağa bağlanılıyor', done: !!tv.ready },
             { label: 'Film, dizi ve kanal listeleri indiriliyor', done: lists },
             { label: 'Ana sayfa hazırlanıyor', done: rows.length > 0 },
         ],
-        seconds: Math.floor((now - started.current) / 1000),
-        skip: () => setState('done'),
+        skip: () => {
+            setState('done');
+            restoreFocus('nav:home');
+        },
     };
 }
 
@@ -61,6 +73,12 @@ export function StartupSplash({
 }: {
     splash: ReturnType<typeof useStartupSplash>;
 }) {
+    const [, tick] = useState(0);
+    useEffect(() => {
+        if (!splash.visible) return;
+        const id = setInterval(() => tick((n) => n + 1), 1000);
+        return () => clearInterval(id);
+    }, [splash.visible]);
     useEffect(() => {
         if (!splash.visible) return;
         // Launch restores focus to the menu behind; the skip button keeps it.
@@ -102,8 +120,7 @@ export function StartupSplash({
                 <div
                     style={{
                         width: `${Math.round(
-                            ((splash.steps.filter((s) => s.done).length +
-                                0.5) /
+                            ((splash.steps.filter((s) => s.done).length + 0.5) /
                                 splash.steps.length) *
                                 100
                         )}%`,
@@ -111,7 +128,8 @@ export function StartupSplash({
                 />
             </div>
             <p class="muted">
-                Büyük listeler ilk açılışta biraz sürebilir · {splash.seconds} sn
+                Büyük listeler ilk açılışta biraz sürebilir ·{' '}
+                {Math.floor((Date.now() - splash.started) / 1000)} sn
             </p>
             <button data-focus="startup-skip" autoFocus onClick={splash.skip}>
                 Beklemeden aç
