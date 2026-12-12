@@ -4,7 +4,8 @@ import { JSDOM } from 'jsdom';
 import { NativePlayer } from '@iptvnator/tv/data-access';
 import { Media } from '@iptvnator/tv/util';
 
-test('native HLS selects its transport before loading and clears sources when switching or stopping', async () => {
+test('native HLS selects its transport before loading and clears sources when switching or stopping', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     const dom = new JSDOM('<video></video>');
     const previous = {
         document: globalThis.document,
@@ -58,6 +59,14 @@ test('native HLS selects its transport before loading and clears sources when sw
         }
         const rejectedSource = video.querySelector('source')!;
         rejectedSource.dispatchEvent(new dom.window.Event('error'));
+        // A refused live HLS is tried once as MPEG-TS before the UI hears of it.
+        assert.equal(failures.length, 0);
+        t.mock.timers.tick(300);
+        assert.equal(
+            video.getAttribute('src'),
+            'https://cdn.example/other.ts?token=second#fragment'
+        );
+        video.dispatchEvent(new dom.window.Event('error'));
         assert.equal(failures.length, 1, 'source rejection must reach the UI');
         player.stop();
         assert.deepEqual(loads.at(-1), { src: null, sources: [] });
