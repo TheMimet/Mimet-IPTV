@@ -91,3 +91,37 @@ test('launch parameters carry a source and a TMDB key', () => {
     assert.equal(launchTmdbKey('{"tmdb":""}'), null);
     assert.equal(launchSource('{"tmdb":"k"}'), null);
 });
+
+test('trending titles are matched in one walk through the downloaded list', async () => {
+    const { matchInOnePass } = await import('@iptvnator/tv/feature');
+    const rows = [
+        { title: 'TR | Fjord (2026)', year: '2026' },
+        { title: 'Dune: Part Two [4K]', year: '2024' },
+        { title: 'Dune: Part Two', year: '2023' },
+        { title: 'Something Else', year: '2020' },
+    ];
+    let walks = 0;
+    const client = {
+        eachTitle: async (
+            _kind: string,
+            _signal: AbortSignal,
+            visit: (t: string, y: string, m: () => Media) => boolean | void
+        ) => {
+            walks++;
+            rows.forEach((r, i) =>
+                visit(r.title, r.year, () => media(`m${i}`, r.title, { year: r.year }))
+            );
+        },
+    } as unknown as Parameters<typeof matchInOnePass>[0];
+    const items = await matchInOnePass(
+        client,
+        [
+            { kind: 'movie', title: 'Dune: Part Two', year: '2024' },
+            { kind: 'movie', title: 'Fjord', year: '2026' },
+            { kind: 'movie', title: 'Missing', year: '2025' },
+        ],
+        new AbortController().signal
+    );
+    assert.deepEqual(items.map((m) => m.id), ['m1', 'm0']);
+    assert.equal(walks, 1, 'series had nothing to look for');
+});
