@@ -1,4 +1,3 @@
-import { scrubLogText } from '@iptvnator/tv/util';
 import { tvLog, type TvLog, type TvLogEntry } from './tv-log';
 
 /**
@@ -17,6 +16,10 @@ const SENT_KEY = 'mimet:log-upload-sent';
 const FIRST_MS = 60_000;
 const AFTER_PROBLEM_MS = 20_000;
 const MIN_GAP_MS = 60_000;
+/** After a failed upload, wait this long before the next try. */
+const RETRY_MS = 10 * 60_000;
+/** Only the newest entries go in one upload: building it must stay cheap. */
+const MAX_ENTRIES = 150;
 const STALL_CHECK_MS = 1000;
 const STALL_REPORT_MS = 1500;
 
@@ -74,8 +77,7 @@ const stamp = (at: number) => {
 
 export function logReport(entries: TvLogEntry[], version: string): string {
     const lines = entries.map(
-        (e) =>
-            `${stamp(e.at)} ${e.level.toUpperCase()} [${e.area}] ${scrubLogText(e.text)}`
+        (e) => `${stamp(e.at)} ${e.level.toUpperCase()} [${e.area}] ${e.text}`
     );
     return `Mimet-IPTV TV ${version}\n${navigator.userAgent}\n\n${lines.join('\n')}\n`;
 }
@@ -147,7 +149,8 @@ export function startLogUpload(
         const since = Number(store.getItem(SENT_KEY) ?? 0) || 0;
         const fresh = log
             .list()
-            .filter((e) => e.at > since && e.area !== 'logs');
+            .filter((e) => e.at > since && e.area !== 'logs')
+            .slice(-MAX_ENTRIES);
         if (!fresh.length) {
             status = 'On · nothing new to send';
             return;
@@ -180,11 +183,13 @@ export function startLogUpload(
                 status = `On · sent ${stamp(Date.now()).slice(11, 16)}`;
             } else {
                 status = `Refused by GitHub (${response.status})`;
+                lastUpload = Date.now() + RETRY_MS - MIN_GAP_MS;
                 log.warn('logs', `Log upload refused (${response.status})`);
             }
         } catch (error) {
             const reason = error instanceof Error ? error.message : 'network';
             status = `Failed (${reason})`;
+            lastUpload = Date.now() + RETRY_MS - MIN_GAP_MS;
             log.warn('logs', `Log upload failed (${reason})`);
         } finally {
             busy = false;
@@ -193,10 +198,18 @@ export function startLogUpload(
     log.watch(() => {
         const entries = log.list();
         const newest = entries[entries.length - 1];
-        if (newest && newest.area !== 'logs' && newest.level !== 'info')
+        // Errors and messages on screen send soon. Stall notes wait for the
+        // next upload: sending at once made the next stall (v0.27.7).
+        if (
+            newest &&
+            newest.area !== 'logs' &&
+            (newest.level === 'error' || newest.area === 'notice')
+        )
             schedule(AFTER_PROBLEM_MS);
     });
     schedule(FIRST_MS);
+    // Stalls and other notes still go out, every ten minutes at most.
+    setInterval(() => schedule(0), RETRY_MS);
     sendNow = () => {
         clearTimeout(timer);
         timer = undefined;

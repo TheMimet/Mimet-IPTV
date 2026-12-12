@@ -103,6 +103,29 @@ export class CatalogLists {
     peek(part: string) {
         return this.memory.get(part)?.rows;
     }
+    /**
+     * Mimet: true when this list did not fit on the TV last time, so every
+     * start would download it again (the owner's 32,000 films: 8 s of a
+     * frozen screen each start). Callers then ask for smaller pieces.
+     */
+    unstorable(part: string) {
+        try {
+            return localStorage.getItem(this.unsavedKey(part)) === '1';
+        } catch {
+            return false;
+        }
+    }
+    private unsavedKey(part: string) {
+        return `mimet:list-unsaved:${this.source.id}:${part}`;
+    }
+    private markUnsaved(part: string, unsaved: boolean) {
+        try {
+            if (unsaved) localStorage.setItem(this.unsavedKey(part), '1');
+            else localStorage.removeItem(this.unsavedKey(part));
+        } catch {
+            // Without storage the list is simply downloaded when needed.
+        }
+    }
     /** An explicit retry: the next request downloads a refused list again. */
     forgetRefusal(part: string) {
         this.refused.delete(part);
@@ -372,6 +395,7 @@ export class CatalogLists {
             .then((saved) => {
                 // A source the TV left needs no note about its lists.
                 if (!saved && departure?.aborted) return false;
+                this.markUnsaved(part, !saved);
                 if (saved) {
                     this.unsaved.delete(part);
                     this.log.info(

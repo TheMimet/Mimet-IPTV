@@ -86,3 +86,26 @@ test('a failed upload is shown in Diagnostics and in the log', async (t) => {
         /Log upload failed \(timed out\)/
     );
 });
+
+test('a stall note does not start an upload of its own', async (t) => {
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'setInterval', 'Date'],
+        now: 5_000_000,
+    });
+    const store = memory();
+    saveLogUpload({ repo: 'owner/logs', token: 't' }, store);
+    const log = new TvLog();
+    let sends = 0;
+    startLogUpload('9.9.9', log, store, async () => {
+        sends++;
+        return { ok: true, status: 201 };
+    });
+    t.mock.timers.tick(61_000);
+    await Promise.resolve();
+    const first = sends;
+    // v0.27.7 sent after every stall note, and sending made the next stall.
+    log.warn('app', 'Screen did not respond for 1.6 s');
+    t.mock.timers.tick(90_000);
+    await Promise.resolve();
+    assert.equal(sends, first);
+});

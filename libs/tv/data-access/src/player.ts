@@ -162,7 +162,9 @@ export class NativePlayer {
                 error instanceof DOMException ? error.name : 'MediaError';
             // A media error retries quietly (reconnect); wait for its event.
             await new Promise((done) => setTimeout(done, 400));
+            // AbortError: a newer load replaced this one; not a failure.
             if (
+                reason !== 'AbortError' &&
                 this.generation === generation &&
                 !this.startRetries &&
                 !this.liveFallback &&
