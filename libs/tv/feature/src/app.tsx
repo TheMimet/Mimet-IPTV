@@ -8,6 +8,7 @@ import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
 import { useHomeShowcase } from './use-home-showcase';
+import { StartupSplash, useStartupSplash } from './startup-splash';
 import { PageHeader } from './page-header';
 import { Favorites } from './favorites';
 import { History } from './history';
@@ -112,6 +113,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home',
         tv.data.tmdb
     );
+    const splash = useStartupSplash(tv, homeRows);
     const surprising = useRef<AbortController>();
     useEffect(() => {
         if (r.view !== 'home') surprising.current?.abort();
@@ -185,6 +187,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                     )}
                 </section>
             ) : null}
+            <StartupSplash splash={splash} />
             <aside hidden={tv.fullscreen || !tv.storageReady}>
                 <div class="wordmark">
                     Mimet<span>IPTV</span>
