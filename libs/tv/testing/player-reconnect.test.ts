@@ -64,7 +64,8 @@ test('a stream that drops mid-playback reopens at the same place before showing 
     }
 });
 
-test('a stream that never played shows its error at once', async () => {
+test('a stream that never played retries twice, then shows its error', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     const dom = new JSDOM('<video></video>');
     const previous = {
         document: globalThis.document,
@@ -101,6 +102,13 @@ test('a stream that never played shows its error at once', async () => {
             { url: 'https://cdn.invalid/live.ts' },
             0
         );
+        // A provider that allows one connection may refuse while the last
+        // stream is still closing: two quiet retries, then the error.
+        for (let retry = 1; retry <= 2; retry++) {
+            video.dispatchEvent(new dom.window.Event('error'));
+            assert.deepEqual(errors, [], `retry ${retry} is silent`);
+            t.mock.timers.tick(2500);
+        }
         video.dispatchEvent(new dom.window.Event('error'));
         assert.equal(errors.length, 1);
     } finally {
@@ -156,6 +164,12 @@ test('a live channel whose HLS is refused is tried once as MPEG-TS', async (t) =
         assert.deepEqual(errors, []);
         t.mock.timers.tick(300);
         assert.equal(video.src, 'http://p.invalid:8080/live/u/p/7.ts');
+        for (let retry = 1; retry <= 2; retry++) {
+            video.dispatchEvent(new dom.window.Event('error'));
+            assert.deepEqual(errors, []);
+            t.mock.timers.tick(2500);
+            assert.equal(video.src, 'http://p.invalid:8080/live/u/p/7.ts');
+        }
         video.dispatchEvent(new dom.window.Event('error'));
         assert.equal(errors.length, 1);
     } finally {

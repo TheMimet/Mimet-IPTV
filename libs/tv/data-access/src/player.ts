@@ -1,16 +1,16 @@
 import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { tvLog } from './tv-log';
 import {
+    attachSource,
     forgetLiveTs,
     liveUrl,
     mediaType,
     pathOf,
     rememberLiveTs,
     toTs,
+    UNPLAYABLE,
 } from './live-format';
 
-const UNPLAYABLE =
-    'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.';
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
     item?: Media;
@@ -138,6 +138,7 @@ export class NativePlayer {
         this.stop();
         if (this.lastPlayback?.url !== playback.url) this.reconnects = [];
         this.liveFallback = false;
+        this.startRetries = 0;
         const generation = ++this.generation;
         this.item = item;
         this.completed = false;
@@ -159,7 +160,14 @@ export class NativePlayer {
         } catch (error) {
             const reason =
                 error instanceof DOMException ? error.name : 'MediaError';
-            if (this.generation === generation) {
+            // A media error retries quietly (reconnect); wait for its event.
+            await new Promise((done) => setTimeout(done, 400));
+            if (
+                this.generation === generation &&
+                !this.startRetries &&
+                !this.liveFallback &&
+                !this.confirmed
+            ) {
                 tvLog().warn('player', `Playback did not start (${reason})`);
                 this.failure(
                     `Playback did not start (${reason}). Press Play to retry. This stream may need unsupported media headers or codecs.`
@@ -169,6 +177,7 @@ export class NativePlayer {
         this.changed();
     }
     private liveFallback = false;
+    private startRetries = 0;
     /** A live HLS (.m3u8) the TV refused is tried once as MPEG-TS (.ts); see live-format. */
     private tryTransportStream(): boolean {
         const item = this.item;
@@ -182,11 +191,19 @@ export class NativePlayer {
         this.reopen(item, ts, 300);
         return true;
     }
-    /** A stream that played and then dropped reopens in place, 3 times in 5 minutes at most. */
+    /** A refused open retries twice; a stream that played and then dropped reopens in place, 3 times in 5 minutes at most. */
     private reconnect(): boolean {
         const item = this.item;
         const url = this.lastPlayback?.url;
-        if (!item || !url || !this.confirmed) return false;
+        if (!item || !url) return false;
+        if (!this.confirmed) {
+            // One-connection providers refuse while the last stream closes.
+            if (this.startRetries >= 2) return false;
+            this.startRetries++;
+            tvLog().warn('player', `Refused; retry ${this.startRetries}/2`);
+            this.reopen(item, url, 2500);
+            return true;
+        }
         const now = Date.now();
         this.reconnects = this.reconnects.filter((t) => now - t < 300000);
         if (this.reconnects.length >= 3) return false;
@@ -215,28 +232,8 @@ export class NativePlayer {
             this.changed();
         }, delay);
     }
-    private setSource(url: string) {
-        let hls = false;
-        try {
-            hls = /\.m3u8$/i.test(new URL(url).pathname);
-        } catch {
-            // Keep the native URL handling for sources without a known format.
-        }
-        if (!hls) {
-            this.video.src = url;
-            return;
-        }
-        // webOS 5 needs explicit HLS transport selection. Keep the standard
-        // <source> path on Tizen too; native Samsung playback needs device acceptance.
-        const source = this.video.ownerDocument.createElement('source');
-        source.src = url;
-        source.type = 'application/vnd.apple.mpegurl';
-        source.addEventListener('error', () => {
-            // A rejected <source> need not emit an error on <video>.
-            if (source.parentNode === this.video) this.handlers.error();
-        });
-        this.video.appendChild(source);
-    }
+    private setSource = (url: string) =>
+        attachSource(this.video, url, () => this.handlers.error());
     persist() {
         const item = this.item;
         if (!item || !this.confirmed || this.restore || this.video.seeking)
@@ -345,8 +342,7 @@ export class NativePlayer {
         const pending = this.restore;
         const v = this.video;
         if (!pending || pending.failed || !this.item) return;
-        // A setter may be accepted before the native pipeline actually seeks.
-        // Keep the old saved progress until a media event confirms the result.
+        // A seek may be accepted before it happens: keep old progress until a media event confirms.
         const target =
             Number.isFinite(v.duration) && v.duration > 0
                 ? Math.min(pending.target, Math.max(0, v.duration - 1))
