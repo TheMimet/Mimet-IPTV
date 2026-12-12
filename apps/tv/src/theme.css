@@ -1553,3 +1553,60 @@ main.live-page {
     background: rgba(0, 0, 0, 0.6);
     color: #fff;
 }
+
+/* Launch screen until the lists and Home rows are ready (no CSS Grid: webOS 4). */
+.startup-splash {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #12313a 0%, #071116 70%);
+    color: var(--tv-text);
+}
+.startup-wordmark {
+    font-size: 88px;
+    margin-bottom: 56px;
+}
+.startup-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 32px;
+    font-size: 30px;
+    min-width: 760px;
+}
+.startup-steps li {
+    padding: 10px 0;
+    opacity: 0.45;
+}
+.startup-steps li span {
+    display: inline-block;
+    width: 48px;
+    color: var(--tv-accent);
+}
+.startup-steps li.active,
+.startup-steps li.done {
+    opacity: 1;
+}
+.startup-bar {
+    width: 760px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+.startup-bar div {
+    height: 100%;
+    background: var(--tv-accent);
+    transition: width 0.6s ease;
+}
+.startup-splash .muted {
+    font-size: 22px;
+    margin-bottom: 32px;
+}

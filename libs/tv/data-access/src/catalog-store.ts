@@ -117,6 +117,17 @@ export class IndexedDbCatalogStore implements CatalogStore {
             } catch (error) {
                 // A source the TV left does not decide whether its list fits,
                 // nor does space measured before every list was deleted.
+                // The reason shows in Diagnostics; names and messages hold no addresses.
+                const failure = error as Error | undefined;
+                if (failure?.name !== 'AbortError')
+                    tvLog().warn(
+                        'storage',
+                        `List write failed: ${failure?.name ?? 'Error'}${
+                            failure?.message
+                                ? ` (${failure.message.slice(0, 120)})`
+                                : ''
+                        }`
+                    );
                 if (
                     (error as Error)?.name === 'QuotaExceededError' &&
                     !abandoned?.aborted &&
