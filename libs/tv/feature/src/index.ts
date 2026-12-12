@@ -14,4 +14,4 @@ export {
     launchStartsInSettings,
     launchTmdbKey,
 } from './launch-source';
-export { useHomeShowcase } from './use-home-showcase';
+export { pickSurprise } from './home-surprise';

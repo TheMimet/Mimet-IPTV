@@ -7,7 +7,7 @@ import { useLiveBrowse } from './use-live-browse';
 import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
-import { useHomeShowcase } from './use-home-showcase';
+import { pickSurprise } from './home-surprise';
 import { StartupSplash, useStartupSplash } from './startup-splash';
 import { PageHeader } from './page-header';
 import { Favorites } from './favorites';
@@ -124,30 +124,15 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     useEffect(() => {
         if (r.view !== 'home') surprising.current?.abort();
     }, [r.view]);
-    const showcase = useHomeShowcase(
-        tv.guideClient,
-        r.view === 'home',
-        homeRows,
-        tv.home
-    );
     const cinematic = r.view === 'home' || r.view === 'detail';
+    // Home looks nothing up: no showcase, no backdrop, the lightest screen.
     const metadata = useMetadata(
-        r.view === 'detail'
-            ? tv.selected
-            : r.view === 'home'
-              ? (showcase.item ?? feature.item)
-              : undefined,
+        r.view === 'detail' ? tv.selected : undefined,
         tv.data.tmdb
     );
     const display = {
         ...tv,
         selected: r.view === 'detail' ? metadata.item : tv.selected,
-        home:
-            r.view === 'home' && metadata.item
-                ? tv.home.map((item) =>
-                      item.id === metadata.item?.id ? metadata.item : item
-                  )
-                : tv.home,
     };
     const element = video.current;
     const controls = usePlayerControls(
@@ -269,15 +254,8 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                 {r.view === 'home' ? (
                     <Home
                         tv={display}
-                        feature={{
-                            ...feature,
-                            item: metadata.item,
-                            ...(showcase.item
-                                ? { progress: undefined, count: 0 }
-                                : {}),
-                        }}
+                        feature={feature}
                         rows={homeRows}
-                        preview={showcase.focus}
                         surprise={() => {
                             // One pick at a time; a second press waits for the first.
                             if (surprising.current) return;
@@ -293,8 +271,13 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                                     ),
                                 []
                             );
-                            showcase
-                                .surprise(inProgress, controller.signal)
+                            pickSurprise(
+                                tv.guideClient,
+                                homeRows,
+                                tv.home,
+                                inProgress,
+                                controller.signal
+                            )
                                 .then((pick) => {
                                     if (pick && !controller.signal.aborted)
                                         homeActions.open(pick);

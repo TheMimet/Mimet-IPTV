@@ -83,9 +83,9 @@ export function Hero({
                             'Live television, films and stories from your own sources. Pick something worth staying in for.'}
                     </p>
                 )}
-                {item ? (
+                {item || surprise ? (
                     <div class="actions">
-                        {progress ? (
+                        {item && progress ? (
                             <button
                                 class="primary"
                                 data-focus="hero-resume"
@@ -97,20 +97,23 @@ export function Hero({
                                 ▷
                             </button>
                         ) : null}
-                        <button
-                            class={progress ? '' : 'primary'}
-                            data-focus="hero"
-                            disabled={detailsBusy}
-                            onClick={() => open(item)}
-                        >
-                            {detailsBusy
-                                ? 'Finding series…'
-                                : progress
-                                  ? 'Details →'
-                                  : 'Explore title →'}
-                        </button>
+                        {item ? (
+                            <button
+                                class={progress ? '' : 'primary'}
+                                data-focus="hero"
+                                disabled={detailsBusy}
+                                onClick={() => open(item)}
+                            >
+                                {detailsBusy
+                                    ? 'Finding series…'
+                                    : progress
+                                      ? 'Details →'
+                                      : 'Explore title →'}
+                            </button>
+                        ) : null}
                         {surprise ? (
                             <button
+                                class={item ? '' : 'primary'}
                                 data-focus="hero-surprise"
                                 onClick={surprise}
                             >

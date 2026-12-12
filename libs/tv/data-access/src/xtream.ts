@@ -29,6 +29,9 @@ import { slimXtreamRows } from './xtream-rows';
 const listOf = (kind: Kind) =>
     kind === 'movie' ? 'vod' : kind === 'episode' ? undefined : kind;
 
+/** Categories rarely change; asking again within ten minutes only costs time. */
+const CATEGORIES_FRESH_MS = 10 * 60 * 1000;
+
 export class XtreamProvider implements ProviderClient {
     readonly capabilities = {
         live: true,
@@ -95,14 +98,23 @@ export class XtreamProvider implements ProviderClient {
      * the provider fails them, a stored list still opens with the categories
      * it answered last, or none.
      */
+    /** When each type's categories last arrived; see {@link CATEGORIES_FRESH_MS}. */
+    private categoriesAt = new Map<string, number>();
     private async categories(type: string, signal: AbortSignal) {
         const key = `${type}:categories`;
+        // On the owner's TV a categories answer takes 8 to 19 s; every page,
+        // row and search asked again. A fresh answer is reused for a while.
+        const fresh = this.lists.recall(key);
+        const at = this.categoriesAt.get(type) ?? 0;
+        if (fresh && Date.now() - at < CATEGORIES_FRESH_MS)
+            return fresh as unknown[];
         try {
             // A page or an error object is no answer: only a list replaces the last one.
             const value = validList(
                 await this.client.request(`get_${type}_categories`, {}, signal)
             );
             this.lists.remember(key, value);
+            this.categoriesAt.set(type, Date.now());
             return value;
         } catch (error) {
             if (signal.aborted) throw error;

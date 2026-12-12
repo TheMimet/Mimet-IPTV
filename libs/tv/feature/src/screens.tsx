@@ -97,7 +97,8 @@ export function Home({
                 open={actions.open}
                 sourceName={feature.item ? sourceName(feature.item) : undefined}
                 detailsBusy={detailsBusy}
-                compact={tv.data.layout === 'shelf'}
+                // Always the slim header: the rows start on the first screen.
+                compact
                 surprise={surprise}
             />
             {history.length ? (
