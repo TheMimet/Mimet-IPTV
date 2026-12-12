@@ -9,4 +9,8 @@ export type { TvModel } from './use-tv';
 export type { VodSequence } from './use-vod-sequence';
 export { matchInOnePass, matchTitle, rowCategories, titleKey } from './home-rows';
 export { channelTarget, showSkipIntro } from './use-player-extras';
-export { launchSource, launchTmdbKey } from './launch-source';
+export {
+    launchSource,
+    launchStartsInSettings,
+    launchTmdbKey,
+} from './launch-source';

@@ -31,7 +31,11 @@ import { useSeriesDetails } from './use-series-details';
 import { NativePlayerView } from './native-player-view';
 import { useTvRemote } from './use-tv-remote';
 import { useBackendUnavailable } from './use-backend-unavailable';
-import { useLaunchSource } from './launch-source';
+import {
+    currentLaunchParams,
+    launchStartsInSettings,
+    useLaunchSource,
+} from './launch-source';
 import { ConnectionAlerts } from './connection-alerts';
 import { PersonPage } from './person-page';
 import type { FilmographyMemory } from './use-filmography-search';
@@ -107,10 +111,12 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         vod.lists,
         vod.revision
     );
+    // A Settings start ({"start":"settings"}) loads no Home rows this session.
+    const settingsStart = useRef(launchStartsInSettings(currentLaunchParams()));
     const homeRows = useHomeRows(
         tv.guideClient,
         tv.data.activeId,
-        r.view === 'home',
+        r.view === 'home' && !settingsStart.current,
         tv.data.tmdb
     );
     const splash = useStartupSplash(tv, homeRows);
