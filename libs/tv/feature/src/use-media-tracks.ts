@@ -37,12 +37,15 @@ export function useMediaTracks(
     const [file, setFile] = useState<FileTracks>();
     const [revision, setRevision] = useState(0);
     const [textIndex, setTextIndex] = useState(-1);
+    /** Audio picked over Luna, which the engine's list does not report. */
+    const [lunaAudio, setLunaAudio] = useState(0);
     const applied = useRef('');
     const key = playing && url ? `${playing.id}\n${url}` : '';
 
     useEffect(() => {
         setFile(undefined);
         setTextIndex(-1);
+        setLunaAudio(0);
         applied.current = '';
         if (!key || !url || playing?.kind === 'live') return;
         const controller = new AbortController();
@@ -90,7 +93,12 @@ export function useMediaTracks(
     const element = video.current;
     const audio = element && key ? audioChoices(element, file) : [];
     const text = element && key ? textChoices(element, file) : [];
-    const audioIndex = element ? currentAudio(element) : 0;
+    const viaLuna = audio[0]?.via === 'luna';
+    const audioIndex = viaLuna
+        ? Math.min(lunaAudio, audio.length - 1)
+        : element
+          ? currentAudio(element)
+          : 0;
 
     // Preferred languages, once per title after its tracks are known.
     useEffect(() => {
@@ -103,8 +111,10 @@ export function useMediaTracks(
             const match = audio.find((choice) =>
                 sameLanguage(choice.language, preferences.audio ?? '')
             );
-            if (match && match.index !== audioIndex)
+            if (match && match.index !== audioIndex) {
+                if (match.via === 'luna') setLunaAudio(audio.indexOf(match));
                 void selectAudio(element, match);
+            }
         }
         if (preferences.text && preferences.text !== 'off' && text.length) {
             const match = text.findIndex((choice) =>
@@ -124,7 +134,9 @@ export function useMediaTracks(
         textIndex: textIndex < text.length ? textIndex : -1,
         cycleAudio: () => {
             if (!element || audio.length < 2) return;
-            const next = audio[(audioIndex + 1) % audio.length];
+            const position = (audioIndex + 1) % audio.length;
+            const next = audio[position];
+            if (next.via === 'luna') setLunaAudio(position);
             saveTrackPreferences({ audio: next.language || undefined });
             void selectAudio(element, next).then(() =>
                 setRevision((value) => value + 1)

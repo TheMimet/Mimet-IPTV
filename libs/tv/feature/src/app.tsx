@@ -112,6 +112,10 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home',
         tv.data.tmdb
     );
+    const surprising = useRef<AbortController>();
+    useEffect(() => {
+        if (r.view !== 'home') surprising.current?.abort();
+    }, [r.view]);
     const showcase = useHomeShowcase(
         tv.guideClient,
         r.view === 'home',
@@ -267,8 +271,31 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                         rows={homeRows}
                         preview={showcase.focus}
                         surprise={() => {
-                            const pick = showcase.surprise();
-                            if (pick) homeActions.open(pick);
+                            // One pick at a time; a second press waits for the first.
+                            if (surprising.current) return;
+                            const controller = new AbortController();
+                            surprising.current = controller;
+                            const inProgress = feature.history.reduce<
+                                string[]
+                            >(
+                                (ids, p) =>
+                                    ids.concat(
+                                        p.item.id,
+                                        p.item.parentId ?? ''
+                                    ),
+                                []
+                            );
+                            showcase
+                                .surprise(inProgress, controller.signal)
+                                .then((pick) => {
+                                    if (pick && !controller.signal.aborted)
+                                        homeActions.open(pick);
+                                })
+                                .catch(() => undefined)
+                                .then(() => {
+                                    if (surprising.current === controller)
+                                        surprising.current = undefined;
+                                });
                         }}
                         actions={homeActions}
                         detailsBusy={seriesDetails.busy || homeActions.pending}

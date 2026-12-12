@@ -1,5 +1,9 @@
 /** Mimet: Turkish wording for TV texts the first dictionary missed. */
 export const TR_EXTRA: Record<string, string> = {
+    'Not saved on this TV': 'Bu TV’ye kaydedilmedi',
+    'Not downloaded yet': 'Henüz indirilmedi',
+    'New list ready': 'Yeni liste hazır',
+    'Update failed': 'Güncellenemedi',
     'TMDB is unavailable. Showing provider information.':
         'TMDB’ye ulaşılamadı. Sağlayıcının bilgileri gösteriliyor.',
     'Activity log': 'Etkinlik kaydı',
