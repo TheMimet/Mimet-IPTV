@@ -58,3 +58,32 @@ export function mediaType(url: string) {
         return 'unreadable address';
     }
 }
+
+/** Sets the video source; HLS goes through a typed <source> (webOS 5 needs it). */
+export function attachSource(
+    video: HTMLVideoElement,
+    url: string,
+    onSourceError: () => void
+) {
+    let hls = false;
+    try {
+        hls = /\.m3u8$/i.test(new URL(url).pathname);
+    } catch {
+        // Keep the native URL handling for sources without a known format.
+    }
+    if (!hls) {
+        video.src = url;
+        return;
+    }
+    const source = video.ownerDocument.createElement('source');
+    source.src = url;
+    source.type = 'application/vnd.apple.mpegurl';
+    source.addEventListener('error', () => {
+        // A rejected <source> need not emit an error on <video>.
+        if (source.parentNode === video) onSourceError();
+    });
+    video.appendChild(source);
+}
+
+export const UNPLAYABLE =
+    'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.';

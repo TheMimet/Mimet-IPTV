@@ -157,7 +157,9 @@ test('Xtream keeps each list order while Home loads the other lists', async () =
     );
 });
 
-test('Xtream catalog pages use the latest category names on cached rows', async () => {
+test('Xtream catalog pages use the latest category names on cached rows', async (t) => {
+    // Categories are reused for ten minutes; the newest after that.
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
     const { client, reads, setCategories } = provider([
         { category_id: '1', category_name: 'A,2B' },
         { category_id: '2', category_name: 'C' },
@@ -171,6 +173,7 @@ test('Xtream catalog pages use the latest category names on cached rows', async 
         { category_id: '2', category_name: 'B,2C' },
     ]);
     reads.title = 0;
+    t.mock.timers.tick(10 * 60 * 1000 + 1);
     const second = await client.catalog('movie', '1', 1, '', signal);
     assert.equal(second.items[0].categoryName, 'A');
     assert.equal(reads.title, second.items.length);
@@ -203,7 +206,9 @@ test('Xtream catalog order reuse can be turned off', async () => {
     }
 });
 
-test('Xtream keeps the last categories when the provider answers them with a page', async () => {
+test('Xtream keeps the last categories when the provider answers them with a page', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const stale = () => t.mock.timers.tick(10 * 60 * 1000 + 1);
     const { client, setCategories } = provider();
     const signal = new AbortController().signal;
     const names = async () =>
@@ -212,13 +217,17 @@ test('Xtream keeps the last categories when the provider answers them with a pag
         );
     assert.deepEqual(await names(), ['One', 'Two']);
     setCategories('<html>Maintenance</html>' as unknown as typeof categories);
+    stale();
     assert.deepEqual(
         await names(),
         ['One', 'Two'],
         'a page is no list of categories'
     );
     setCategories([]);
+    stale();
     assert.deepEqual(await names(), [], 'an empty list is an answer');
+    setCategories([{ category_id: '9', category_name: 'New' }]);
+    assert.deepEqual(await names(), [], 'a fresh answer is reused for ten minutes');
 });
 
 test('an updated Xtream list lets the replaced one go', async () => {

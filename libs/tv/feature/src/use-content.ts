@@ -11,6 +11,9 @@ import { exceedsSizeLimit } from '@iptvnator/tv/data-access';
 import { restoreFocus } from '@iptvnator/tv/ui';
 import type { Route } from './navigation';
 import { SIZE_LIMIT_ADVICE, useCatalog } from './use-catalog';
+/** One empty list, so hooks that compare Home by identity do not rerun each render. */
+const NO_HOME: Media[] = [];
+
 export function useContent(
     route: Route,
     provider: { current?: ProviderClient },
@@ -37,7 +40,7 @@ export function useContent(
     const [homeState, setHomeState] = useState<{ key: string; value: Media[] }>(
         { key: '', value: [] }
     );
-    const home = homeState.key === key ? homeState.value : [];
+    const home = homeState.key === key ? homeState.value : NO_HOME;
     const setHome = (value: Media[]) => setHomeState({ key, value });
     const [episodes, setEpisodes] = useState<Media[]>([]);
     const [guideState, setGuideState] = useState<{
@@ -90,8 +93,12 @@ export function useContent(
         const load = async () => {
             if (route.view === 'home') {
                 const failures: unknown[] = [];
+                // Films and series only: the channel list is the largest a
+                // provider sends, and Home opens faster on the owner's 2019
+                // LG without it. Live TV loads it when opened.
+                const kinds: Kind[] = ['movie', 'series'];
                 const lists = await Promise.all(
-                    (['movie', 'series', 'live'] as Kind[]).map((kind) =>
+                    kinds.map((kind) =>
                         client
                             .catalog(kind, '', 0, '', job.signal)
                             .then((c) => c.items.slice(0, 12))
@@ -101,12 +108,12 @@ export function useContent(
                             })
                     )
                 );
-                if (failures.length === 3)
+                if (failures.length === kinds.length)
                     throw failures.every(exceedsSizeLimit)
                         ? failures[0]
                         : new Error('Catalog unavailable');
                 if (lane.owns(job)) {
-                    const items = [...lists[0], ...lists[1], ...lists[2]];
+                    const items = [...lists[0], ...lists[1]];
                     setHome(items);
                     // Catalog rows often have only posters. Fill the featured
                     // title's actual provider backdrop without holding the page.

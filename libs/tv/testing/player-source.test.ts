@@ -66,6 +66,11 @@ test('native HLS selects its transport before loading and clears sources when sw
             video.getAttribute('src'),
             'https://cdn.example/other.ts?token=second#fragment'
         );
+        for (let retry = 1; retry <= 2; retry++) {
+            video.dispatchEvent(new dom.window.Event('error'));
+            assert.equal(failures.length, 0, `quiet retry ${retry}`);
+            t.mock.timers.tick(2500);
+        }
         video.dispatchEvent(new dom.window.Event('error'));
         assert.equal(failures.length, 1, 'source rejection must reach the UI');
         player.stop();

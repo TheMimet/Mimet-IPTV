@@ -125,3 +125,10 @@ test('trending titles are matched in one walk through the downloaded list', asyn
     assert.deepEqual(items.map((m) => m.id), ['m1', 'm0']);
     assert.equal(walks, 1, 'series had nothing to look for');
 });
+
+test('a Settings start is recognised from the launch parameters', async () => {
+    const { launchStartsInSettings } = await import('@iptvnator/tv/feature');
+    assert.equal(launchStartsInSettings('{"start":"settings"}'), true);
+    assert.equal(launchStartsInSettings('{"tmdb":"k"}'), false);
+    assert.equal(launchStartsInSettings(''), false);
+});

@@ -62,6 +62,25 @@ export function launchTmdbKey(params: unknown): string | null {
     return text((value as Record<string, unknown>)['tmdb']) || null;
 }
 
+/**
+ * `{"start":"settings"}` opens Settings instead of Home and skips the launch
+ * screen, so Diagnostics can be read when Home has trouble on the TV.
+ */
+export function launchStartsInSettings(params: unknown): boolean {
+    const value =
+        typeof params === 'string' ? safeJson(params) : (params as unknown);
+    if (!value || typeof value !== 'object') return false;
+    return (value as Record<string, unknown>)['start'] === 'settings';
+}
+
+/** The launch parameters the TV started the app with, or an empty string. */
+export function currentLaunchParams(): string {
+    const scope = window as unknown as {
+        PalmSystem?: { launchParams?: string };
+    };
+    return scope.PalmSystem?.launchParams ?? '';
+}
+
 function xtreamFromGetPhp(
     link: string
 ): Pick<Source, 'provider' | 'url' | 'username' | 'password'> | null {
@@ -128,8 +147,13 @@ export function useLaunchSource(tv: TvModel): void {
         document.addEventListener('webOSRelaunch', relaunch);
         return () => document.removeEventListener('webOSRelaunch', relaunch);
     }, []);
+    const navigateRef = useRef(tv.navigate);
+    navigateRef.current = tv.navigate;
     useEffect(() => {
         if (!tv.storageReady) return;
+        if (launchStartsInSettings(currentLaunchParams()))
+            // After the app's own first focus on Home.
+            setTimeout(() => navigateRef.current('settings'), 0);
         const key = pendingKey.current;
         pendingKey.current = null;
         if (key) saveKey(key);

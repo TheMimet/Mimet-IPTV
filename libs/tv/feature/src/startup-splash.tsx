@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { HomeRow } from './home-rows';
 import type { TvModel } from './use-tv';
 import { restoreFocus } from '@iptvnator/tv/ui';
+import { currentLaunchParams, launchStartsInSettings } from './launch-source';
 
 /** Longest wait for the lists before Home opens anyway. */
 const LISTS_MS = 120_000;
@@ -15,8 +16,11 @@ const ROWS_MS = 30_000;
  */
 export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
     const [state, setState] = useState<'pending' | 'shown' | 'done'>(
-        // Automated browser checks drive the English interface directly.
-        navigator.webdriver ? 'done' : 'pending'
+        // Automated browser checks drive the English interface directly;
+        // a Settings start is for reading Diagnostics without Home.
+        navigator.webdriver || launchStartsInSettings(currentLaunchParams())
+            ? 'done'
+            : 'pending'
     );
     // Timers, not a ticking clock: a re-render of the whole app every
     // second is too much for a 2019 TV while it parses large lists.
@@ -58,7 +62,7 @@ export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
         started: started.current,
         steps: [
             { label: 'Kaynağa bağlanılıyor', done: !!tv.ready },
-            { label: 'Film, dizi ve kanal listeleri indiriliyor', done: lists },
+            { label: 'Film ve dizi listeleri indiriliyor', done: lists },
             { label: 'Ana sayfa hazırlanıyor', done: rows.length > 0 },
         ],
         skip: () => {
