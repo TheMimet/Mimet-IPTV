@@ -117,10 +117,10 @@ export async function addSource(
     await page
         .getByRole('button', { name: type.toUpperCase(), exact: true })
         .click();
-    await fillTvField(
-        page.getByLabel('IPTVnator backend URL'),
-        options.backend ?? backend
-    );
+    // Only Stalker sources show the home server field on this TV.
+    const backendField = page.getByLabel('IPTVnator backend URL');
+    if (await backendField.count())
+        await fillTvField(backendField, options.backend ?? backend);
     await fillTvField(
         page.getByLabel('Name', { exact: true }),
         options.name ?? `TV ${type}`
