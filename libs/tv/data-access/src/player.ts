@@ -41,6 +41,9 @@ export class NativePlayer {
     };
     private restoreTimer?: ReturnType<typeof setInterval>;
     private generation = 0;
+    /** Silent reconnects after a stream that was playing dropped. */
+    private reconnects: number[] = [];
+    private reconnectTimer?: ReturnType<typeof setTimeout>;
     private handlers: Record<string, () => void>;
     constructor(
         readonly video: HTMLVideoElement,
@@ -111,6 +114,7 @@ export class NativePlayer {
                         media?.message ? `: ${media.message}` : ''
                     }`
                 );
+                if (this.reconnect()) return;
                 this.failure(
                     'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.'
                 );
@@ -133,6 +137,7 @@ export class NativePlayer {
     };
     async play(item: Media, playback: Playback, resume: number, revision = 0) {
         this.stop();
+        if (this.lastPlayback?.url !== playback.url) this.reconnects = [];
         const generation = ++this.generation;
         this.item = item;
         this.completed = false;
@@ -161,6 +166,50 @@ export class NativePlayer {
             }
         }
         this.changed();
+    }
+    /**
+     * A stream that already played and then drops (the provider closed the
+     * connection, Wi-Fi hiccup) is opened again at the same place, up to
+     * three times in five minutes, before the viewer sees an error.
+     */
+    private reconnect(): boolean {
+        const item = this.item;
+        const url = this.lastPlayback?.url;
+        if (!item || !url || !this.confirmed) return false;
+        const now = Date.now();
+        this.reconnects = this.reconnects.filter((t) => now - t < 300000);
+        if (this.reconnects.length >= 3) return false;
+        this.reconnects.push(now);
+        const position =
+            item.kind !== 'live' && Number.isFinite(this.video.currentTime)
+                ? this.video.currentTime
+                : 0;
+        this.persist();
+        const generation = this.generation;
+        tvLog().warn(
+            'player',
+            `Stream dropped; reconnecting (${this.reconnects.length}/3)`
+        );
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => {
+            if (this.generation !== generation || this.item !== item) return;
+            this.video.pause();
+            this.video.removeAttribute('src');
+            this.video
+                .querySelectorAll('source')
+                .forEach((source) => source.remove());
+            if (position > 0) this.startRestore(position);
+            this.setSource(url);
+            this.video.load();
+            this.video.play().catch(() => {
+                if (this.generation === generation && this.item === item)
+                    this.failure(
+                        'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.'
+                    );
+            });
+            this.changed();
+        }, 2000);
+        return true;
     }
     private setSource(url: string) {
         let hls = false;
@@ -212,6 +261,7 @@ export class NativePlayer {
     }
     stop() {
         this.persist();
+        clearTimeout(this.reconnectTimer);
         this.cancelRestore();
         this.item = undefined;
         this.confirmed = false;
