@@ -1,18 +1,16 @@
 import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { tvLog } from './tv-log';
+import {
+    forgetLiveTs,
+    liveUrl,
+    mediaType,
+    pathOf,
+    rememberLiveTs,
+    toTs,
+} from './live-format';
 
-/** The stream's file type from its path, never the address itself. */
-function mediaType(url: string) {
-    try {
-        return (
-            /\.([a-z0-9]{2,5})$/i
-                .exec(new URL(url).pathname)?.[1]
-                .toLowerCase() ?? 'no file type'
-        );
-    } catch {
-        return 'unreadable address';
-    }
-}
+const UNPLAYABLE =
+    'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.';
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
     item?: Media;
@@ -41,6 +39,8 @@ export class NativePlayer {
     };
     private restoreTimer?: ReturnType<typeof setInterval>;
     private generation = 0;
+    private reconnects: number[] = [];
+    private reconnectTimer?: ReturnType<typeof setTimeout>;
     private handlers: Record<string, () => void>;
     constructor(
         readonly video: HTMLVideoElement,
@@ -69,6 +69,8 @@ export class NativePlayer {
                 )
                     return;
                 this.confirmed = true;
+                if (this.liveFallback && /\.ts$/i.test(pathOf(source)))
+                    rememberLiveTs();
                 if (this.opened) {
                     tvLog().info(
                         'player',
@@ -111,9 +113,10 @@ export class NativePlayer {
                         media?.message ? `: ${media.message}` : ''
                     }`
                 );
-                this.failure(
-                    'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.'
-                );
+                if (this.tryTransportStream() || this.reconnect()) return;
+                if (this.item.kind === 'live' && !this.confirmed)
+                    forgetLiveTs();
+                this.failure(UNPLAYABLE);
             },
             timeupdate: () => {
                 this.tryRestore(true);
@@ -133,11 +136,14 @@ export class NativePlayer {
     };
     async play(item: Media, playback: Playback, resume: number, revision = 0) {
         this.stop();
+        if (this.lastPlayback?.url !== playback.url) this.reconnects = [];
+        this.liveFallback = false;
         const generation = ++this.generation;
         this.item = item;
         this.completed = false;
         this.revision = revision;
-        this.lastPlayback = { sourceId: item.sourceId, url: playback.url };
+        const url = item.kind === 'live' ? liveUrl(playback.url) : playback.url;
+        this.lastPlayback = { sourceId: item.sourceId, url };
         this.opened = Date.now();
         tvLog().info(
             'player',
@@ -146,7 +152,7 @@ export class NativePlayer {
         if (item.kind !== 'live' && Number.isFinite(resume) && resume > 0)
             this.startRestore(resume);
         this.confirmed = false;
-        this.setSource(playback.url);
+        this.setSource(url);
         this.video.load();
         try {
             await this.video.play();
@@ -161,6 +167,53 @@ export class NativePlayer {
             }
         }
         this.changed();
+    }
+    private liveFallback = false;
+    /** A live HLS (.m3u8) the TV refused is tried once as MPEG-TS (.ts); see live-format. */
+    private tryTransportStream(): boolean {
+        const item = this.item;
+        const ts = toTs(this.lastPlayback?.url ?? '');
+        if (!item || item.kind !== 'live' || this.confirmed || !ts)
+            return false;
+        tvLog().warn('player', 'Live HLS failed; trying MPEG-TS');
+        this.liveFallback = true;
+        this.lastPlayback = { sourceId: item.sourceId, url: ts };
+        this.opened = Date.now();
+        this.reopen(item, ts, 300);
+        return true;
+    }
+    /** A stream that played and then dropped reopens in place, 3 times in 5 minutes at most. */
+    private reconnect(): boolean {
+        const item = this.item;
+        const url = this.lastPlayback?.url;
+        if (!item || !url || !this.confirmed) return false;
+        const now = Date.now();
+        this.reconnects = this.reconnects.filter((t) => now - t < 300000);
+        if (this.reconnects.length >= 3) return false;
+        this.reconnects.push(now);
+        const time = this.video.currentTime;
+        const position =
+            item.kind !== 'live' && Number.isFinite(time) ? time : 0;
+        this.persist();
+        tvLog().warn(
+            'player',
+            `Stream dropped; reconnecting (${this.reconnects.length}/3)`
+        );
+        this.reopen(item, url, 2000, position);
+        return true;
+    }
+    private reopen(item: Media, url: string, delay: number, position = 0) {
+        const generation = this.generation;
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = setTimeout(() => {
+            if (this.generation !== generation || this.item !== item) return;
+            this.clearSource();
+            if (position > 0) this.startRestore(position);
+            this.setSource(url);
+            this.video.load();
+            this.video.play().catch(() => undefined);
+            this.changed();
+        }, delay);
     }
     private setSource(url: string) {
         let hls = false;
@@ -212,16 +265,20 @@ export class NativePlayer {
     }
     stop() {
         this.persist();
+        clearTimeout(this.reconnectTimer);
         this.cancelRestore();
         this.item = undefined;
         this.confirmed = false;
         this.generation++;
+        this.clearSource();
+        this.video.load();
+    }
+    private clearSource() {
         this.video.pause();
         this.video.removeAttribute('src');
         this.video
             .querySelectorAll('source')
             .forEach((source) => source.remove());
-        this.video.load();
     }
     resume() {
         if (this.restore?.failed) this.startRestore(this.restore.target);
