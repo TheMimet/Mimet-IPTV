@@ -51,6 +51,7 @@ export function saveLogUpload(
     store: Store = localStorage
 ) {
     store.setItem(CONFIG_KEY, JSON.stringify(config));
+    tvLog().info('logs', `Log upload turned on for ${config.repo}`);
 }
 
 function savedConfig(store: Store): LogUploadConfig | null {
@@ -79,6 +80,37 @@ export function logReport(entries: TvLogEntry[], version: string): string {
     return `Mimet-IPTV TV ${version}\n${navigator.userAgent}\n\n${lines.join('\n')}\n`;
 }
 
+type Send = (
+    url: string,
+    init: { method: string; headers: Record<string, string>; body: string }
+) => Promise<{ ok: boolean; status: number }>;
+
+/** XMLHttpRequest with a timeout: the most dependable request on webOS 4. */
+const xhrSend: Send = (url, init) =>
+    new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open(init.method, url);
+        Object.keys(init.headers).forEach((name) =>
+            request.setRequestHeader(name, init.headers[name])
+        );
+        request.timeout = 20_000;
+        request.onload = () =>
+            resolve({
+                ok: request.status >= 200 && request.status < 300,
+                status: request.status,
+            });
+        request.onerror = () => reject(new Error('network'));
+        request.ontimeout = () => reject(new Error('timed out'));
+        request.send(init.body);
+    });
+
+/** What Diagnostics shows: off, waiting, sending, sent or the last failure. */
+let status = 'Off';
+export const logUploadStatus = () => status;
+let sendNow: () => Promise<void> = async () => undefined;
+/** Diagnostics › "Send log now". */
+export const sendLogNow = () => sendNow();
+
 /** UTF-8 safe base64 for Chromium 53. */
 const base64 = (text: string) => btoa(unescape(encodeURIComponent(text)));
 
@@ -91,27 +123,37 @@ export function startLogUpload(
     version: string,
     log: TvLog = tvLog(),
     store: Store = localStorage,
-    send: typeof fetch = (...args) => fetch(...args)
+    send: Send = xhrSend
 ) {
     watchStalls(log);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastUpload = 0;
     let busy = false;
     const schedule = (delay: number) => {
-        if (timer || !savedConfig(store)) return;
+        if (!savedConfig(store)) return;
+        if (status === 'Off') status = 'On · waiting';
+        if (timer) return;
         const wait = Math.max(delay, lastUpload + MIN_GAP_MS - Date.now());
         timer = setTimeout(upload, wait);
     };
     const upload = async () => {
         timer = undefined;
         const config = savedConfig(store);
-        if (!config || busy) return;
+        if (!config) {
+            status = 'Off';
+            return;
+        }
+        if (busy) return;
         const since = Number(store.getItem(SENT_KEY) ?? 0) || 0;
         const fresh = log
             .list()
             .filter((e) => e.at > since && e.area !== 'logs');
-        if (!fresh.length) return;
+        if (!fresh.length) {
+            status = 'On · nothing new to send';
+            return;
+        }
         busy = true;
+        status = 'Sending…';
         lastUpload = Date.now();
         const last = fresh[fresh.length - 1].at;
         const path = `tv/${stamp(last).slice(0, 10)}/${stamp(last)
@@ -133,10 +175,17 @@ export function startLogUpload(
                     }),
                 }
             );
-            if (response.ok) store.setItem(SENT_KEY, String(last));
-            else log.warn('logs', `Log upload refused (${response.status})`);
-        } catch {
-            log.warn('logs', 'Log upload failed (network)');
+            if (response.ok) {
+                store.setItem(SENT_KEY, String(last));
+                status = `On · sent ${stamp(Date.now()).slice(11, 16)}`;
+            } else {
+                status = `Refused by GitHub (${response.status})`;
+                log.warn('logs', `Log upload refused (${response.status})`);
+            }
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : 'network';
+            status = `Failed (${reason})`;
+            log.warn('logs', `Log upload failed (${reason})`);
         } finally {
             busy = false;
         }
@@ -148,6 +197,11 @@ export function startLogUpload(
             schedule(AFTER_PROBLEM_MS);
     });
     schedule(FIRST_MS);
+    sendNow = () => {
+        clearTimeout(timer);
+        timer = undefined;
+        return upload();
+    };
     return { uploadNow: upload, schedule };
 }
 

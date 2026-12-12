@@ -1,3 +1,4 @@
+import { logUploadStatus, sendLogNow } from '@iptvnator/tv/data-access';
 import type { TvModel } from './use-tv';
 import { logTime, useDiagnostics } from './use-diagnostics';
 
@@ -17,6 +18,7 @@ export function Diagnostics({ tv }: { tv: TvModel }) {
         ['Network', navigator.onLine === false ? 'Offline' : 'Online'],
         ['Saved data', diagnostics.storage],
         ['App memory', diagnostics.memory],
+        ['Log upload', logUploadStatus()],
     ];
     return (
         <section class="diagnostics" aria-label="Activity log">
@@ -40,6 +42,15 @@ export function Diagnostics({ tv }: { tv: TvModel }) {
                 </button>
                 <button data-focus="log-clear" onClick={diagnostics.clear}>
                     Clear log
+                </button>
+                <button
+                    data-focus="log-send"
+                    onClick={() => {
+                        void sendLogNow().then(diagnostics.refresh);
+                        diagnostics.refresh();
+                    }}
+                >
+                    Send log now
                 </button>
             </div>
             {diagnostics.serviceNote ? (
