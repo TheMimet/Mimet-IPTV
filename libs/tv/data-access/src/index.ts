@@ -59,6 +59,7 @@ export {
     deviceServiceLocator,
     loggedProviderGateway,
     providerGatewayMode,
+    serviceRuntimeTooOld,
     type ProviderGatewayMode,
 } from './provider-gateway';
 export function createProvider(
