@@ -51,8 +51,33 @@ type Entry = [string, string, string, string, string, string?];
 interface Index {
     at: number;
     rows: Row[];
-    /** Lower-case and normalized names, made on first search. */
-    keys?: { lower: string; normalized: string }[];
+    /** Lower-case and normalized names, made once for every search. */
+    keys?: Promise<Keys>;
+}
+
+interface Keys {
+    lower: string[];
+    normalized: string[];
+}
+
+/**
+ * Made once per list, ahead of the first search when warmed: a search that
+ * made them itself started over at every key the viewer typed.
+ */
+function searchKeys(index: Index): Promise<Keys> {
+    if (!index.keys)
+        index.keys = (async () => {
+            const keys: Keys = { lower: [], normalized: [] };
+            const breathe = breather();
+            for (let i = 0; i < index.rows.length; i++) {
+                if (breathe()) await pause(NEVER);
+                const name = text(index.rows[i].name);
+                keys.lower.push(name.toLowerCase());
+                keys.normalized.push(normalizeTitleKeys(name).exact);
+            }
+            return keys;
+        })();
+    return index.keys;
 }
 
 export class TitleIndex {
@@ -106,7 +131,7 @@ export class TitleIndex {
             if (version !== VERSION || !(this.now() - at <= KEEP_MS))
                 return undefined;
             const rows: Row[] = [];
-            const breathe = breather(NEVER);
+            const breathe = breather();
             for (let part = 0; part < parts; part++) {
                 const raw = localStorage.getItem(`${this.key(type)}:${part}`);
                 if (raw === null) return undefined;
@@ -115,7 +140,7 @@ export class TitleIndex {
                     const [id, category, name] = line.split('\t');
                     if (id && name)
                         rows.push(toRow([id, name, category, '', '']));
-                    await breathe();
+                    if (breathe()) await pause(NEVER);
                 }
             }
             return rows.length ? { at, rows } : undefined;
@@ -140,13 +165,13 @@ export class TitleIndex {
         }
         if (typeof text !== 'string' || !text) return undefined;
         const entries: Entry[] = [];
-        const breathe = breather(NEVER);
+        const breathe = breather();
         for (const line of text.split('\n')) {
             const [id, category, name, extension, artwork, added] =
                 line.split('\t');
             if (id && name)
                 entries.push([id, name, category, extension, added, artwork]);
-            await breathe();
+            if (breathe()) await pause(NEVER);
         }
         if (!entries.length) return undefined;
         const at = this.now();
@@ -210,7 +235,7 @@ export class TitleIndex {
         const clean = (value: string) => value.replace(/[\t\n\r]/g, ' ');
         const parts: string[] = [];
         let size = 0;
-        const breathe = breather(NEVER);
+        const breathe = breather();
         for (let i = 0; i < entries.length; i += PART_SIZE) {
             const lines: string[] = [];
             for (const [id, name, category] of entries.slice(
@@ -218,7 +243,7 @@ export class TitleIndex {
                 i + PART_SIZE
             )) {
                 lines.push(`${id}\t${clean(category)}\t${clean(name)}`);
-                await breathe();
+                if (breathe()) await pause(NEVER);
             }
             parts.push(lines.join('\n'));
             size += parts[parts.length - 1].length;
@@ -243,10 +268,12 @@ export class TitleIndex {
 
     /** Gathers the titles ahead of a search, without anyone waiting. */
     warm(type: string) {
-        return this.index(type, NEVER).then(
-            () => undefined,
-            () => undefined
-        );
+        return this.index(type, NEVER)
+            .then(searchKeys)
+            .then(
+                () => undefined,
+                () => undefined
+            );
     }
     private warming?: ReturnType<typeof setTimeout>;
     /** Films, then series, for the lists `wanted` names, once Home has settled. */
@@ -267,30 +294,18 @@ export class TitleIndex {
     /** Rows whose title matches, in list order; the screen gets a break every 3,000. */
     async search(type: string, query: string, signal: AbortSignal) {
         const index = await this.index(type, signal);
+        const keys = await whileWanted(searchKeys(index), signal);
         const literal = query.toLowerCase();
         const normalized = normalizeTitleKeys(query).exact;
         // The screen gets a break every 40 ms: 3,000 titles at once stalled
         // the owner's TV for 1.7 s.
-        const breathe = breather(signal);
-        if (!index.keys) {
-            const keys: { lower: string; normalized: string }[] = [];
-            for (let i = 0; i < index.rows.length; i++) {
-                await breathe();
-                const name = text(index.rows[i].name);
-                keys.push({
-                    lower: name.toLowerCase(),
-                    normalized: normalizeTitleKeys(name).exact,
-                });
-            }
-            index.keys = keys;
-        }
-        const keys = index.keys;
+        const breathe = breather();
         const found: Row[] = [];
         for (let i = 0; i < index.rows.length; i++) {
-            await breathe();
+            if (breathe()) await pause(signal);
             if (
-                keys[i].lower.includes(literal) ||
-                (!!normalized && keys[i].normalized.includes(normalized))
+                keys.lower[i].indexOf(literal) >= 0 ||
+                (!!normalized && keys.normalized[i].indexOf(normalized) >= 0)
             )
                 found.push(index.rows[i]);
         }
@@ -358,15 +373,18 @@ const whileWanted = <T>(work: Promise<T>, signal: AbortSignal) =>
         );
     });
 
-/** Awaitable that yields to the screen once 40 ms of work have passed. */
-function breather(signal: AbortSignal) {
+/**
+ * True once 40 ms of work have passed: the caller then awaits a pause. Only
+ * then, as one await per title cost the owner's TV seconds per search.
+ */
+function breather() {
     let since = Date.now();
     let count = 0;
-    return async () => {
-        if (++count % 64) return;
-        if (Date.now() - since < 40) return;
-        await pause(signal);
+    return () => {
+        if (++count % 64) return false;
+        if (Date.now() - since < 40) return false;
         since = Date.now();
+        return true;
     };
 }
 

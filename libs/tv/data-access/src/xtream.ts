@@ -208,7 +208,7 @@ export class XtreamProvider implements ProviderClient {
         const sorted = this.order.rows(
             type,
             data,
-            { kind, category, query: indexed ? '' : query, sort },
+            { kind, category, query: indexed ? '' : query, sort, indexed },
             () => !signal.aborted && this.lists.peek(type) === data
         );
         const categoryNames = new Map(categories.map((c) => [c.id, c.name]));

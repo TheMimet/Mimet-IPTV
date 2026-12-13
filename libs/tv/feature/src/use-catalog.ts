@@ -16,6 +16,11 @@ const LOAD_FAILED = 'Could not load titles. Check the connection and retry.';
 /** A size limit retrying cannot pass; only a home server's is a setting. */
 export const SIZE_LIMIT_ADVICE =
     'This list is too large to load. If you use a home server, increase IPTVNATOR_MAX_PROVIDER_RESPONSE_MB on it and restart it, then retry.';
+/**
+ * Mimet: a search starts once typing pauses. On the owner's TV each key
+ * searched 32,000 films again, and the remote types slower than 180 ms.
+ */
+const SEARCH_DELAY_MS = 450;
 /** One active query survives detail navigation; a new query cancels its append lane. */
 export function useCatalog(
     route: Route,
@@ -194,7 +199,10 @@ export function useCatalog(
         };
         snapshot.current = initial;
         setState(initial);
-        const timer = setTimeout(() => void load(false), route.query ? 180 : 0);
+        const timer = setTimeout(
+            () => void load(false),
+            route.query ? SEARCH_DELAY_MS : 0
+        );
         return () => {
             clearTimeout(timer);
             lane.current.cancel();
