@@ -121,9 +121,15 @@ test('a TV with very little storage reads lists one category at a time from the 
             params: Record<string, string | number>
         ) {
             asked.push(`${params.action}:${params.category_id ?? ''}`);
-            if (params.action === 'get_vod_categories')
+            if (String(params.action).endsWith('_categories'))
                 return [{ category_id: '1', category_name: 'One' }];
-            return params.action === 'get_vod_streams' ? rows : [];
+            return [
+                'get_vod_streams',
+                'get_series',
+                'get_live_streams',
+            ].includes(String(params.action))
+                ? rows
+                : [];
         }
     }
     const client = createProvider(
@@ -142,4 +148,24 @@ test('a TV with very little storage reads lists one category at a time from the 
         asked.filter((a) => a.startsWith('get_vod_streams')),
         ['get_vod_streams:1']
     );
+    // Series are get_series, not get_series_streams: that broke series and Home.
+    const series = await client.catalog(
+        'series',
+        '',
+        0,
+        '',
+        new AbortController().signal
+    );
+    assert.ok(series.items.length > 0);
+    const live = await client.catalog(
+        'live',
+        '',
+        0,
+        '',
+        new AbortController().signal
+    );
+    assert.ok(live.items.length > 0);
+    assert.ok(asked.includes('get_series:1'));
+    assert.ok(asked.includes('get_live_streams:1'));
+    assert.ok(!asked.some((a) => a.startsWith('get_series_streams')));
 });
