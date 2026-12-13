@@ -34,6 +34,11 @@ const movies = Buffer.from(
     ).replace('"added"', '"rating":7.0,"added"')
 );
 const moviesGzip = gzipSync(movies);
+// About the owner's 32,000 films: small enough for title lines.
+const OWNER_MOVIES = 35000;
+const ownerMoviesGzip = gzipSync(
+    JSON.stringify(JSON.parse(movies.toString()).slice(0, OWNER_MOVIES))
+);
 // A weekly guide for every channel, as the TV asks a portal for it.
 const GUIDE_CHANNELS = 1000;
 const guide = Buffer.from(
@@ -98,6 +103,13 @@ const provider = createServer((req, res) => {
             'Content-Encoding': 'gzip',
         });
         return res.end(moviesGzip);
+    }
+    if (url.pathname === '/owner/player_api.php') {
+        res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Content-Encoding': 'gzip',
+        });
+        return res.end(ownerMoviesGzip);
     }
     if (url.pathname === '/xtream/player_api.php')
         return json({ user_info: { auth: 1 }, query: url.search });
@@ -223,6 +235,29 @@ try {
     assert(
         growth < movies.length,
         `relaying a ${mb(movies.length)} list grew the service by ${mb(growth)}`
+    );
+
+    // Title lines for a search: a list this large is refused, not held, so
+    // the app reads categories instead and the service keeps running.
+    const titles = await get('titles', {
+        targetId: xtreamTarget,
+        action: 'get_vod_streams',
+    });
+    assert.equal(titles.status, 413);
+    const owner = await get('titles', {
+        targetId: await target(`${upstream}/owner/`),
+        action: 'get_vod_streams',
+    });
+    assert.equal(owner.status, 200);
+    const ownerLines = owner.body.payload.split('\n');
+    assert.equal(ownerLines.length, OWNER_MOVIES);
+    assert.equal(
+        ownerLines[5],
+        '5\t5\tSynthetic Movie 5\tmkv\thttp://images.example/5.jpg\t1700000005'
+    );
+    assert.equal(
+        (await fetch(`${base}/health`, { headers: auth })).status,
+        200
     );
 
     const stalker = await get('stalker', {

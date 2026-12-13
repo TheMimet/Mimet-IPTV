@@ -296,7 +296,7 @@ export async function readFileTracks(
         const tracks = await directTracks(url, load);
         tvLog().info(
             'player',
-            `File tracks read by the app: ${tracks.audio.length} audio, ${tracks.text.length} subtitle`
+            `File tracks read by the app: ${tracks.audio.length} audio, ${tracks.text.length} subtitle${codecs(tracks)}`
         );
         return tracks;
     } catch (error) {
@@ -401,4 +401,12 @@ export function saveTrackPreferences(change: TrackPreferences) {
     } catch {
         // Storage full or unavailable: the choice applies to this title only.
     }
+}
+
+/** ` · video V_MPEGH/ISO/HEVC · audio A_EAC3, A_AC3`: why a TV may refuse a file. */
+function codecs(tracks: FileTracks & { video?: string }) {
+    const audio = [...new Set(tracks.audio.map((t) => t.codec))].filter(
+        Boolean
+    );
+    return `${tracks.video ? ` · video ${tracks.video}` : ''}${audio.length ? ` · audio ${audio.join(', ')}` : ''}`;
 }

@@ -99,6 +99,8 @@ export class DeviceOrDirectGateway implements ProviderGateway {
         signal: AbortSignal,
         endpoint?: string
     ): Promise<unknown> {
+        if (this.direct && route === 'titles')
+            throw new Error('Title lines need the TV service');
         if (this.direct && route !== 'stalker')
             return this.direct.request(source, route, params, signal, endpoint);
         try {
@@ -112,6 +114,7 @@ export class DeviceOrDirectGateway implements ProviderGateway {
         } catch (error) {
             if (
                 route === 'stalker' ||
+                route === 'titles' ||
                 signal.aborted ||
                 !(error instanceof ProviderUnavailableError)
             )

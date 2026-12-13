@@ -16,6 +16,7 @@ import {
     StreamedRouteReply,
     xtreamRoute,
 } from './routes';
+import { titlesRoute } from './titles-route';
 import {
     fetchUpstream,
     openUpstream,
@@ -45,6 +46,7 @@ const ROUTES: Record<string, ProviderRoute> = {
     '/xtream': xtreamRoute,
     '/stalker': stalkerRoute,
     '/parse': parseRoute,
+    '/titles': titlesRoute(),
 };
 const MAX_TARGETS = 256;
 const MAX_TARGET_BODY_BYTES = 16 * 1024;

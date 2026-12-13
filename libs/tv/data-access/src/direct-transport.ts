@@ -69,6 +69,9 @@ export class DirectProviderTransport implements ProviderGateway {
         // Only a home server can change this, and that reconnects anyway.
         if (route === 'stalker')
             throw new ProviderUnavailableError(STALKER_NEEDS_SERVER, false);
+        // Title lines are made by the TV service; without it, categories are read.
+        if (route === 'titles')
+            throw new Error('Title lines need the TV service');
     }
     async request(
         source: Source,

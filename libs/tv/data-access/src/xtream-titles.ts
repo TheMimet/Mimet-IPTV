@@ -1,5 +1,7 @@
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
 import { text } from '@iptvnator/tv/util';
+import type { Source } from '@iptvnator/tv/util';
+import type { ProviderGateway } from './gateway';
 import { tvLog } from './tv-log';
 
 type Row = Record<string, unknown>;
@@ -21,6 +23,8 @@ const VERSION = 2;
  */
 const MAX_KEPT_CHARS = 2500000;
 const PREFIX = 'mimet:titles:';
+/** Search titles are gathered this long after connecting. */
+export const WARM_AFTER_MS = 15000;
 /** Titles per stored piece. */
 const PART_SIZE = 4000;
 /** A signal that never aborts, for work no viewer waits on. */
@@ -42,8 +46,8 @@ export function dropSearchTitles() {
     }
     return dropped;
 }
-/** id, name, category, extension, added */
-type Entry = [string, string, string, string, string];
+/** id, name, category, extension, added, artwork */
+type Entry = [string, string, string, string, string, string?];
 interface Index {
     at: number;
     rows: Row[];
@@ -64,6 +68,8 @@ export class TitleIndex {
             id: string,
             signal: AbortSignal
         ) => Promise<Row[]>,
+        /** The whole list as title lines from the TV service, when it runs. */
+        private whole?: (type: string, signal: AbortSignal) => Promise<unknown>,
         private now = () => Date.now()
     ) {}
     private key(type: string) {
@@ -75,10 +81,14 @@ export class TitleIndex {
         if (!held) {
             // A newer search cancels the older one, not the titles it started.
             held = this.read(type)
-                .then(
-                    (kept) =>
-                        kept ?? this.build(type, new AbortController().signal)
-                )
+                .then((kept) => {
+                    if (!kept) return this.build(type, NEVER);
+                    // Kept titles answer now; the lines bring their artwork later.
+                    void this.lines(type, false).then((index) => {
+                        if (index) this.held.set(type, Promise.resolve(index));
+                    });
+                    return kept;
+                })
                 .catch((error: unknown) => {
                     this.held.delete(type);
                     throw error;
@@ -114,7 +124,43 @@ export class TitleIndex {
         }
     }
 
+    /**
+     * The whole list from one request: the TV service reduces it to lines
+     * while it arrives, in seconds instead of the 31 s that 80 categories
+     * took on the owner's TV. Undefined without the service.
+     */
+    private async lines(type: string, kept = true): Promise<Index | undefined> {
+        if (!this.whole) return undefined;
+        const started = this.now();
+        let text: unknown;
+        try {
+            text = await this.whole(type, NEVER);
+        } catch {
+            return undefined;
+        }
+        if (typeof text !== 'string' || !text) return undefined;
+        const entries: Entry[] = [];
+        const breathe = breather(NEVER);
+        for (const line of text.split('\n')) {
+            const [id, category, name, extension, artwork, added] =
+                line.split('\t');
+            if (id && name)
+                entries.push([id, name, category, extension, added, artwork]);
+            await breathe();
+        }
+        if (!entries.length) return undefined;
+        const at = this.now();
+        if (kept) void this.keep(type, at, entries).catch(() => undefined);
+        tvLog().info(
+            'lists',
+            `Search titles for ${type}: ${entries.length} from the TV service in ${((at - started) / 1000).toFixed(1)} s`
+        );
+        return { at, rows: entries.map(toRow) };
+    }
+
     private async build(type: string, signal: AbortSignal): Promise<Index> {
+        const fast = await this.lines(type);
+        if (fast) return fast;
         const started = this.now();
         const ids = await this.categories(type, signal);
         const entries: Entry[] = [];
@@ -195,6 +241,25 @@ export class TitleIndex {
         }
     }
 
+    /** Gathers the titles ahead of a search, without anyone waiting. */
+    warm(type: string) {
+        return this.index(type, NEVER).then(
+            () => undefined,
+            () => undefined
+        );
+    }
+    private warming?: ReturnType<typeof setTimeout>;
+    /** Films, then series, for the lists `wanted` names, once Home has settled. */
+    warmLater(wanted: (type: string) => boolean, after = WARM_AFTER_MS) {
+        this.stop();
+        this.warming = setTimeout(async () => {
+            for (const type of ['vod', 'series'])
+                if (wanted(type)) await this.warm(type);
+        }, after);
+    }
+    stop() {
+        clearTimeout(this.warming);
+    }
     /** Every kept title, e.g. to match this week's popular titles. */
     async all(type: string, signal: AbortSignal) {
         return (await this.index(type, signal)).rows;
@@ -262,12 +327,20 @@ export async function withArtwork(
     const id = (r: Row) =>
         text(type === 'series' ? r.series_id : (r.stream_id ?? r.id));
     const full = new Map<string, Row>();
-    const wanted = [...new Set(shown.map((r) => text(r.category_id)))];
-    for (const one of wanted.slice(0, 4)) {
-        if (signal.aborted) break;
-        const rows = await category(one).catch((): Row[] => []);
-        rows.forEach((r) => full.set(id(r), r));
-    }
+    // Titles from the TV service carry their artwork already.
+    const bare = shown.filter((r) => !r.stream_icon && !r.cover);
+    const wanted = [...new Set(bare.map((r) => text(r.category_id)))];
+    // Together, not one after another: each takes about a second on the TV.
+    const answers = await Promise.all(
+        wanted
+            .slice(0, 4)
+            .map((one) =>
+                signal.aborted
+                    ? Promise.resolve([] as Row[])
+                    : category(one).catch((): Row[] => [])
+            )
+    );
+    answers.forEach((rows) => rows.forEach((r) => full.set(id(r), r)));
     return shown.map((r) => full.get(id(r)) ?? r);
 }
 
@@ -309,10 +382,11 @@ function toEntry(row: Row): Entry {
         text(row.category_id),
         text(row.container_extension),
         text(row.added ?? row.last_modified),
+        text(row.stream_icon ?? row.cover),
     ];
 }
 
-function toRow([id, name, category, extension, added]: Entry): Row {
+function toRow([id, name, category, extension, added, artwork]: Entry): Row {
     const row: Row = {
         stream_id: id,
         series_id: id,
@@ -321,5 +395,22 @@ function toRow([id, name, category, extension, added]: Entry): Row {
     };
     if (extension) row.container_extension = extension;
     if (added) row.added = added;
+    if (artwork) {
+        row.stream_icon = artwork;
+        row.cover = artwork;
+    }
     return row;
 }
+
+/** A whole film or series list as title lines, from the TV service. */
+export const titleLines =
+    (source: Source, gateway: ProviderGateway) =>
+    (type: string, signal: AbortSignal) =>
+        type === 'vod' || type === 'series'
+            ? gateway.request(
+                  source,
+                  'titles',
+                  { action: type === 'vod' ? 'get_vod_streams' : 'get_series' },
+                  signal
+              )
+            : Promise.resolve(undefined);

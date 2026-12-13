@@ -6,6 +6,8 @@ import type { FileTrack, FileTracks } from './media-tracks';
  */
 export interface FileTracksRead extends FileTracks {
     readonly container: 'matroska' | 'unknown';
+    /** The picture's codec, e.g. V_MPEGH/ISO/HEVC, to explain a refused file. */
+    readonly video?: string;
 }
 
 /** UTF-8 without TextDecoder, which Chromium 53 has but not every test runner. */
@@ -112,6 +114,7 @@ function text(buffer: Uint8Array, element: EbmlElement) {
 export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracksRead {
     const audio: FileTrack[] = [];
     const subtitles: FileTrack[] = [];
+    let video = '';
     const end = tracks.start + (tracks.size ?? buffer.length - tracks.start);
     children(buffer, tracks.start, Math.min(end, buffer.length), (entry) => {
         if (entry.id !== ID.trackEntry) return;
@@ -140,6 +143,7 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
                     forced = uint(buffer, field) === 1;
             }
         );
+        if (type === 1 && !video) video = codec;
         const list = type === 2 ? audio : type === 17 ? subtitles : undefined;
         if (!list) return;
         list.push({
@@ -151,7 +155,7 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
             forced,
         });
     });
-    return { container: 'matroska', audio, text: subtitles };
+    return { container: 'matroska', audio, text: subtitles, video };
 }
 
 type Located =

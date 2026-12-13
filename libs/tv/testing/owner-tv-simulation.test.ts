@@ -57,159 +57,192 @@ const lists: Record<string, Record<string, unknown>[]> = {
     get_live_streams: make('live', 200),
 };
 
-test('every screen works on the owner TV without any whole list', async (t) => {
-    const nav = globalThis.navigator as unknown as Record<string, unknown>;
-    const storage = Object.getOwnPropertyDescriptor(nav, 'storage');
-    Object.defineProperty(nav, 'storage', {
-        configurable: true,
-        value: undefined,
-    });
-    Object.defineProperty(nav, 'webkitTemporaryStorage', {
-        configurable: true,
-        value: {
-            queryUsageAndQuota: (done: (u: number, q: number) => void) =>
-                done(0, 13.8 * 1024 * 1024),
-        },
-    });
-    const kept = new Map<string, string>();
-    const previous = (globalThis as { localStorage?: unknown }).localStorage;
-    Object.assign(globalThis, {
-        localStorage: {
-            getItem: (k: string) => kept.get(k) ?? null,
-            setItem: (k: string, v: string) => void kept.set(k, v),
-            removeItem: (k: string) => void kept.delete(k),
-        },
-    });
-    t.after(async () => {
-        Object.assign(globalThis, { localStorage: previous });
-        delete nav['webkitTemporaryStorage'];
-        if (storage) Object.defineProperty(nav, 'storage', storage);
-        else delete nav['storage'];
+for (const service of [true, false])
+    test(`every screen works on the owner TV without any whole list${service ? '' : ', without the TV service'}`, async (t) => {
+        const nav = globalThis.navigator as unknown as Record<string, unknown>;
+        const storage = Object.getOwnPropertyDescriptor(nav, 'storage');
+        Object.defineProperty(nav, 'storage', {
+            configurable: true,
+            value: undefined,
+        });
+        Object.defineProperty(nav, 'webkitTemporaryStorage', {
+            configurable: true,
+            value: {
+                queryUsageAndQuota: (done: (u: number, q: number) => void) =>
+                    done(0, 13.8 * 1024 * 1024),
+            },
+        });
+        const kept = new Map<string, string>();
+        const previous = (globalThis as { localStorage?: unknown })
+            .localStorage;
+        Object.assign(globalThis, {
+            localStorage: {
+                getItem: (k: string) => kept.get(k) ?? null,
+                setItem: (k: string, v: string) => void kept.set(k, v),
+                removeItem: (k: string) => void kept.delete(k),
+            },
+        });
+        t.after(async () => {
+            Object.assign(globalThis, { localStorage: previous });
+            delete nav['webkitTemporaryStorage'];
+            if (storage) Object.defineProperty(nav, 'storage', storage);
+            else delete nav['storage'];
+            await checkStorageSize();
+        });
         await checkStorageSize();
-    });
-    await checkStorageSize();
-    assert.equal(storageIsTiny(), true);
+        assert.equal(storageIsTiny(), true);
 
-    const asked: string[] = [];
-    class Provider extends ProviderTransport {
-        async request(
-            _source: Source,
-            _route: 'xtream' | 'stalker' | 'parse',
-            params: Record<string, string | number>
-        ) {
-            const action = String(params.action ?? 'get_account_info');
-            asked.push(`${action}:${params.category_id ?? ''}`);
-            // A real provider answers an unknown action with no list.
-            if (!ACTIONS.has(action)) return { user_info: { auth: 0 } };
-            if (action === 'get_account_info')
-                return {
-                    user_info: {
-                        auth: 1,
-                        status: 'Active',
-                        allowed_output_formats: ['m3u8', 'ts'],
-                    },
-                    server_info: {},
-                };
-            if (action.endsWith('_categories')) return categories;
-            if (action === 'get_vod_info')
-                return {
-                    info: { plot: 'Plot' },
-                    movie_data: {
-                        stream_id: params.vod_id,
-                        container_extension: 'mkv',
-                    },
-                };
-            if (action === 'get_series_info')
-                return {
-                    info: { plot: 'Plot' },
-                    episodes: {
-                        '1': [
-                            {
-                                id: '501',
-                                episode_num: 1,
-                                title: 'Pilot',
-                                container_extension: 'mp4',
-                            },
-                        ],
-                    },
-                };
-            if (action === 'get_short_epg') return { epg_listings: [] };
-            const all = lists[action];
-            return params.category_id
-                ? all.filter((r) => r.category_id === params.category_id)
-                : all;
+        const asked: string[] = [];
+        const titles: string[] = [];
+        class Provider extends ProviderTransport {
+            async request(
+                _source: Source,
+                route: 'xtream' | 'stalker' | 'parse' | 'titles',
+                params: Record<string, string | number>
+            ) {
+                const action = String(params.action ?? 'get_account_info');
+                if (route === 'titles') {
+                    // The TV service reduces a whole list to title lines itself.
+                    titles.push(action);
+                    if (!service)
+                        throw new Error('Title lines need the TV service');
+                    return lists[action]
+                        .map((r) =>
+                            [
+                                r.stream_id ?? r.series_id,
+                                r.category_id,
+                                r.name,
+                                r.container_extension,
+                                r.cover,
+                                r.added,
+                            ].join('\t')
+                        )
+                        .join('\n');
+                }
+                asked.push(`${action}:${params.category_id ?? ''}`);
+                // A real provider answers an unknown action with no list.
+                if (!ACTIONS.has(action)) return { user_info: { auth: 0 } };
+                if (action === 'get_account_info')
+                    return {
+                        user_info: {
+                            auth: 1,
+                            status: 'Active',
+                            allowed_output_formats: ['m3u8', 'ts'],
+                        },
+                        server_info: {},
+                    };
+                if (action.endsWith('_categories')) return categories;
+                if (action === 'get_vod_info')
+                    return {
+                        info: { plot: 'Plot' },
+                        movie_data: {
+                            stream_id: params.vod_id,
+                            container_extension: 'mkv',
+                        },
+                    };
+                if (action === 'get_series_info')
+                    return {
+                        info: { plot: 'Plot' },
+                        episodes: {
+                            '1': [
+                                {
+                                    id: '501',
+                                    episode_num: 1,
+                                    title: 'Pilot',
+                                    container_extension: 'mp4',
+                                },
+                            ],
+                        },
+                    };
+                if (action === 'get_short_epg') return { epg_listings: [] };
+                const all = lists[action];
+                return params.category_id
+                    ? all.filter((r) => r.category_id === params.category_id)
+                    : all;
+            }
         }
-    }
-    const client = createProvider(
-        source(),
-        new Provider('https://backend.invalid'),
-        async () => undefined,
-        {
-            store: new MemoryStore(),
-            resident: new ResidentLists(),
-            now: () => NOW,
-        }
-    );
-    const signal = new AbortController().signal;
-    await client.connect(signal);
+        const client = createProvider(
+            source(),
+            new Provider('https://backend.invalid'),
+            async () => undefined,
+            {
+                store: new MemoryStore(),
+                resident: new ResidentLists(),
+                now: () => NOW,
+            }
+        );
+        const signal = new AbortController().signal;
+        await client.connect(signal);
 
-    for (const kind of ['movie', 'series', 'live'] as Kind[]) {
-        assert.equal(client.listReady?.(kind), false, kind);
-        // The page as it opens, a chosen category and its second page.
-        const first = await client.catalog(kind, '', 0, '', signal);
-        assert.ok(first.items.length > 0, `${kind} opens`);
-        assert.equal(first.categories.length, 3, `${kind} categories`);
-        const chosen = await client.catalog(kind, '11', 0, '', signal);
-        assert.ok(
-            chosen.items.every((item) => item.category === '11'),
-            `${kind} category`
-        );
-        const more = await client.catalog(kind, '10', 1, '', signal);
-        assert.ok(more.items.length > 0, `${kind} second page`);
-        // Search.
-        const found = await client.catalog(kind, '', 0, 'title 7', signal);
-        assert.ok(
-            found.items.some((item) => item.title.endsWith('title 7')),
-            `${kind} search`
-        );
-        // Details, episodes and the address the player opens.
-        const item = first.items[0];
-        if (kind === 'series') {
-            const episodes = await client.episodes(item, signal);
-            assert.equal(episodes.length, 1);
-            const play = await client.resolve(episodes[0], signal);
-            assert.match(play.url, /\/series\/.+\/501\.mp4$/);
-        } else {
-            const detail =
-                kind === 'movie' ? await client.details(item, signal) : item;
-            const play = await client.resolve(detail, signal);
-            assert.match(
-                play.url,
-                kind === 'live' ? /\/1\.m3u8$/ : /\/movie\/.+\.mkv$/
+        for (const kind of ['movie', 'series', 'live'] as Kind[]) {
+            assert.equal(client.listReady?.(kind), false, kind);
+            // The page as it opens, a chosen category and its second page.
+            const first = await client.catalog(kind, '', 0, '', signal);
+            assert.ok(first.items.length > 0, `${kind} opens`);
+            assert.equal(first.categories.length, 3, `${kind} categories`);
+            const chosen = await client.catalog(kind, '11', 0, '', signal);
+            assert.ok(
+                chosen.items.every((item) => item.category === '11'),
+                `${kind} category`
             );
+            const more = await client.catalog(kind, '10', 1, '', signal);
+            assert.ok(more.items.length > 0, `${kind} second page`);
+            // Search.
+            const found = await client.catalog(kind, '', 0, 'title 7', signal);
+            assert.ok(
+                found.items.some((item) => item.title.endsWith('title 7')),
+                `${kind} search`
+            );
+            if (service && kind !== 'live')
+                assert.ok(
+                    found.items.every((item) => !!item.poster),
+                    `${kind} search shows artwork`
+                );
+            // Details, episodes and the address the player opens.
+            const item = first.items[0];
+            if (kind === 'series') {
+                const episodes = await client.episodes(item, signal);
+                assert.equal(episodes.length, 1);
+                const play = await client.resolve(episodes[0], signal);
+                assert.match(play.url, /\/series\/.+\/501\.mp4$/);
+            } else {
+                const detail =
+                    kind === 'movie'
+                        ? await client.details(item, signal)
+                        : item;
+                const play = await client.resolve(detail, signal);
+                assert.match(
+                    play.url,
+                    kind === 'live' ? /\/1\.m3u8$/ : /\/movie\/.+\.mkv$/
+                );
+            }
         }
-    }
-    // Home: this week's popular series matched, and "Ne izlesem?".
-    const matched = await matchInOnePass(
-        client,
-        [{ kind: 'series', title: 'series title 4' }],
-        signal
-    );
-    assert.equal(matched.length, 1);
-    const surprise = await pickSurprise(client, [], [], [], signal);
-    assert.ok(surprise, 'Ne izlesem? finds a title');
+        // Home: this week's popular series matched, and "Ne izlesem?".
+        const matched = await matchInOnePass(
+            client,
+            [{ kind: 'series', title: 'series title 4' }],
+            signal
+        );
+        assert.equal(matched.length, 1);
+        const surprise = await pickSurprise(client, [], [], [], signal);
+        assert.ok(surprise, 'Ne izlesem? finds a title');
 
-    assert.deepEqual(
-        asked.filter((a) => !ACTIONS.has(a.split(':')[0])),
-        [],
-        'only real Xtream actions'
-    );
-    assert.deepEqual(
-        asked.filter((a) => /^get_(vod_streams|series|live_streams):$/.test(a)),
-        [],
-        'no whole list is ever downloaded'
-    );
-});
+        assert.deepEqual(
+            asked.filter((a) => !ACTIONS.has(a.split(':')[0])),
+            [],
+            'only real Xtream actions'
+        );
+        assert.deepEqual(
+            asked.filter((a) =>
+                /^get_(vod_streams|series|live_streams):$/.test(a)
+            ),
+            [],
+            'no whole list is ever downloaded'
+        );
+        // Films and series searched once each through the service; live never.
+        assert.deepEqual(titles, ['get_vod_streams', 'get_series']);
+        client.dispose?.();
+    });
 
 test('when categories fail, a page reports it instead of downloading the whole list', async (t) => {
     const nav = globalThis.navigator as unknown as Record<string, unknown>;

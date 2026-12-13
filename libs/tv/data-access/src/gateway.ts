@@ -1,6 +1,7 @@
 import type { Source } from '@iptvnator/tv/util';
 
-export type ProviderRoute = 'xtream' | 'stalker' | 'parse';
+/** `titles` is a whole Xtream list as title lines, from the TV service only. */
+export type ProviderRoute = 'xtream' | 'stalker' | 'parse' | 'titles';
 
 /**
  * How provider requests leave the TV: a configured home server, a provider
@@ -47,6 +48,7 @@ export function providerClientTimeout(
     params: Record<string, string | number>
 ): number {
     return route === 'parse' ||
+        route === 'titles' ||
         (route === 'xtream' &&
             XTREAM_LIST_ACTIONS.includes(String(params['action'])))
         ? PROVIDER_CLIENT_TIMEOUT_MS.playlist

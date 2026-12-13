@@ -42,9 +42,11 @@ test('a list that did not fit on the TV is read one category at a time', async (
     class Transport extends ProviderTransport {
         async request(
             _source: Source,
-            _route: 'xtream' | 'stalker' | 'parse',
+            _route: 'xtream' | 'stalker' | 'parse' | 'titles',
             params: Record<string, string | number>
         ) {
+            // Without the TV service, titles come a category at a time.
+            if (_route === 'titles') throw new Error('No TV service');
             asked.push(params);
             if (params.action === 'get_vod_streams')
                 return params.category_id
@@ -117,9 +119,11 @@ test('a TV with very little storage reads lists one category at a time from the 
     class Transport extends ProviderTransport {
         async request(
             _source: Source,
-            _route: 'xtream' | 'stalker' | 'parse',
+            _route: 'xtream' | 'stalker' | 'parse' | 'titles',
             params: Record<string, string | number>
         ) {
+            // Without the TV service, titles come a category at a time.
+            if (_route === 'titles') throw new Error('No TV service');
             asked.push(`${params.action}:${params.category_id ?? ''}`);
             if (String(params.action).endsWith('_categories'))
                 return [{ category_id: '1', category_name: 'One' }];
@@ -210,9 +214,11 @@ test('a search without the whole list gathers titles a category at a time and ke
     class Transport extends ProviderTransport {
         async request(
             _source: Source,
-            _route: 'xtream' | 'stalker' | 'parse',
+            _route: 'xtream' | 'stalker' | 'parse' | 'titles',
             params: Record<string, string | number>
         ) {
+            // Without the TV service, titles come a category at a time.
+            if (_route === 'titles') throw new Error('No TV service');
             asked.push(`${params.action}:${params.category_id ?? ''}`);
             if (params.action === 'get_vod_categories')
                 return [
