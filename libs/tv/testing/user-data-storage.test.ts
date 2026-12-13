@@ -103,3 +103,39 @@ test('a TV with no room left keeps the change in the backup store and reads it b
     assert.equal(db.held.length, 0);
     assert.equal((await storage.read()).activeId, 'later');
 });
+
+// Kept search titles take most of the TV's web storage; progress comes first.
+test('progress drops kept search titles when the backup store is full', async (t) => {
+    const db = fakeIndexedDb(t);
+    const kept = new Map<string, string>([
+        ['mimet:titles:src:vod', 'x'.repeat(20000)],
+        ['other', 'stays'],
+    ]);
+    const size = () => [...kept.values()].reduce((n, v) => n + v.length, 0);
+    const previous = (globalThis as { localStorage?: unknown }).localStorage;
+    Object.assign(globalThis, {
+        localStorage: {
+            get length() {
+                return kept.size;
+            },
+            key: (i: number) => [...kept.keys()][i] ?? null,
+            getItem: (k: string) => kept.get(k) ?? null,
+            setItem: (k: string, v: string) => {
+                if (size() - (kept.get(k)?.length ?? 0) + v.length > 20010)
+                    throw new DOMException('full', 'QuotaExceededError');
+                kept.set(k, v);
+            },
+            removeItem: (k: string) => void kept.delete(k),
+        },
+    });
+    t.after(() => Object.assign(globalThis, { localStorage: previous }));
+    const storage = new UserDataStorage(async () => false);
+    db.hold = (transaction) => transaction.mode === 'readwrite';
+    const saving = storage.write({ ...initialData(), activeId: 'film' });
+    await until(() => db.held.length === 1);
+    db.release(full());
+    await saving;
+    assert.equal(kept.has('mimet:titles:src:vod'), false);
+    assert.equal(kept.get('other'), 'stays');
+    assert.equal((await storage.read()).activeId, 'film');
+});
