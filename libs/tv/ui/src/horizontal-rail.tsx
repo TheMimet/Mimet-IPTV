@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TvIcon } from './icon';
 
 export function HorizontalRail({
@@ -36,14 +36,28 @@ export function HorizontalRail({
                 : next
         );
     };
-    useLayoutEffect(measure);
+    // Mimet: measured once per frame, not after every render and scroll
+    // event: each read forced a layout, and Home's rails stalled the
+    // owner's TV for up to a second while they filled.
+    const frame = useRef(0);
+    const later = () => {
+        // A look without rail arrows says so; then nothing is measured.
+        if (arrowsHidden(root.current)) return;
+        if (!frame.current)
+            frame.current = requestAnimationFrame(() => {
+                frame.current = 0;
+                measure();
+            });
+    };
+    useEffect(later);
     useEffect(() => {
         const row = scroller();
-        row?.addEventListener('scroll', measure, { passive: true });
-        window.addEventListener('resize', measure);
+        row?.addEventListener('scroll', later, { passive: true });
+        window.addEventListener('resize', later);
         return () => {
-            row?.removeEventListener('scroll', measure);
-            window.removeEventListener('resize', measure);
+            cancelAnimationFrame(frame.current);
+            row?.removeEventListener('scroll', later);
+            window.removeEventListener('resize', later);
         };
     }, []);
     const page = (direction: number) => {
@@ -97,4 +111,18 @@ export function HorizontalRail({
                 : null}
         </div>
     );
+}
+
+const hidden = new WeakMap<Element, boolean>();
+/** `--rail-arrows: none` in the look's style sheet, read once per rail. */
+function arrowsHidden(rail: Element | null) {
+    if (!rail) return false;
+    let value = hidden.get(rail);
+    if (value === undefined) {
+        value =
+            getComputedStyle(rail).getPropertyValue('--rail-arrows').trim() ===
+            'none';
+        hidden.set(rail, value);
+    }
+    return value;
 }

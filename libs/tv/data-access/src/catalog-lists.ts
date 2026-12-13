@@ -27,7 +27,7 @@ const PART_NAMES: Record<string, string> = {
 const seconds = (since: number) =>
     `${((Date.now() - since) / 1000).toFixed(1)} s`;
 const entries = (list: Row[]) =>
-    `${list.length.toLocaleString()} ${list.length === 1 ? 'entry' : 'entries'}`;
+    `${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
 
 function age(ms: number) {
     const minutes = Math.round(Math.max(0, ms) / 60000);

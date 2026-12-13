@@ -26,11 +26,22 @@ type GatewaySettings = Pick<UserData, 'backend' | 'backendToken'>;
 let webOs: WebOsDeviceService | undefined;
 
 /**
+ * Mimet: webOS 3 and 4 (Chromium 38 to 53) run JS services on Node 0.12,
+ * which cannot load this service; asking it only cost the owner's TV 15 s.
+ */
+export function serviceRuntimeTooOld(
+    agent = typeof navigator === 'undefined' ? '' : navigator.userAgent
+) {
+    const chrome = /Chrome\/(\d+)/.exec(agent);
+    return !!chrome && Number(chrome[1]) < 68;
+}
+
+/**
  * The built-in provider service of this platform, if its package ships one.
  * Another shell (for example Android TV) adds its locator here.
  */
 export function deviceServiceLocator(): DeviceServiceLocator | undefined {
-    if (hasLunaBus()) return (webOs ??= new WebOsDeviceService());
+    if (hasLunaBus() && !serviceRuntimeTooOld()) return (webOs ??= new WebOsDeviceService());
     return undefined;
 }
 

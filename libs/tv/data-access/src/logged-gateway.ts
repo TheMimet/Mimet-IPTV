@@ -53,7 +53,7 @@ function size(value: unknown) {
         ? value
         : (value as { playlist?: { items?: unknown } } | null)?.playlist?.items;
     if (!Array.isArray(list)) return '';
-    return ` · ${list.length.toLocaleString()} ${list.length === 1 ? 'entry' : 'entries'}`;
+    return ` · ${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
 }
 
 /** Records each provider request's route, gateway, duration and outcome. */

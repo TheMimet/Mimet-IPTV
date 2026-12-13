@@ -212,6 +212,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                 </div>
             </aside>
             <main
+                data-view={r.view}
                 hidden={tv.fullscreen || !tv.storageReady}
                 class={
                     cinematic

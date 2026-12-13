@@ -249,6 +249,10 @@ section > h2 {
 .rail-arrow {
     display: none;
 }
+/* Read by HorizontalRail: no arrows, so rails are never measured. */
+.horizontal-rail {
+    --rail-arrows: none;
+}
 
 /* Buttons elsewhere: flat greys, white when focused. */
 button {

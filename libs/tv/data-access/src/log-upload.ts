@@ -231,7 +231,15 @@ function watchStalls(log: TvLog) {
         )
             log.warn(
                 'app',
-                `Screen did not respond for ${(late / 1000).toFixed(1)} s`
+                `Screen did not respond for ${(late / 1000).toFixed(1)} s${screenName()}`
             );
     }, STALL_CHECK_MS);
+}
+
+/** ` (search)`: the screen shown, so a stall can be traced to it. */
+function screenName() {
+    if (typeof document === 'undefined') return '';
+    const view = document.querySelector('main')?.getAttribute('data-view');
+    const playing = document.querySelector('video') ? ', player open' : '';
+    return view ? ` (${view}${playing})` : playing ? ' (player open)' : '';
 }

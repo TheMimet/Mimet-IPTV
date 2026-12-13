@@ -8,16 +8,28 @@ import { TR, TR_PATTERNS } from './tr-dictionary';
  */
 const ATTRIBUTES = ['aria-label', 'placeholder', 'title'];
 
+/**
+ * Mimet: every poster title went through all patterns at each render, which
+ * added to the owner's TV's stalls while Home filled. Answers are kept.
+ */
+const patternedTexts = new Map<string, string | undefined>();
+function patterned(text: string): string | undefined {
+    if (patternedTexts.has(text)) return patternedTexts.get(text);
+    let value: string | undefined;
+    for (const [pattern, replacement] of TR_PATTERNS)
+        if (pattern.test(text)) {
+            value = text.replace(pattern, replacement);
+            break;
+        }
+    if (patternedTexts.size > 5000) patternedTexts.clear();
+    patternedTexts.set(text, value);
+    return value;
+}
 function translate(text: string): string | undefined {
     const trimmed = text.trim();
     if (!trimmed) return undefined;
     let value: string | undefined = TR[trimmed];
-    if (value === undefined)
-        for (const [pattern, replacement] of TR_PATTERNS)
-            if (pattern.test(trimmed)) {
-                value = trimmed.replace(pattern, replacement);
-                break;
-            }
+    if (value === undefined) value = patterned(trimmed);
     if (value === undefined || value === trimmed) return undefined;
     const start = text.indexOf(trimmed);
     return (
