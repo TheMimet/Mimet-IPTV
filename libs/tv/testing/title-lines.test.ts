@@ -103,3 +103,17 @@ test('the TV service is asked with the account first', async () => {
         { username: 'user', password: 'pass', action: 'get_vod_streams' },
     ]);
 });
+
+test('the worker answers newest first, as search results show them', async () => {
+    const reply = await runWorker(
+        JSON.stringify([
+            { stream_id: 1, name: 'Old', added: '5' },
+            { stream_id: 2, name: 'New', added: '9' },
+            { stream_id: 3, name: 'Old too', added: '5' },
+        ])
+    );
+    assert.deepEqual(
+        reply.text?.split('\n').map((line) => line.split('\t')[0]),
+        ['2', '1', '3']
+    );
+});

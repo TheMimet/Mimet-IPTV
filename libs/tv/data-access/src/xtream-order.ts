@@ -8,6 +8,7 @@ import {
 } from '@iptvnator/tv/util';
 
 type Row = Record<string, unknown>;
+const MANY_MATCHES = 2000;
 
 function isCatalogOrderCacheEnabled(): boolean {
     try {
@@ -40,9 +41,14 @@ export class XtreamCatalogOrder {
             category: string;
             query: string;
             sort: CatalogSort;
+            /** Search results from the kept titles, newest first already. */
+            indexed?: boolean;
         },
         keep: () => boolean
     ) {
+        // Mimet: many matches keep that order; sorting them at every key
+        // stalled the owner's TV for a second.
+        if (filter.indexed && data.length > MANY_MATCHES) return data;
         const { kind, category, query } = filter;
         const order = kind === 'live' ? 'provider' : filter.sort;
         const key = JSON.stringify([kind, category, query, order]);

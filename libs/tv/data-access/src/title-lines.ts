@@ -36,9 +36,13 @@ export const WORKER_SOURCE = [
     '      var id = clean(series ? row.series_id : row.stream_id);',
     '      var name = clean(row.name !== undefined && row.name !== null ? row.name : row.title);',
     '      if (!id || !name) continue;',
-    "      lines.push([id, clean(row.category_id), name, series ? '' : clean(row.container_extension), clean(series ? row.cover : row.stream_icon), clean(series ? row.last_modified : row.added)].join('\\t'));",
+    '      var added = clean(series ? row.last_modified : row.added);',
+    "      lines.push({ at: Number(added) || 0, n: lines.length, text: [id, clean(row.category_id), name, series ? '' : clean(row.container_extension), clean(series ? row.cover : row.stream_icon), added].join('\\t') });",
     '    }',
-    "    self.postMessage({ text: lines.join('\\n') });",
+    // Newest first, as search results show them: sorting thousands of
+    // results on the screen's thread stalled the owner's TV at every key.
+    '    lines.sort(function (a, b) { return b.at - a.at || a.n - b.n; });',
+    "    self.postMessage({ text: lines.map(function (l) { return l.text; }).join('\\n') });",
     '  }).catch(function (error) {',
     "    self.postMessage({ error: error && error.name ? error.name : 'failed' });",
     '  });',
