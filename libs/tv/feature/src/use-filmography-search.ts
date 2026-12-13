@@ -8,6 +8,11 @@ import { restoreFocus } from '@iptvnator/tv/ui';
 import type { TvModel } from './use-tv';
 import type { NavigationOrigin } from './use-route-history';
 
+/**
+ * Mimet: on the owner's TV the titles of a source are gathered once, which
+ * can take longer than one search; 15 s ended it with an error meanwhile.
+ */
+const FILMOGRAPHY_SEARCH_MS = 45000;
 export const filmographyKey = (credit: ActorFilmographyCredit) =>
     `filmography:${credit.mediaType}:${credit.tmdbId}`;
 interface SearchState {
@@ -66,7 +71,7 @@ export function useFilmographySearch(tv: TvModel, memory: FilmographyMemory) {
                 request.current = undefined;
                 abort.abort();
             }
-        }, 15000);
+        }, FILMOGRAPHY_SEARCH_MS);
         try {
             if (!provider) throw new Error('Provider unavailable.');
             const result = await findFilmographyTitle(

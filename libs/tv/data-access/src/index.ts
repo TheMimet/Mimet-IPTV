@@ -130,3 +130,4 @@ export {
     storageEstimate,
     storageIsTiny,
 } from './storage-estimate';
+export { titleLines, WORKER_SOURCE } from './title-lines';

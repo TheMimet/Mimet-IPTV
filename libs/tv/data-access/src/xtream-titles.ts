@@ -1,8 +1,8 @@
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
 import { text } from '@iptvnator/tv/util';
-import type { Source } from '@iptvnator/tv/util';
-import type { ProviderGateway } from './gateway';
 import { tvLog } from './tv-log';
+
+export { titleLines } from './title-lines';
 
 type Row = Record<string, unknown>;
 
@@ -68,7 +68,7 @@ export class TitleIndex {
             id: string,
             signal: AbortSignal
         ) => Promise<Row[]>,
-        /** The whole list as title lines from the TV service, when it runs. */
+        /** The whole list as title lines, read away from the screen. */
         private whole?: (type: string, signal: AbortSignal) => Promise<unknown>,
         private now = () => Date.now()
     ) {}
@@ -153,7 +153,7 @@ export class TitleIndex {
         if (kept) void this.keep(type, at, entries).catch(() => undefined);
         tvLog().info(
             'lists',
-            `Search titles for ${type}: ${entries.length} from the TV service in ${((at - started) / 1000).toFixed(1)} s`
+            `Search titles for ${type}: ${entries.length} in one request in ${((at - started) / 1000).toFixed(1)} s`
         );
         return { at, rows: entries.map(toRow) };
     }
@@ -401,16 +401,3 @@ function toRow([id, name, category, extension, added, artwork]: Entry): Row {
     }
     return row;
 }
-
-/** A whole film or series list as title lines, from the TV service. */
-export const titleLines =
-    (source: Source, gateway: ProviderGateway) =>
-    (type: string, signal: AbortSignal) =>
-        type === 'vod' || type === 'series'
-            ? gateway.request(
-                  source,
-                  'titles',
-                  { action: type === 'vod' ? 'get_vod_streams' : 'get_series' },
-                  signal
-              )
-            : Promise.resolve(undefined);
