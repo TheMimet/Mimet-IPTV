@@ -21,6 +21,10 @@ const VERSION = 2;
  */
 const MAX_KEPT_CHARS = 2500000;
 const PREFIX = 'mimet:titles:';
+/** Titles per stored piece. */
+const PART_SIZE = 4000;
+/** A signal that never aborts, for work no viewer waits on. */
+const NEVER = new AbortController().signal;
 
 /** Removes every kept title list; true when one was removed. */
 export function dropSearchTitles() {
@@ -86,22 +90,30 @@ export class TitleIndex {
     /** Kept titles: a first line "v|savedAt", then "id\tcategory\tname" per title. */
     private async read(type: string): Promise<Index | undefined> {
         try {
-            const raw = localStorage.getItem(this.key(type));
-            if (!raw) return undefined;
-            const lines = raw.split('\n');
-            const [version, at] = lines[0].split('|').map(Number);
+            const head = localStorage.getItem(this.key(type));
+            if (!head) return undefined;
+            const [version, at, parts] = head.split('|').map(Number);
             if (version !== VERSION || !(this.now() - at <= KEEP_MS))
                 return undefined;
             const rows: Row[] = [];
-            for (let i = 1; i < lines.length; i++) {
-                const [id, category, name] = lines[i].split('\t');
-                if (id && name) rows.push(toRow([id, name, category, '', '']));
+            const breathe = breather(NEVER);
+            for (let part = 0; part < parts; part++) {
+                const raw = localStorage.getItem(`${this.key(type)}:${part}`);
+                if (raw === null) return undefined;
+                const lines = raw.split('\n');
+                for (const line of lines) {
+                    const [id, category, name] = line.split('\t');
+                    if (id && name)
+                        rows.push(toRow([id, name, category, '', '']));
+                    await breathe();
+                }
             }
             return rows.length ? { at, rows } : undefined;
         } catch {
             return undefined;
         }
     }
+
     private async build(type: string, signal: AbortSignal): Promise<Index> {
         const started = this.now();
         const ids = await this.categories(type, signal);
@@ -133,7 +145,8 @@ export class TitleIndex {
         await Promise.all([worker(), worker(), worker()]);
         const at = this.now();
         // A partial index is used for now but not kept.
-        if (!failed && entries.length) this.keep(type, at, entries);
+        if (!failed && entries.length)
+            void this.keep(type, at, entries).catch(() => undefined);
         tvLog().info(
             'lists',
             `Search titles for ${type}: ${entries.length} from ${ids.length} categories in ${((at - started) / 1000).toFixed(1)} s${failed ? ` (${failed} failed)` : ''}`
@@ -147,19 +160,41 @@ export class TitleIndex {
      * its small web storage: progress and settings live there too on the
      * owner's TV, and they must always fit.
      */
-    private keep(type: string, at: number, entries: Entry[]) {
+    private async keep(type: string, at: number, entries: Entry[]) {
         const clean = (value: string) => value.replace(/[\t\n\r]/g, ' ');
-        const lines = [`${VERSION}|${at}`];
-        for (const [id, name, category] of entries)
-            lines.push(`${id}\t${clean(category)}\t${clean(name)}`);
-        const value = lines.join('\n');
-        if (value.length > MAX_KEPT_CHARS) return;
+        const parts: string[] = [];
+        let size = 0;
+        const breathe = breather(NEVER);
+        for (let i = 0; i < entries.length; i += PART_SIZE) {
+            const lines: string[] = [];
+            for (const [id, name, category] of entries.slice(
+                i,
+                i + PART_SIZE
+            )) {
+                lines.push(`${id}\t${clean(category)}\t${clean(name)}`);
+                await breathe();
+            }
+            parts.push(lines.join('\n'));
+            size += parts[parts.length - 1].length;
+        }
+        if (size > MAX_KEPT_CHARS) return;
+        this.drop(type);
         try {
-            localStorage.setItem(this.key(type), value);
+            // A few thousand titles per write: one big write stalled the TV.
+            for (let part = 0; part < parts.length; part++) {
+                localStorage.setItem(`${this.key(type)}:${part}`, parts[part]);
+                await pause(NEVER);
+            }
+            localStorage.setItem(
+                this.key(type),
+                `${VERSION}|${at}|${parts.length}`
+            );
         } catch {
             // Kept for this session only.
+            this.drop(type);
         }
     }
+
     /** Every kept title, e.g. to match this week's popular titles. */
     async all(type: string, signal: AbortSignal) {
         return (await this.index(type, signal)).rows;
@@ -169,10 +204,13 @@ export class TitleIndex {
         const index = await this.index(type, signal);
         const literal = query.toLowerCase();
         const normalized = normalizeTitleKeys(query).exact;
+        // The screen gets a break every 40 ms: 3,000 titles at once stalled
+        // the owner's TV for 1.7 s.
+        const breathe = breather(signal);
         if (!index.keys) {
             const keys: { lower: string; normalized: string }[] = [];
             for (let i = 0; i < index.rows.length; i++) {
-                if (i && i % 3000 === 0) await pause(signal);
+                await breathe();
                 const name = text(index.rows[i].name);
                 keys.push({
                     lower: name.toLowerCase(),
@@ -182,17 +220,32 @@ export class TitleIndex {
             index.keys = keys;
         }
         const keys = index.keys;
-        return index.rows.filter(
-            (_row, i) =>
+        const found: Row[] = [];
+        for (let i = 0; i < index.rows.length; i++) {
+            await breathe();
+            if (
                 keys[i].lower.includes(literal) ||
                 (!!normalized && keys[i].normalized.includes(normalized))
-        );
+            )
+                found.push(index.rows[i]);
+        }
+        return found;
     }
+
     /** Forgets kept titles, e.g. when the source changes. */
     forget(type: string) {
         this.held.delete(type);
+        this.drop(type);
+    }
+    /** Removes the kept titles of a list from the TV, not from memory. */
+    private drop(type: string) {
         try {
-            localStorage.removeItem(this.key(type));
+            const prefix = this.key(type);
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const key = localStorage.key(i);
+                if (key === prefix || (key && key.indexOf(`${prefix}:`) === 0))
+                    localStorage.removeItem(key);
+            }
         } catch {
             // Nothing kept.
         }
@@ -231,6 +284,18 @@ const whileWanted = <T>(work: Promise<T>, signal: AbortSignal) =>
             () => signal.removeEventListener('abort', stop)
         );
     });
+
+/** Awaitable that yields to the screen once 40 ms of work have passed. */
+function breather(signal: AbortSignal) {
+    let since = Date.now();
+    let count = 0;
+    return async () => {
+        if (++count % 64) return;
+        if (Date.now() - since < 40) return;
+        await pause(signal);
+        since = Date.now();
+    };
+}
 
 const pause = (signal: AbortSignal) =>
     new Promise<void>((done, fail) =>
