@@ -8,6 +8,7 @@ import { tvLog } from './tv-log';
  * never lost and no "free TV storage" message interrupts a film.
  */
 const FALLBACK_KEY = 'mimet:user-data-fallback';
+import { dropSearchTitles } from './xtream-titles';
 /** After the database was full, try it again only this much later. */
 const FULL_RETRY_MS = 10 * 60 * 1000;
 const spaceText = (e?: { usage: number; quota: number }) =>
@@ -24,14 +25,23 @@ function readFallback(): Saved | undefined {
     }
 }
 function writeFallback(data: UserData) {
+    const value = JSON.stringify({
+        version: VERSION,
+        data,
+        savedAt: Date.now(),
+    });
     try {
-        localStorage.setItem(
-            FALLBACK_KEY,
-            JSON.stringify({ version: VERSION, data, savedAt: Date.now() })
-        );
+        localStorage.setItem(FALLBACK_KEY, value);
         return true;
     } catch {
-        return false;
+        // Progress comes before kept search titles: drop those and retry.
+        if (!dropSearchTitles()) return false;
+        try {
+            localStorage.setItem(FALLBACK_KEY, value);
+            return true;
+        } catch {
+            return false;
+        }
     }
 }
 function dropFallback() {

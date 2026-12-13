@@ -7,15 +7,37 @@ type Row = Record<string, unknown>;
 /**
  * Mimet: search without the whole list. On the owner's TV a whole list does
  * not fit and downloading the films froze the screen for 8 s, so a search
- * keeps only what it needs from each title — id, name, category, file type
- * and date — kept on the TV for a week when small enough (see keep), and
- * otherwise for the session. A later search then takes no download.
+ * keeps only id, category and name of each title, on the TV for a week, so
+ * even the owner's 32,000 films fit. A later search takes no download.
  * The titles arrive a category at a time; see {@link TitleIndex.build}.
  */
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-const VERSION = 1;
-/** About 1 MB: the owner's 6,000 series fit, his 32,000 films do not. */
-const MAX_KEPT_CHARS = 1000000;
+const VERSION = 2;
+/**
+ * Room for the owner's 32,000 films (about 1.2 million characters as id,
+ * category and name only) within the TV's web storage. Progress and
+ * settings come first: when they no longer fit, kept titles are dropped
+ * (see dropSearchTitles).
+ */
+const MAX_KEPT_CHARS = 2500000;
+const PREFIX = 'mimet:titles:';
+
+/** Removes every kept title list; true when one was removed. */
+export function dropSearchTitles() {
+    let dropped = false;
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.indexOf(PREFIX) === 0) {
+                localStorage.removeItem(key);
+                dropped = true;
+            }
+        }
+    } catch {
+        // Storage unavailable.
+    }
+    return dropped;
+}
 /** id, name, category, extension, added */
 type Entry = [string, string, string, string, string];
 interface Index {
@@ -41,7 +63,7 @@ export class TitleIndex {
         private now = () => Date.now()
     ) {}
     private key(type: string) {
-        return `mimet:titles:${this.sourceId}:${type}`;
+        return `${PREFIX}${this.sourceId}:${type}`;
     }
     /** The titles of a list, from memory, the TV, or one category at a time. */
     private index(type: string, signal: AbortSignal): Promise<Index> {
@@ -61,25 +83,25 @@ export class TitleIndex {
         }
         return whileWanted(held, signal);
     }
+    /** Kept titles: a first line "v|savedAt", then "id\tcategory\tname" per title. */
     private async read(type: string): Promise<Index | undefined> {
         try {
             const raw = localStorage.getItem(this.key(type));
-            const saved = raw
-                ? (JSON.parse(raw) as { v: number; at: number; e: Entry[] })
-                : undefined;
-            if (!saved || saved.v !== VERSION || !Array.isArray(saved.e))
+            if (!raw) return undefined;
+            const lines = raw.split('\n');
+            const [version, at] = lines[0].split('|').map(Number);
+            if (version !== VERSION || !(this.now() - at <= KEEP_MS))
                 return undefined;
-            if (this.now() - saved.at > KEEP_MS) return undefined;
-            return { at: saved.at, rows: saved.e.map(toRow) };
+            const rows: Row[] = [];
+            for (let i = 1; i < lines.length; i++) {
+                const [id, category, name] = lines[i].split('\t');
+                if (id && name) rows.push(toRow([id, name, category, '', '']));
+            }
+            return rows.length ? { at, rows } : undefined;
         } catch {
             return undefined;
         }
     }
-    /**
-     * Asks for one category at a time, three at once, and keeps only five short
-     * fields of each title: each answer is small enough to read without
-     * stopping the screen, unlike one answer with every title.
-     */
     private async build(type: string, signal: AbortSignal): Promise<Index> {
         const started = this.now();
         const ids = await this.categories(type, signal);
@@ -126,7 +148,11 @@ export class TitleIndex {
      * owner's TV, and they must always fit.
      */
     private keep(type: string, at: number, entries: Entry[]) {
-        const value = JSON.stringify({ v: VERSION, at, e: entries });
+        const clean = (value: string) => value.replace(/[\t\n\r]/g, ' ');
+        const lines = [`${VERSION}|${at}`];
+        for (const [id, name, category] of entries)
+            lines.push(`${id}\t${clean(category)}\t${clean(name)}`);
+        const value = lines.join('\n');
         if (value.length > MAX_KEPT_CHARS) return;
         try {
             localStorage.setItem(this.key(type), value);
