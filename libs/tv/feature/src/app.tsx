@@ -7,6 +7,7 @@ import { useLiveBrowse } from './use-live-browse';
 import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
+import { openWhileFocused } from './nav-open';
 import { pickSurprise } from './home-surprise';
 import { StartupSplash, useStartupSplash } from './startup-splash';
 import { PageHeader } from './page-header';
@@ -125,7 +126,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         if (r.view !== 'home') surprising.current?.abort();
     }, [r.view]);
     const cinematic = r.view === 'home' || r.view === 'detail';
-    // Home looks nothing up: no showcase, no backdrop, the lightest screen.
+    // Home looks nothing up: no showcase, the lightest screen.
     const metadata = useMetadata(
         r.view === 'detail' ? tv.selected : undefined,
         tv.data.tmdb
@@ -179,7 +180,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                 </section>
             ) : null}
             <StartupSplash splash={splash} />
-            <aside hidden={tv.fullscreen || !tv.storageReady}>
+            <aside
+                hidden={tv.fullscreen || !tv.storageReady}
+                // Netflix-style: icons only until the menu has focus.
+                ref={openWhileFocused}
+            >
                 <div class="wordmark">
                     Mimet<span>IPTV</span>
                 </div>
@@ -218,7 +223,13 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             : ''
                 }
             >
-                {cinematic ? <Backdrop item={metadata.item} /> : null}
+                {cinematic ? (
+                    // Home: the header title's own provider artwork, one
+                    // image and no lookups (Netflix-style, 2026-12-13).
+                    <Backdrop
+                        item={r.view === 'home' ? feature.item : metadata.item}
+                    />
+                ) : null}
                 <PageHeader tv={tv} cancelOpening={homeActions.leave} />
                 <HomeSourceStatus actions={homeActions} />
                 {metadata.failed ? (
@@ -261,9 +272,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             if (surprising.current) return;
                             const controller = new AbortController();
                             surprising.current = controller;
-                            const inProgress = feature.history.reduce<
-                                string[]
-                            >(
+                            const inProgress = feature.history.reduce<string[]>(
                                 (ids, p) =>
                                     ids.concat(
                                         p.item.id,

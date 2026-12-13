@@ -1,0 +1,278 @@
+/*
+ * Mimet: Netflix-style look (2026-12-13). Layout, colours and type only: no
+ * animation, shadow or blur, so the owner's 2019 LG draws it as fast as
+ * before. Loaded after focus.css so it wins.
+ */
+:root {
+    --tv-bg: #141414;
+    --tv-surface: #222222;
+    --tv-control: #2b2b2b;
+    --tv-control-hover: #3a3a3a;
+    --tv-text: #ffffff;
+    --tv-muted: #b3b3b3;
+    --tv-accent: #ffffff;
+    --tv-on-accent: #141414;
+    --tv-brand: #e50914;
+    --tv-line: #333333;
+    --tv-scroll-thumb: #555555;
+    --tv-font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --tv-font-serif: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --tv-focus-scale: 1.1;
+    --tv-card-gap: 14px;
+    --tv-row-gap: 36px;
+    --nf-rail: 112px;
+}
+body {
+    background: var(--tv-bg);
+    font-family: var(--tv-font-sans);
+}
+
+/* Side menu: a thin icon strip over the page; widens while it has focus. */
+aside {
+    width: var(--nf-rail);
+    padding: var(--tv-safe-y) 0;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.92) 0%,
+        rgba(0, 0, 0, 0.6) 70%,
+        rgba(0, 0, 0, 0) 100%
+    );
+    z-index: 20;
+    align-items: center;
+}
+aside.nav-open {
+    width: 520px;
+    align-items: stretch;
+    padding: var(--tv-safe-y) 120px var(--tv-safe-y) 24px;
+    background: linear-gradient(
+        90deg,
+        #000000 0%,
+        #000000 62%,
+        rgba(0, 0, 0, 0) 100%
+    );
+}
+.wordmark {
+    color: var(--tv-brand);
+    font-size: 64px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    width: 52px;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0;
+    margin: 0 0 56px;
+}
+.wordmark span {
+    color: var(--tv-brand);
+}
+aside.nav-open .wordmark {
+    width: auto;
+    font-size: 48px;
+    padding: 0 16px;
+}
+nav {
+    align-items: center;
+}
+aside.nav-open nav {
+    align-items: stretch;
+}
+nav button {
+    color: #8c8c8c;
+    font-size: 0;
+    width: 72px;
+    min-height: 72px;
+    padding: 0;
+    border-radius: 36px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+nav button .nav-icon {
+    width: auto;
+    font-size: 34px;
+}
+aside.nav-open nav button {
+    font-size: 30px;
+    width: auto;
+    text-align: left;
+    padding: 0 24px;
+    border-radius: 8px;
+}
+aside.nav-open nav button .nav-icon {
+    width: 56px;
+}
+nav button[aria-current='page'] {
+    color: #ffffff;
+    background: transparent;
+    box-shadow: none;
+}
+/* Other selected choices: a red bar instead of the white one. */
+button[aria-pressed='true'],
+.settings-categories [aria-selected='true'],
+.tv-picker-options [aria-selected='true'] {
+    box-shadow: inset var(--tv-selected-bar) 0 0 var(--tv-brand);
+}
+nav button[aria-current='page'] .nav-icon {
+    color: var(--tv-brand);
+}
+nav button:focus {
+    background: #ffffff;
+    color: #141414;
+    outline: none;
+}
+nav button:focus .nav-icon {
+    color: #141414;
+}
+.side-caption {
+    display: none;
+}
+
+/* Pages start right of the strip; Home runs under it, edge to edge. */
+main {
+    margin-left: var(--nf-rail);
+}
+
+/* Home: the header title's artwork fills the top of the screen. */
+.cinematic-page > .page-backdrop {
+    background: var(--tv-bg);
+    left: calc(-1 * var(--nf-rail));
+}
+.home-page > .page-backdrop {
+    height: 860px;
+}
+.home-page .page-backdrop img {
+    object-position: center 30%;
+}
+.backdrop-scrim {
+    background:
+        linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, 0) 55%),
+        linear-gradient(
+            90deg,
+            rgba(20, 20, 20, 0.95) 0%,
+            rgba(20, 20, 20, 0.7) 35%,
+            rgba(20, 20, 20, 0) 70%
+        );
+}
+.hero.compact {
+    min-height: 560px;
+    padding: 120px 0 40px;
+    margin-bottom: 0;
+    align-items: flex-end;
+}
+.hero h1,
+.hero.compact h1 {
+    font-family: var(--tv-font-sans);
+    font-size: 96px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+.hero .eyebrow {
+    color: var(--tv-brand);
+    font-weight: 800;
+    letter-spacing: 0.2em;
+}
+.hero p,
+.hero.compact p {
+    color: #e5e5e5;
+    font-size: 26px;
+    max-height: none;
+}
+.hero-number {
+    display: none;
+}
+.hero button {
+    border-radius: 6px;
+    font-size: 30px;
+    font-weight: 700;
+    padding: 0 36px;
+    min-height: 76px;
+}
+.hero button:first-child {
+    background: #ffffff;
+    color: #000000;
+}
+.hero button:not(:first-child) {
+    background: rgba(109, 109, 110, 0.75);
+    color: #ffffff;
+}
+.hero button:focus {
+    outline: 4px solid #ffffff;
+    outline-offset: 4px;
+}
+
+/* Detail and page titles in the same heavy sans. */
+.detail-hero h1,
+.page-heading h1 {
+    font-family: var(--tv-font-sans);
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+
+/* Rows: small bold titles, tight posters, many on screen. */
+section > h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #e5e5e5;
+    margin-bottom: 8px;
+}
+.rail > .poster-card,
+.rail > .resume-entry {
+    width: 172px;
+    min-width: 172px;
+}
+.poster-art {
+    border-radius: 4px;
+    margin-bottom: 6px;
+    background: #2b2b2b;
+}
+.poster-art small {
+    display: none;
+}
+.poster-card > strong {
+    opacity: 0;
+    font-size: 22px;
+}
+.poster-card > .muted {
+    display: none;
+}
+.poster-card:focus > strong {
+    opacity: 1;
+}
+.poster-card:focus .poster-art,
+.resume-card:focus .poster-art,
+.episode:focus .episode-frame {
+    outline: 4px solid #ffffff;
+    outline-offset: 0;
+}
+.rail-arrow {
+    display: none;
+}
+
+/* Buttons elsewhere: flat greys, white when focused. */
+button {
+    border-radius: 6px;
+}
+button:focus,
+button.primary:focus {
+    background: #ffffff;
+    color: #000000;
+}
+
+/* Progress bars in the brand red. */
+.resume-progress::-webkit-progress-value,
+.hero-position progress::-webkit-progress-value {
+    background: var(--tv-brand);
+}
+.resume-progress::-webkit-progress-bar,
+.hero-position progress::-webkit-progress-bar {
+    background: #4d4d4d;
+}
+
+/* Ranked row: the big numbers in a grey outline. */
+.poster-card.ranked .poster-rank {
+    color: #141414;
+    -webkit-text-stroke: 4px #595959;
+    text-shadow: none;
+}
