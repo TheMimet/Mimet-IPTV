@@ -96,12 +96,10 @@ export function useContent(
                 // Films and series only: the channel list is the largest a
                 // provider sends, and Home opens faster on the owner's 2019
                 // LG without it. Live TV loads it when opened.
-                // Films too only when their whole list is at hand: on the
-                // owner's TV it does not fit and took 8 s to download.
-                const kinds: Kind[] =
-                    client.listReady?.('movie') === false
-                        ? ['series']
-                        : ['movie', 'series'];
+                // Without a whole list, each kind reads one category only, so
+                // films stay on Home: with series alone, one failed request
+                // left Home empty and the app reconnecting (v0.27.10).
+                const kinds: Kind[] = ['movie', 'series'];
                 const lists = await Promise.all(
                     kinds.map((kind) =>
                         client

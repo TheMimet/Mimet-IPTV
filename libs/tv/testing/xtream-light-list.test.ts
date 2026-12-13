@@ -168,4 +168,95 @@ test('a TV with very little storage reads lists one category at a time from the 
     assert.ok(asked.includes('get_series:1'));
     assert.ok(asked.includes('get_live_streams:1'));
     assert.ok(!asked.some((a) => a.startsWith('get_series_streams')));
+    // This week's popular titles are matched without any whole list.
+    const titles: string[] = [];
+    await client.eachTitle?.('series', new AbortController().signal, (t) => {
+        titles.push(t);
+    });
+    assert.equal(titles.length, rows.length);
+    // A search cancelled by the next one leaves the gathering running.
+    const first = new AbortController();
+    const cancelled = client.catalog('movie', '', 0, 'movie 3', first.signal);
+    first.abort();
+    await assert.rejects(cancelled);
+    const found = await client.catalog(
+        'movie',
+        '',
+        0,
+        'movie 3',
+        new AbortController().signal
+    );
+    assert.ok(found.total > 0);
+    assert.ok(
+        !asked.some((a) => /^get_(vod_streams|series|live_streams):$/.test(a)),
+        'no whole list is ever asked for'
+    );
+});
+
+test('a search without the whole list gathers titles a category at a time and keeps them', async (t) => {
+    const data = new Map<string, string>();
+    const previous = (globalThis as { localStorage?: unknown }).localStorage;
+    Object.assign(globalThis, {
+        localStorage: {
+            getItem: (k: string) => data.get(k) ?? null,
+            setItem: (k: string, v: string) => void data.set(k, v),
+            removeItem: (k: string) => void data.delete(k),
+        },
+    });
+    t.after(() => Object.assign(globalThis, { localStorage: previous }));
+    const search = { ...source, id: 'search' };
+    data.set(`mimet:list-unsaved:${search.id}:vod`, String(NOW));
+    const asked: string[] = [];
+    class Transport extends ProviderTransport {
+        async request(
+            _source: Source,
+            _route: 'xtream' | 'stalker' | 'parse',
+            params: Record<string, string | number>
+        ) {
+            asked.push(`${params.action}:${params.category_id ?? ''}`);
+            if (params.action === 'get_vod_categories')
+                return [
+                    { category_id: '1', category_name: 'One' },
+                    { category_id: '2', category_name: 'Two' },
+                ];
+            if (params.action !== 'get_vod_streams') return [];
+            const art = rows.map((r) => ({
+                ...r,
+                stream_icon: `https://img.invalid/${r.stream_id}.jpg`,
+            }));
+            return params.category_id
+                ? art.filter((r) => r.category_id === params.category_id)
+                : art;
+        }
+    }
+    const make = () =>
+        createProvider(
+            search,
+            new Transport('https://backend.invalid'),
+            async () => undefined,
+            {
+                store: new MemoryStore(),
+                resident: new ResidentLists(),
+                now: () => NOW,
+            }
+        );
+    const signal = new AbortController().signal;
+    const found = await make().catalog('movie', '', 0, 'movie 1', signal);
+    // Movie 1 and Movie 10-19.
+    assert.equal(found.total, 11);
+    assert.ok(
+        found.items.every((item) => !!item.poster),
+        'artwork arrives'
+    );
+    const whole = () => asked.filter((a) => a === 'get_vod_streams:').length;
+    const pieces = () =>
+        asked.filter((a) => /^get_vod_streams:\d/.test(a)).length;
+    // The whole film list in one answer froze the owner's TV for 18 s.
+    assert.equal(whole(), 0);
+    const gathered = pieces();
+    // A new start reads the kept titles: no downloads again.
+    const again = await make().catalog('movie', '', 0, 'movie 2', signal);
+    assert.equal(again.total, 11);
+    assert.equal(whole(), 0);
+    assert.ok(pieces() <= gathered + 4, 'only artwork for the shown page');
 });

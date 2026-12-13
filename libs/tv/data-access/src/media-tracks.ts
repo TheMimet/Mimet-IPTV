@@ -1,5 +1,4 @@
 import { lunaCall } from './luna';
-import { deviceServiceLocator } from './provider-gateway';
 import { tvLog } from './tv-log';
 import {
     locateTracks,
@@ -283,8 +282,8 @@ export async function selectText(
 }
 
 /**
- * The file's own track list: read by the app itself, or from the TV's
- * provider service when that fails. Undefined when neither works.
+ * The file's own track list, read by the app itself. Undefined when that
+ * fails.
  */
 export async function readFileTracks(
     url: string,
@@ -307,33 +306,9 @@ export async function readFileTracks(
             `File tracks could not be read (${error instanceof Error ? error.message : 'error'})`
         );
     }
-    return serviceTracks(url, signal);
-}
-
-async function serviceTracks(
-    url: string,
-    signal: AbortSignal
-): Promise<FileTracks | undefined> {
-    const locator = deviceServiceLocator();
-    if (!locator) return undefined;
-    try {
-        const service = await locator.locate(signal);
-        const response = await fetch(
-            `${service.url}/media-tracks?url=${encodeURIComponent(url)}`,
-            {
-                headers: { Authorization: `Bearer ${service.token}` },
-                signal,
-            }
-        );
-        if (!response.ok) return undefined;
-        const body = (await response.json()) as Partial<FileTracks>;
-        return {
-            audio: Array.isArray(body.audio) ? body.audio : [],
-            text: Array.isArray(body.text) ? body.text : [],
-        };
-    } catch {
-        return undefined;
-    }
+    // Never the TV service: starting it froze the screen in 2-4 s steps for
+    // 15 s and it never answered (2026-12-13). The names are only labels.
+    return undefined;
 }
 
 /** At most `limit` bytes of `url` from `from`. */

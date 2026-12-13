@@ -24,6 +24,7 @@ import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
 import { XtreamCatalogOrder } from './xtream-order';
 import { slimXtreamRows } from './xtream-rows';
+import { TitleIndex, withArtwork } from './xtream-titles';
 
 /** The whole list behind a kind; episodes come from their series. */
 const listOf = (kind: Kind) =>
@@ -42,6 +43,7 @@ export class XtreamProvider implements ProviderClient {
     private client: XtreamClient;
     private lists: CatalogLists;
     private order = new XtreamCatalogOrder();
+    private titles: TitleIndex;
     constructor(
         private source: Source,
         transport: ProviderGateway,
@@ -65,6 +67,16 @@ export class XtreamProvider implements ProviderClient {
                     )
                 ),
             cache
+        );
+        // One category per request: the whole film list in one answer froze
+        // the owner's TV for 18 s while it was read.
+        this.titles = new TitleIndex(
+            source.id,
+            async (type, signal) =>
+                rows(await this.categories(type, signal)).map((r) =>
+                    text(r.category_id)
+                ),
+            (type, category, signal) => this.streams(type, category, signal)
         );
         // An adopted list replaces the one an order was built from; let that go.
         this.lists.watch(() =>
@@ -166,13 +178,22 @@ export class XtreamProvider implements ProviderClient {
         // Without the whole list, "all films" opens the first category.
         if (!category && this.lightList(type, '-', query)) {
             const first = (await this.categoryList(kind, signal))[0];
-            if (first) category = first.id;
+            // Never the whole list instead: on the owner's TV it froze the
+            // screen for 18 s. A retry asks for the categories again.
+            if (!first)
+                throw new Error('No categories arrived from the source');
+            category = first.id;
         }
+        // Searching without the whole list uses the kept titles.
+        const indexed =
+            !!query && !this.lists.peek(type) && this.lists.unstorable(type);
         // A first page may adopt a list refreshed in the background; later pages keep theirs.
         const [data, categoryRows] = await Promise.all([
-            this.lightList(type, category, query)
-                ? this.categoryRows(type, category, signal)
-                : this.lists.get(type, page === 0, signal),
+            indexed
+                ? this.titles.search(type, query, signal)
+                : this.lightList(type, category, query)
+                  ? this.categoryRows(type, category, signal)
+                  : this.lists.get(type, page === 0, signal),
             this.categories(type, signal),
         ]);
         const categories = rows(categoryRows).map((r) => ({
@@ -182,20 +203,19 @@ export class XtreamProvider implements ProviderClient {
         const sorted = this.order.rows(
             type,
             data,
-            { kind, category, query, sort },
+            { kind, category, query: indexed ? '' : query, sort },
             () => !signal.aborted && this.lists.peek(type) === data
         );
         const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
+        let shown = sorted.slice(page * 60, (page + 1) * 60);
+        if (indexed)
+            shown = await withArtwork(type, shown, signal, (c) =>
+                this.categoryRows(type, c, signal)
+            );
         return {
-            items: sorted
-                .slice(page * 60, (page + 1) * 60)
-                .map((raw) =>
-                    this.media(
-                        raw,
-                        kind,
-                        categoryNames.get(text(raw.category_id))
-                    )
-                ),
+            items: shown.map((raw) =>
+                this.media(raw, kind, categoryNames.get(text(raw.category_id)))
+            ),
             total: sorted.length,
             page,
             categories,
@@ -222,19 +242,22 @@ export class XtreamProvider implements ProviderClient {
             this.lists.unstorable(type)
         );
     }
+    /** One category's titles; series are get_series, never get_series_streams. */
+    private async streams(type: string, category: string, signal: AbortSignal) {
+        return validList(
+            await this.client.request(
+                type === 'series' ? 'get_series' : `get_${type}_streams`,
+                { category_id: category },
+                signal
+            )
+        );
+    }
     private pieces = new Map<string, Promise<Record<string, unknown>[]>>();
     private categoryRows(type: string, category: string, signal: AbortSignal) {
         const key = `${type}:${category}`;
         let rows = this.pieces.get(key);
         if (!rows) {
-            rows = this.client
-                .request(
-                    // Series are asked for as get_series, never get_series_streams.
-                    type === 'series' ? 'get_series' : `get_${type}_streams`,
-                    { category_id: category },
-                    signal
-                )
-                .then((value) => slimXtreamRows(validList(value)));
+            rows = this.streams(type, category, signal).then(slimXtreamRows);
             rows.catch(() => this.pieces.delete(key));
             this.pieces.set(key, rows);
             // A few categories at most stay in memory.
@@ -253,7 +276,11 @@ export class XtreamProvider implements ProviderClient {
         ) => boolean | void
     ) {
         const type = kind === 'movie' ? 'vod' : kind;
-        const data = await this.lists.get(type, false, signal);
+        // Without the whole list, the kept titles are walked instead.
+        const data =
+            !this.lists.peek(type) && this.lists.unstorable(type)
+                ? await this.titles.all(type, signal)
+                : await this.lists.get(type, false, signal);
         for (let index = 0; index < data.length; index++) {
             // Let the remote and the screen through every 1,500 titles.
             if (index && index % 1500 === 0) {
