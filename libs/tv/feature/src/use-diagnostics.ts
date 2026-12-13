@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import {
     providerGatewayMode,
     readDeviceServiceLog,
+    storageEstimate,
     tvLog,
     type TvLogEntry,
 } from '@iptvnator/tv/data-access';
@@ -11,9 +12,9 @@ const megabytes = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 
 async function storageUse() {
     try {
-        const estimate = await navigator.storage?.estimate?.();
-        return estimate?.quota
-            ? `${megabytes(estimate.usage ?? 0)} of ${megabytes(estimate.quota)}`
+        const estimate = await storageEstimate();
+        return estimate
+            ? `${megabytes(estimate.usage)} of ${megabytes(estimate.quota)}`
             : 'Not reported';
     } catch {
         return 'Not reported';

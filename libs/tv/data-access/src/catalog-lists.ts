@@ -109,10 +109,15 @@ export class CatalogLists {
      * frozen screen each start). Callers then ask for smaller pieces.
      */
     unstorable(part: string) {
+        return this.unsavedAt(part) > 0;
+    }
+    private unsavedAt(part: string) {
         try {
-            return localStorage.getItem(this.unsavedKey(part)) === '1';
+            const value = localStorage.getItem(this.unsavedKey(part));
+            if (!value) return 0;
+            return value === '1' ? 1 : Number(value) || 1;
         } catch {
-            return false;
+            return 0;
         }
     }
     private unsavedKey(part: string) {
@@ -120,7 +125,8 @@ export class CatalogLists {
     }
     private markUnsaved(part: string, unsaved: boolean) {
         try {
-            if (unsaved) localStorage.setItem(this.unsavedKey(part), '1');
+            if (unsaved)
+                localStorage.setItem(this.unsavedKey(part), String(this.now()));
             else localStorage.removeItem(this.unsavedKey(part));
         } catch {
             // Without storage the list is simply downloaded when needed.
@@ -383,6 +389,12 @@ export class CatalogLists {
         this.changed();
     }
     private save(part: string, entry: CatalogEntry) {
+        // A list that did not fit is tried again a day later, not at every
+        // start: each try filled the TV until even progress could not be saved.
+        if (this.now() - this.unsavedAt(part) < 24 * 60 * 60 * 1000) {
+            this.unsaved.add(part);
+            return Promise.resolve(false);
+        }
         if (!this.cache) {
             this.unsaved.add(part);
             return Promise.resolve(false);
