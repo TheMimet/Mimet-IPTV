@@ -229,7 +229,8 @@ export class XtreamProvider implements ProviderClient {
         if (!rows) {
             rows = this.client
                 .request(
-                    `get_${type}_streams`,
+                    // Series are asked for as get_series, never get_series_streams.
+                    type === 'series' ? 'get_series' : `get_${type}_streams`,
                     { category_id: category },
                     signal
                 )
