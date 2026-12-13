@@ -41,3 +41,19 @@ export function storageEstimate(): Promise<
         }
     });
 }
+
+/**
+ * Mimet: below this, whole provider lists are not kept on the TV at all. The
+ * owner's TV allows the app 13.8 MB and refuses even small writes there, so
+ * every start downloaded 56,000 rows, tried to store them and froze.
+ */
+const TINY_QUOTA = 64 * 1024 * 1024;
+let tiny = false;
+export const storageIsTiny = () => tiny;
+/** Measures once at start; lists ask {@link storageIsTiny} afterwards. */
+export function checkStorageSize() {
+    return storageEstimate().then((estimate) => {
+        tiny = !!estimate && estimate.quota < TINY_QUOTA;
+        return estimate;
+    });
+}
