@@ -14,6 +14,7 @@ const ROUTE_NAMES: Record<ProviderRoute, string> = {
     xtream: 'Xtream',
     stalker: 'Stalker',
     parse: 'M3U',
+    titles: 'Titles',
 };
 /** Requests worth a line even when they succeed quickly. */
 const NOTED = [
@@ -39,13 +40,15 @@ export function requestName(
 ) {
     if (route === 'parse') return 'playlist';
     const action = apiName(params['action']);
-    if (route === 'xtream') return action || 'account';
+    if (route === 'xtream' || route === 'titles') return action || 'account';
     return (
         [apiName(params['type']), action].filter(Boolean).join('/') || 'request'
     );
 }
 
 function size(value: unknown) {
+    if (typeof value === 'string' && value)
+        return ` · ${(value.length / 1e6).toFixed(1)} M characters`;
     const list = Array.isArray(value)
         ? value
         : (value as { playlist?: { items?: unknown } } | null)?.playlist?.items;

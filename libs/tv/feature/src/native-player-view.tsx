@@ -78,7 +78,9 @@ export function NativePlayerView({
     const time = (seconds: number) =>
         Number.isFinite(seconds)
             ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
-            : 'LIVE';
+            : current?.kind === 'live'
+              ? 'LIVE'
+              : '0:00';
     // Same action as the Play/Pause button: an ended title starts over.
     const togglePlayback = () =>
         element?.ended && current && current.kind !== 'live'
@@ -260,8 +262,9 @@ export function NativePlayerView({
                                     >
                                         {tracks.audio.length > 1
                                             ? `Dublaj / Ses · ${
-                                                  tracks.audio[tracks.audioIndex]
-                                                      ?.label ??
+                                                  tracks.audio[
+                                                      tracks.audioIndex
+                                                  ]?.label ??
                                                   tracks.audio[0].label
                                               }`
                                             : tracks.audio.length

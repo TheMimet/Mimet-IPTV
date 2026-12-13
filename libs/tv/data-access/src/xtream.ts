@@ -24,7 +24,7 @@ import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
 import { XtreamCatalogOrder } from './xtream-order';
 import { slimXtreamRows } from './xtream-rows';
-import { TitleIndex, withArtwork } from './xtream-titles';
+import { TitleIndex, titleLines, withArtwork } from './xtream-titles';
 
 /** The whole list behind a kind; episodes come from their series. */
 const listOf = (kind: Kind) =>
@@ -76,7 +76,8 @@ export class XtreamProvider implements ProviderClient {
                 rows(await this.categories(type, signal)).map((r) =>
                     text(r.category_id)
                 ),
-            (type, category, signal) => this.streams(type, category, signal)
+            (type, category, signal) => this.streams(type, category, signal),
+            titleLines(source, transport)
         );
         // An adopted list replaces the one an order was built from; let that go.
         this.lists.watch(() =>
@@ -85,6 +86,10 @@ export class XtreamProvider implements ProviderClient {
     }
     async connect(signal: AbortSignal) {
         await this.client.account(signal);
+        // Searches find their titles ready: gathered once Home has settled.
+        this.titles.warmLater(
+            (type) => !this.lists.peek(type) && this.lists.unstorable(type)
+        );
         return this.source;
     }
     revision(kind: Kind) {
@@ -417,6 +422,7 @@ export class XtreamProvider implements ProviderClient {
         };
     }
     dispose() {
+        this.titles.stop();
         this.lists.dispose();
         this.order.clear();
     }
