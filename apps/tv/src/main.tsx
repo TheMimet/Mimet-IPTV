@@ -1,6 +1,7 @@
 import './legacy-runtime';
 import { render } from 'preact';
 import {
+    checkStorageSize,
     launchLogUpload,
     saveLogUpload,
     startLogUpload,
@@ -24,6 +25,7 @@ startTvLog({
     version: __TV_BUILD_INFO__.version,
     platform: tvPlatformLabels[currentTvPlatform()],
 });
+void checkStorageSize();
 // {"logs":{"repo","token"}} from the phone turns on log uploads.
 const palm = (window as unknown as { PalmSystem?: { launchParams?: string } })
     .PalmSystem;

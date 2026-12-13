@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    checkStorageSize,
     createProvider,
     ProviderTransport,
     ResidentLists,
+    storageIsTiny,
 } from '@iptvnator/tv/data-access';
 import type { Source } from '@iptvnator/tv/util';
 import { MemoryStore, NOW } from './catalog-fixtures';
@@ -86,5 +88,58 @@ test('a list that did not fit on the TV is read one category at a time', async (
         streams.map((p) => p.category_id),
         ['2', '1'],
         'the whole list is never asked for'
+    );
+});
+
+test('a TV with very little storage reads lists one category at a time from the start', async (t) => {
+    const nav = globalThis.navigator as unknown as Record<string, unknown>;
+    Object.defineProperty(nav, 'webkitTemporaryStorage', {
+        configurable: true,
+        value: {
+            queryUsageAndQuota: (done: (u: number, q: number) => void) =>
+                done(0, 13.8 * 1024 * 1024),
+        },
+    });
+    const storage = Object.getOwnPropertyDescriptor(nav, 'storage');
+    Object.defineProperty(nav, 'storage', {
+        configurable: true,
+        value: undefined,
+    });
+    t.after(async () => {
+        delete nav['webkitTemporaryStorage'];
+        if (storage) Object.defineProperty(nav, 'storage', storage);
+        else delete nav['storage'];
+        await checkStorageSize();
+    });
+    await checkStorageSize();
+    assert.equal(storageIsTiny(), true);
+    const asked: string[] = [];
+    class Transport extends ProviderTransport {
+        async request(
+            _source: Source,
+            _route: 'xtream' | 'stalker' | 'parse',
+            params: Record<string, string | number>
+        ) {
+            asked.push(`${params.action}:${params.category_id ?? ''}`);
+            if (params.action === 'get_vod_categories')
+                return [{ category_id: '1', category_name: 'One' }];
+            return params.action === 'get_vod_streams' ? rows : [];
+        }
+    }
+    const client = createProvider(
+        { ...source, id: 'tiny' },
+        new Transport('https://backend.invalid'),
+        async () => undefined,
+        {
+            store: new MemoryStore(),
+            resident: new ResidentLists(),
+            now: () => NOW,
+        }
+    );
+    assert.equal(client.listReady?.('movie'), false);
+    await client.catalog('movie', '', 0, '', new AbortController().signal);
+    assert.deepEqual(
+        asked.filter((a) => a.startsWith('get_vod_streams')),
+        ['get_vod_streams:1']
     );
 });

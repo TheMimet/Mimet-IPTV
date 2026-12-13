@@ -1,3 +1,4 @@
+import { storageIsTiny } from './storage-estimate';
 import type { CatalogFailure, CatalogSync, Source } from '@iptvnator/tv/util';
 import {
     CATALOG_REFRESH_MS,
@@ -109,7 +110,11 @@ export class CatalogLists {
      * frozen screen each start). Callers then ask for smaller pieces.
      */
     unstorable(part: string) {
-        return this.unsavedAt(part) > 0;
+        return (
+            storageIsTiny() ||
+            this.unsaved.has(part) ||
+            this.unsavedAt(part) > 0
+        );
     }
     private unsavedAt(part: string) {
         try {
@@ -391,7 +396,10 @@ export class CatalogLists {
     private save(part: string, entry: CatalogEntry) {
         // A list that did not fit is tried again a day later, not at every
         // start: each try filled the TV until even progress could not be saved.
-        if (this.now() - this.unsavedAt(part) < 24 * 60 * 60 * 1000) {
+        if (
+            storageIsTiny() ||
+            this.now() - this.unsavedAt(part) < 24 * 60 * 60 * 1000
+        ) {
             this.unsaved.add(part);
             return Promise.resolve(false);
         }
