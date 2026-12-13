@@ -1,15 +1,7 @@
 import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { tvLog } from './tv-log';
-import {
-    attachSource,
-    forgetLiveTs,
-    liveUrl,
-    mediaType,
-    pathOf,
-    rememberLiveTs,
-    toTs,
-    UNPLAYABLE,
-} from './live-format';
+import * as live from './live-format';
+import { LIVE_START_MS, seekReady } from './video-start';
 
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
@@ -69,8 +61,8 @@ export class NativePlayer {
                 )
                     return;
                 this.confirmed = true;
-                if (this.liveFallback && /\.ts$/i.test(pathOf(source)))
-                    rememberLiveTs();
+                if (this.liveFallback && /\.ts$/i.test(live.pathOf(source)))
+                    live.rememberLiveTs();
                 if (this.opened) {
                     tvLog().info(
                         'player',
@@ -115,8 +107,9 @@ export class NativePlayer {
                 );
                 if (this.tryTransportStream() || this.reconnect()) return;
                 if (this.item.kind === 'live' && !this.confirmed)
-                    forgetLiveTs();
-                this.failure(UNPLAYABLE);
+                    live.forgetLiveTs();
+                clearTimeout(this.startWatch);
+                this.failure(live.UNPLAYABLE);
             },
             timeupdate: () => {
                 this.tryRestore(true);
@@ -143,18 +136,20 @@ export class NativePlayer {
         this.item = item;
         this.completed = false;
         this.revision = revision;
-        const url = item.kind === 'live' ? liveUrl(playback.url) : playback.url;
+        const url =
+            item.kind === 'live' ? live.liveUrl(playback.url) : playback.url;
         this.lastPlayback = { sourceId: item.sourceId, url };
         this.opened = Date.now();
         tvLog().info(
             'player',
-            `Opening ${item.kind} (${mediaType(playback.url)})`
+            `Opening ${item.kind} (${live.mediaType(playback.url)})`
         );
         if (item.kind !== 'live' && Number.isFinite(resume) && resume > 0)
             this.startRestore(resume);
         this.confirmed = false;
         this.setSource(url);
         this.video.load();
+        this.watchLiveStart();
         try {
             await this.video.play();
         } catch (error) {
@@ -180,10 +175,22 @@ export class NativePlayer {
     }
     private liveFallback = false;
     private startRetries = 0;
+    private startWatch?: ReturnType<typeof setTimeout>;
+    /** A live channel that neither plays nor fails: on the owner's TV it loaded forever. */
+    private watchLiveStart() {
+        clearTimeout(this.startWatch);
+        const generation = this.generation;
+        if (this.item?.kind !== 'live') return;
+        this.startWatch = setTimeout(() => {
+            if (this.generation !== generation || this.confirmed) return;
+            tvLog().warn('player', 'Live did not start in 15 s');
+            if (!this.tryTransportStream()) this.failure(live.UNPLAYABLE);
+        }, LIVE_START_MS);
+    }
     /** A live HLS (.m3u8) the TV refused is tried once as MPEG-TS (.ts); see live-format. */
     private tryTransportStream(): boolean {
         const item = this.item;
-        const ts = toTs(this.lastPlayback?.url ?? '');
+        const ts = live.toTs(this.lastPlayback?.url ?? '');
         if (!item || item.kind !== 'live' || this.confirmed || !ts)
             return false;
         tvLog().warn('player', 'Live HLS failed; trying MPEG-TS');
@@ -191,6 +198,7 @@ export class NativePlayer {
         this.lastPlayback = { sourceId: item.sourceId, url: ts };
         this.opened = Date.now();
         this.reopen(item, ts, 300);
+        this.watchLiveStart();
         return true;
     }
     /** A refused open retries twice; a stream that played and then dropped reopens in place, 3 times in 5 minutes at most. */
@@ -235,7 +243,7 @@ export class NativePlayer {
         }, delay);
     }
     private setSource = (url: string) =>
-        attachSource(this.video, url, () => this.handlers.error());
+        live.attachSource(this.video, url, () => this.handlers.error());
     persist() {
         const item = this.item;
         if (!item || !this.confirmed || this.restore || this.video.seeking)
@@ -265,6 +273,7 @@ export class NativePlayer {
     stop() {
         this.persist();
         clearTimeout(this.reconnectTimer);
+        clearTimeout(this.startWatch);
         this.cancelRestore();
         this.item = undefined;
         this.confirmed = false;
@@ -378,18 +387,7 @@ export class NativePlayer {
             Date.now() - pending.lastAttempt < 750
         )
             return;
-        let seekable = false;
-        for (let i = 0; i < v.seekable.length; i++)
-            if (v.seekable.start(i) <= target && v.seekable.end(i) >= target)
-                seekable = true;
-        if (
-            !seekable &&
-            (v.seekable.length ||
-                v.readyState < 3 ||
-                !Number.isFinite(v.duration) ||
-                v.duration <= 0)
-        )
-            return;
+        if (!seekReady(v, target)) return;
         pending.lastAttempt = Date.now();
         try {
             v.currentTime = target;
