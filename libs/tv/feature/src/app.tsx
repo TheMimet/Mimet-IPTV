@@ -125,7 +125,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         if (r.view !== 'home') surprising.current?.abort();
     }, [r.view]);
     const cinematic = r.view === 'home' || r.view === 'detail';
-    // Home looks nothing up: no showcase, no backdrop, the lightest screen.
+    // Home looks nothing up: no showcase, the lightest screen.
     const metadata = useMetadata(
         r.view === 'detail' ? tv.selected : undefined,
         tv.data.tmdb
@@ -218,7 +218,13 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             : ''
                 }
             >
-                {cinematic ? <Backdrop item={metadata.item} /> : null}
+                {cinematic ? (
+                    // Home: the header title's own provider artwork, one
+                    // image and no lookups (Netflix-style, 2026-12-13).
+                    <Backdrop
+                        item={r.view === 'home' ? feature.item : metadata.item}
+                    />
+                ) : null}
                 <PageHeader tv={tv} cancelOpening={homeActions.leave} />
                 <HomeSourceStatus actions={homeActions} />
                 {metadata.failed ? (

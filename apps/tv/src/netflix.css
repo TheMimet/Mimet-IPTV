@@ -1,0 +1,167 @@
+/*
+ * Mimet: Netflix-style look (2026-12-13). Colours, type and card details only:
+ * no new animation, shadow or blur, so the owner's 2019 LG draws it as fast
+ * as before. Loaded after focus.css so it wins.
+ */
+:root {
+    --tv-bg: #141414;
+    --tv-surface: #222222;
+    --tv-control: #2b2b2b;
+    --tv-control-hover: #3a3a3a;
+    --tv-text: #ffffff;
+    --tv-muted: #b3b3b3;
+    --tv-accent: #ffffff;
+    --tv-on-accent: #141414;
+    --tv-brand: #e50914;
+    --tv-line: #333333;
+    --tv-scroll-thumb: #555555;
+    --tv-font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --tv-font-serif: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --tv-focus-scale: 1.08;
+    --tv-card-gap: 20px;
+    --tv-row-gap: 44px;
+}
+body {
+    background: var(--tv-bg);
+    font-family: var(--tv-font-sans);
+}
+
+/* Side menu: black, red wordmark, white pill for the focused entry. */
+aside {
+    background: #000000;
+    width: 230px;
+}
+.wordmark {
+    color: var(--tv-brand);
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+.wordmark span {
+    color: var(--tv-brand);
+}
+nav button {
+    color: #8c8c8c;
+    border-radius: 6px;
+}
+nav button[aria-current='page'] {
+    color: #ffffff;
+    background: transparent;
+    box-shadow: inset 4px 0 0 var(--tv-brand);
+}
+nav button:focus {
+    background: #ffffff;
+    color: #141414;
+}
+.side-caption {
+    display: none;
+}
+
+/* Home header: large bold sans title, no serif, no corner wordmark. */
+.hero h1,
+.detail-hero h1,
+.page-heading h1 {
+    font-family: var(--tv-font-sans);
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+.hero .eyebrow {
+    color: var(--tv-brand);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+}
+.hero-number {
+    display: none;
+}
+.hero.compact {
+    min-height: 420px;
+    margin-bottom: 8px;
+}
+/* The header title's artwork fills the top right, fading into black. */
+.cinematic-page > .page-backdrop {
+    background: var(--tv-bg);
+}
+.home-page > .page-backdrop {
+    height: 620px;
+}
+.home-page .page-backdrop img {
+    left: auto;
+    right: 0;
+    width: 65%;
+    object-position: center 25%;
+}
+.backdrop-scrim {
+    background:
+        linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, 0) 45%),
+        linear-gradient(
+            90deg,
+            #141414 30%,
+            rgba(20, 20, 20, 0.85) 45%,
+            rgba(20, 20, 20, 0) 80%
+        );
+}
+button.primary,
+.hero button:first-child {
+    background: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    border-radius: 6px;
+}
+.hero button {
+    border-radius: 6px;
+}
+.hero button:not(:first-child) {
+    background: rgba(109, 109, 110, 0.7);
+    color: #ffffff;
+}
+
+/* Row titles: bold white, close to their row. */
+section > h2 {
+    font-size: 30px;
+    font-weight: 700;
+    color: #e5e5e5;
+    margin-bottom: 12px;
+}
+
+/* Posters: artwork only; the title shows under the focused one. */
+.poster-art {
+    border-radius: 4px;
+    margin-bottom: 10px;
+    background: #2b2b2b;
+}
+.poster-art small {
+    display: none;
+}
+.poster-card > strong {
+    opacity: 0;
+    font-size: var(--tv-type-eyebrow);
+}
+.poster-card > .muted {
+    display: none;
+}
+.poster-card:focus > strong {
+    opacity: 1;
+}
+.poster-card:focus .poster-art,
+.resume-card:focus .poster-art,
+.episode:focus .episode-frame {
+    outline: 4px solid #ffffff;
+    outline-offset: 0;
+}
+
+/* Progress bars and live marks in the brand red. */
+.resume-progress::-webkit-progress-value,
+.hero-position progress::-webkit-progress-value {
+    background: var(--tv-brand);
+}
+.resume-progress::-webkit-progress-bar,
+.hero-position progress::-webkit-progress-bar {
+    background: #4d4d4d;
+}
+
+/* Ranked row: the big numbers in Netflix's grey outline. */
+.poster-card.ranked .poster-rank {
+    color: #141414;
+    -webkit-text-stroke: 4px #595959;
+    text-shadow: none;
+}
