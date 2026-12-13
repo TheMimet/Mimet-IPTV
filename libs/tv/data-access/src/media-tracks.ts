@@ -1,7 +1,12 @@
 import { lunaCall } from './luna';
 import { deviceServiceLocator } from './provider-gateway';
 import { tvLog } from './tv-log';
-import { locateTracks, parseTracks, readElement, MATROSKA_TRACKS_ID } from './matroska-tracks';
+import {
+    locateTracks,
+    parseTracks,
+    readElement,
+    MATROSKA_TRACKS_ID,
+} from './matroska-tracks';
 
 /** One embedded track as the device service reads it from the file header. */
 export interface FileTrack {
@@ -99,7 +104,9 @@ function label(
         return clean.toLowerCase().indexOf(lang.toLowerCase()) >= 0
             ? clean
             : `${lang} · ${clean}`;
-    return clean || lang || `${kind === 'audio' ? 'Ses' : 'Altyazı'} ${index + 1}`;
+    return (
+        clean || lang || `${kind === 'audio' ? 'Ses' : 'Altyazı'} ${index + 1}`
+    );
 }
 
 interface AudioTrackLike {
@@ -131,7 +138,10 @@ export function audioChoices(
     const engine = audioList(video);
     const fileAudio = file?.audio ?? [];
     // The engine may show fewer tracks than the file has; Luna can pick any of them.
-    if (engine.length && !(fileAudio.length > engine.length && hasMediaId(video)))
+    if (
+        engine.length &&
+        !(fileAudio.length > engine.length && hasMediaId(video))
+    )
         return engine.map((track, index) => {
             const named = file?.audio[index];
             return {
@@ -187,7 +197,12 @@ export function textChoices(
             choices.push({
                 kind: 'text',
                 index: i,
-                label: label('text', choices.length, track.language, track.label),
+                label: label(
+                    'text',
+                    choices.length,
+                    track.language,
+                    track.label
+                ),
                 language: track.language,
                 via: 'element',
             });
@@ -220,7 +235,10 @@ function media(method: string, parameters: Record<string, unknown>) {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function selectAudio(video: HTMLVideoElement, choice: TrackChoice) {
+export async function selectAudio(
+    video: HTMLVideoElement,
+    choice: TrackChoice
+) {
     if (choice.via === 'element') {
         const engine = audioList(video);
         // Enable the new track first: some engines pause with no track enabled.
@@ -232,7 +250,11 @@ export async function selectAudio(video: HTMLVideoElement, choice: TrackChoice) 
     }
     const mediaId = (video as TrackVideo).mediaId;
     if (mediaId)
-        await media('selectTrack', { mediaId, type: 'audio', index: choice.index });
+        await media('selectTrack', {
+            mediaId,
+            type: 'audio',
+            index: choice.index,
+        });
 }
 
 /** Shows one subtitle track, or hides subtitles for `undefined`. */
@@ -261,16 +283,16 @@ export async function selectText(
 }
 
 /**
- * The file's own track list: from the TV's provider service, or read by the
- * app itself when that service is not running. Undefined when neither works.
+ * The file's own track list: read by the app itself, or from the TV's
+ * provider service when that fails. Undefined when neither works.
  */
 export async function readFileTracks(
     url: string,
     signal: AbortSignal,
     load: RangeLoader = fetchRange
 ): Promise<FileTracks | undefined> {
-    const fromService = await serviceTracks(url, signal);
-    if (fromService || signal.aborted) return fromService;
+    // The app's own reading first: on the owner's TV it always worked, and
+    // starting the TV service for it froze the screen for up to 6 s.
     try {
         const tracks = await directTracks(url, load);
         tvLog().info(
@@ -279,12 +301,13 @@ export async function readFileTracks(
         );
         return tracks;
     } catch (error) {
+        if (signal.aborted) return undefined;
         tvLog().warn(
             'player',
             `File tracks could not be read (${error instanceof Error ? error.message : 'error'})`
         );
-        return undefined;
     }
+    return serviceTracks(url, signal);
 }
 
 async function serviceTracks(

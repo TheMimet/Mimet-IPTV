@@ -125,3 +125,4 @@ export {
     sendLogNow,
     startLogUpload,
 } from './log-upload';
+export { storageEstimate } from './storage-estimate';

@@ -76,3 +76,30 @@ test('a save that put() refuses at once deletes no stored lists', async (t) => {
     );
     assert.equal(freed, 0);
 });
+
+// The owner's TV filled up until progress could not be saved mid-film.
+test('a TV with no room left keeps the change in the backup store and reads it back', async (t) => {
+    const db = fakeIndexedDb(t);
+    const kept = new Map<string, string>();
+    const previous = (globalThis as { localStorage?: unknown }).localStorage;
+    Object.assign(globalThis, {
+        localStorage: {
+            getItem: (k: string) => kept.get(k) ?? null,
+            setItem: (k: string, v: string) => void kept.set(k, v),
+            removeItem: (k: string) => void kept.delete(k),
+        },
+    });
+    t.after(() => Object.assign(globalThis, { localStorage: previous }));
+    const storage = new UserDataStorage(async () => false);
+    db.hold = (transaction) => transaction.mode === 'readwrite';
+    const saving = storage.write({ ...initialData(), activeId: 'backup' });
+    await until(() => db.held.length === 1);
+    db.release(full());
+    await saving;
+    assert.equal(savedActiveId(db), undefined, 'the database stayed full');
+    assert.equal((await storage.read()).activeId, 'backup');
+    // The next saves skip the full database for a while.
+    await storage.write({ ...initialData(), activeId: 'later' });
+    assert.equal(db.held.length, 0);
+    assert.equal((await storage.read()).activeId, 'later');
+});
