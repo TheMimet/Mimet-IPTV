@@ -17,6 +17,7 @@ describe('theme presets', () => {
             NightOwlTheme: 'NIGHT_OWL_THEME',
             BlackOledTheme: 'BLACK_OLED_THEME',
             HighContrastTheme: 'HIGH_CONTRAST_THEME',
+            CinemaTheme: 'CINEMA_THEME',
         });
     });
 
@@ -33,6 +34,7 @@ describe('theme presets', () => {
                 id: 'high-contrast',
                 mode: 'dark',
             },
+            { value: 'CINEMA_THEME', id: 'cinema', mode: 'dark' },
         ]);
     });
 

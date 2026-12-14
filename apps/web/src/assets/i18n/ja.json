@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "シアン",
         "ACCENT_LIME": "ライム",
         "ACCENT_SLATE": "スレート",
-        "ACCENT_BROWN": "ブラウン"
+        "ACCENT_BROWN": "ブラウン",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "再生",

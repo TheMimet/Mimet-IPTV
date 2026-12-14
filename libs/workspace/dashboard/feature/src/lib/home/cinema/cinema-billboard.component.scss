@@ -1,0 +1,392 @@
+:host {
+    display: block;
+    position: relative;
+}
+
+$ease: cubic-bezier(0.5, 0, 0.1, 1);
+
+.billboard {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: clamp(420px, 46vw, 82vh);
+    overflow: hidden;
+    background: #141414;
+    isolation: isolate;
+}
+
+.billboard__stage {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+@keyframes ken-burns {
+    from {
+        transform: scale(1.02) translate3d(0, 0, 0);
+    }
+    to {
+        transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+    }
+}
+
+.billboard__backdrop {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(
+            circle at 70% 30%,
+            hsl(var(--hue) 55% 32% / 0.9),
+            transparent 60%
+        ),
+        linear-gradient(135deg, hsl(var(--hue) 40% 14%), #141414 70%);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+
+    &--active {
+        opacity: 1;
+
+        .billboard__image {
+            animation: ken-burns 24s linear both;
+        }
+    }
+}
+
+.billboard__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+}
+
+// A portrait poster is no backdrop: it washes the stage blurred and stands
+// on the right as key art.
+.billboard__backdrop--poster .billboard__image {
+    filter: blur(28px) saturate(1.25) brightness(0.55);
+    transform: scale(1.2);
+}
+
+.billboard__keyart {
+    position: absolute;
+    top: 13%;
+    right: 9%;
+    height: 56%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    transform: perspective(1200px) rotateY(-8deg);
+}
+
+.billboard__vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        77deg,
+        rgba(0, 0, 0, 0.75) 0%,
+        rgba(0, 0, 0, 0.45) 32%,
+        rgba(0, 0, 0, 0) 62%
+    );
+}
+
+.billboard__fade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 38%;
+    background: linear-gradient(
+        to bottom,
+        rgba(20, 20, 20, 0) 0%,
+        rgba(20, 20, 20, 0.55) 45%,
+        #141414 100%
+    );
+}
+
+@keyframes content-in {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes title-settle {
+    to {
+        transform: scale(0.78);
+    }
+}
+
+.billboard__content {
+    position: relative;
+    width: min(42%, 720px);
+    min-width: 320px;
+    margin: 0 0 calc(6vw + 90px) var(--cinema-edge, 4%);
+    color: #fff;
+    animation: content-in 900ms $ease both;
+}
+
+.billboard__badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 0.6vw;
+}
+
+.billboard__mark {
+    color: #e50914;
+    font-size: clamp(20px, 2vw, 34px);
+    font-weight: 900;
+    line-height: 1;
+    transform: scaleY(1.25);
+}
+
+.billboard__kind {
+    color: #ddd;
+    font-size: clamp(11px, 0.95vw, 16px);
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+}
+
+.billboard__title {
+    display: -webkit-box;
+    margin: 0 0 0.9vw;
+    overflow: hidden;
+    font-size: clamp(34px, 4.6vw, 86px);
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 0.98;
+    text-shadow: 2px 4px 14px rgba(0, 0, 0, 0.55);
+    text-transform: uppercase;
+    transform-origin: left bottom;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    animation: title-settle 1.1s $ease 7s forwards;
+}
+
+.billboard__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0 0 0.9vw;
+    color: #e5e5e5;
+    font-size: clamp(12px, 1vw, 18px);
+    font-weight: 500;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.billboard__match {
+    color: #46d369;
+    font-weight: 700;
+}
+
+.billboard__box {
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 3px;
+    font-size: 0.85em;
+}
+
+.billboard__genre + .billboard__genre::before {
+    content: '•';
+    margin-right: 12px;
+    color: #646464;
+}
+
+.billboard__reason {
+    color: #bcbcbc;
+}
+
+.billboard__programme {
+    margin: 0 0 0.6vw;
+    color: #fff;
+    font-size: clamp(13px, 1.1vw, 20px);
+    font-weight: 600;
+}
+
+.billboard__synopsis {
+    display: -webkit-box;
+    max-height: 6em;
+    margin: 0 0 1.4vw;
+    overflow: hidden;
+    color: #fff;
+    font-size: clamp(13px, 1.2vw, 21px);
+    font-weight: 400;
+    line-height: 1.35;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.45);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.billboard__progress {
+    display: block;
+    width: min(260px, 50%);
+    height: 3px;
+    margin: 0 0 1.2vw;
+    background: rgba(255, 255, 255, 0.3);
+
+    span {
+        display: block;
+        height: 100%;
+        background: #e50914;
+    }
+}
+
+.billboard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8vw;
+}
+
+.billboard__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: clamp(6px, 0.6vw, 12px) clamp(16px, 2vw, 36px)
+        clamp(6px, 0.6vw, 12px) clamp(12px, 1.5vw, 26px);
+    border-radius: 4px;
+    font-size: clamp(14px, 1.2vw, 22px);
+    font-weight: 700;
+    line-height: 1.6;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 150ms ease,
+        transform 150ms ease;
+
+    mat-icon {
+        display: block;
+        flex: none;
+        width: 1em;
+        height: 1em;
+        font-size: 1.45em;
+        line-height: 1;
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+    }
+
+    &--play {
+        background: #fff;
+        color: #000;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.75);
+        }
+    }
+
+    &--info {
+        background: rgba(109, 109, 110, 0.7);
+        color: #fff;
+
+        &:hover {
+            background: rgba(109, 109, 110, 0.4);
+        }
+    }
+}
+
+.billboard__dots {
+    position: absolute;
+    right: var(--cinema-edge, 4%);
+    bottom: calc(6vw + 100px);
+    display: flex;
+    gap: 6px;
+}
+
+.billboard__dot {
+    width: 22px;
+    height: 3px;
+    padding: 0;
+    border: 0;
+    background: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    transition:
+        width 400ms $ease,
+        background-color 300ms ease;
+
+    &--active {
+        width: 44px;
+        background: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+    }
+}
+
+@keyframes shimmer {
+    from {
+        background-position: -40vw 0;
+    }
+    to {
+        background-position: 60vw 0;
+    }
+}
+
+.billboard--loading {
+    height: clamp(420px, 46vw, 82vh);
+}
+
+.billboard__shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+            100deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.04) 50%,
+            transparent 70%
+        )
+        #181818;
+    background-size: 40vw 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.6s linear infinite;
+}
+
+@media (max-width: 799px) {
+    .billboard {
+        height: auto;
+        min-height: 60vh;
+    }
+
+    .billboard__content {
+        width: auto;
+        min-width: 0;
+        margin: 0 var(--cinema-edge, 4%) 48px;
+    }
+
+    .billboard__keyart {
+        display: none;
+    }
+
+    .billboard__dots {
+        bottom: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .billboard__backdrop--active .billboard__image,
+    .billboard__content,
+    .billboard__title,
+    .billboard__shimmer {
+        animation: none;
+    }
+}
+
+// A blurred poster wash needs no zoom; its edges would show.
+.billboard__backdrop--poster.billboard__backdrop--active .billboard__image {
+    animation: none;
+}

@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Ciano",
         "ACCENT_LIME": "Lima",
         "ACCENT_SLATE": "Ardósia",
-        "ACCENT_BROWN": "Marrom"
+        "ACCENT_BROWN": "Marrom",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Reproduzir",

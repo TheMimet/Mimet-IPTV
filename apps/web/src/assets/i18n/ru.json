@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Бирюзовый",
         "ACCENT_LIME": "Лаймовый",
         "ACCENT_SLATE": "Сланцевый",
-        "ACCENT_BROWN": "Коричневый"
+        "ACCENT_BROWN": "Коричневый",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Воспроизвести",

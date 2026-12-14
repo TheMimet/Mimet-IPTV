@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Bleu cyan",
         "ACCENT_LIME": "Citron vert",
         "ACCENT_SLATE": "Ardoise",
-        "ACCENT_BROWN": "Marron"
+        "ACCENT_BROWN": "Marron",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Lecture",

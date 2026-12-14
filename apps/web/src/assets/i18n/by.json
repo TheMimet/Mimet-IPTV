@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Блакітны",
         "ACCENT_LIME": "Лаймавы",
         "ACCENT_SLATE": "Шыфернасівы",
-        "ACCENT_BROWN": "Карычневы"
+        "ACCENT_BROWN": "Карычневы",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Прайграць",

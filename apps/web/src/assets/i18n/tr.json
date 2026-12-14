@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Camgöbeği",
         "ACCENT_LIME": "Misket limonu",
         "ACCENT_SLATE": "Arduvaz",
-        "ACCENT_BROWN": "Kahverengi"
+        "ACCENT_BROWN": "Kahverengi",
+        "CINEMA_THEME": "Sinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Oynat",
@@ -2954,7 +2955,20 @@
         "CONTINUE": "İzlemeye devam et",
         "FAVORITES": "Listem",
         "SEE_ALL": "Tümünü gör",
-        "SEARCH": "Kanal, dizi veya film ara"
+        "SEARCH": "Kanal, dizi veya film ara",
+        "EXPLORE_ALL": "Tümünü keşfet",
+        "PREVIOUS": "Önceki",
+        "NEXT": "Sonraki",
+        "PLAY": "Oynat",
+        "MORE_INFO": "Daha fazla bilgi",
+        "FEATURED": "Öne çıkan",
+        "HOME": "Ana Sayfa",
+        "TOP10": "Bu hafta Top 10",
+        "NEW_MOVIES": "Yeni eklenen filmler",
+        "NEW_SERIES": "Yeni eklenen diziler",
+        "SEARCH_OPEN": "Ara",
+        "MOVIE": "Film",
+        "SERIES_ONE": "Dizi"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",

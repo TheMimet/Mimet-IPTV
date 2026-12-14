@@ -416,3 +416,18 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
 .channel-scroll-focus:focus-visible {
     @include focus-ring.focus-ring-declarations($offset: -2px);
 }
+
+// Mimet-IPTV: page changes crossfade (router view transitions).
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

@@ -21,7 +21,12 @@ import {
     importProvidersFrom,
     provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+    provideRouter,
+    withComponentInputBinding,
+    withViewTransitions,
+} from '@angular/router';
+import { onRouteViewTransition } from './route-transitions';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideEffects } from '@ngrx/effects';
 import { provideRouterStore, routerReducer } from '@ngrx/router-store';
@@ -109,7 +114,14 @@ export const appConfig: ApplicationConfig = {
                     (m) => m.MimetContinueRowComponent
                 ),
         },
-        provideRouter(routes, withComponentInputBinding()),
+        provideRouter(
+            routes,
+            withComponentInputBinding(),
+            withViewTransitions({
+                skipInitialTransition: true,
+                onViewTransitionCreated: onRouteViewTransition,
+            })
+        ),
         // No provideAnimations(): nothing declares an Angular animation
         // trigger, and Material 22 animates with CSS, reading
         // prefers-reduced-motion itself. The provider only put the 66 KB

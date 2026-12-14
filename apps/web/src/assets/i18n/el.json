@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Κυανό",
         "ACCENT_LIME": "Λαχανί",
         "ACCENT_SLATE": "Σχιστόλιθος",
-        "ACCENT_BROWN": "Καφέ"
+        "ACCENT_BROWN": "Καφέ",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Αναπαραγωγή",

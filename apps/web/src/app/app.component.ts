@@ -197,8 +197,11 @@ export class AppComponent implements OnInit {
                         settings.systemLightTheme,
                         settings.systemDarkTheme
                     );
-                    if (settings.theme) {
-                        this.settingsService.changeTheme(settings.theme);
+                    // Mimet-IPTV: switch to the Cinema look once; a theme
+                    // picked later in the settings is kept.
+                    const theme = this.migrateToCinemaOnce(settings.theme);
+                    if (theme) {
+                        this.settingsService.changeTheme(theme);
                     } else {
                         this.detectDarkMode();
                     }
@@ -206,7 +209,9 @@ export class AppComponent implements OnInit {
                         settings.themeAccent
                     );
                 } else {
-                    this.detectDarkMode();
+                    const theme = this.migrateToCinemaOnce(undefined);
+                    if (theme) this.settingsService.changeTheme(theme);
+                    else this.detectDarkMode();
                 }
             });
     }
@@ -222,6 +227,19 @@ export class AppComponent implements OnInit {
         if (current === Language.TURKISH) return false;
         void this.settingsStore.updateSettings({ language: Language.TURKISH });
         return true;
+    }
+
+    private migrateToCinemaOnce(current: Theme | undefined): Theme | undefined {
+        const key = 'mimet:cinema-theme-v1';
+        try {
+            if (localStorage.getItem(key)) return current;
+            localStorage.setItem(key, '1');
+        } catch {
+            return current;
+        }
+        if (current === Theme.CinemaTheme) return current;
+        void this.settingsStore.updateSettings({ theme: Theme.CinemaTheme });
+        return Theme.CinemaTheme;
     }
 
     /**
