@@ -355,8 +355,7 @@ export async function pollPhoneLink(
     relay = PHONE_LINK_RELAY
 ): Promise<PhoneLinkMessage[]> {
     const response = await fetch(
-        `${relay}/${topic}/json?poll=1&since=${encodeURIComponent(since)}`,
-        { cache: 'no-store' }
+        `${relay}/${topic}/json?poll=1&since=${encodeURIComponent(since)}`
     );
     if (!response.ok) throw new Error(`Relay answered ${response.status}`);
     const text = await response.text();
