@@ -1,0 +1,72 @@
+:host {
+    display: block;
+    margin: var(--app-space-2-5);
+}
+
+.phone-link {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-4, 24px);
+    align-items: center;
+    justify-content: center;
+}
+
+.phone-link__qr {
+    width: 200px;
+    height: 200px;
+    border-radius: 12px;
+    background: #fff;
+    padding: 6px;
+}
+
+.phone-link__steps {
+    flex: 1;
+    min-width: 220px;
+
+    p {
+        margin: 0 0 var(--app-space-1, 4px);
+        color: var(--app-muted-color);
+        font-size: var(--app-text-sm);
+    }
+}
+
+.phone-link__lead {
+    font-weight: 600;
+    color: inherit !important;
+    font-size: var(--app-text-md, 16px) !important;
+}
+
+.phone-link__address {
+    font-weight: 700;
+    color: inherit !important;
+    font-size: 18px !important;
+    word-break: break-all;
+}
+
+.phone-link__code {
+    font-size: 34px !important;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: var(--mat-sys-primary, inherit) !important;
+    margin: var(--app-space-1, 4px) 0 var(--app-space-2, 8px) !important;
+}
+
+.phone-link__status {
+    margin-bottom: var(--app-space-2, 8px) !important;
+}
+
+.phone-link__open {
+    margin-left: calc(-1 * var(--app-space-2, 8px));
+}
+
+// On a phone the QR code cannot be scanned by the phone itself: the
+// address, code and "open here" link do the job.
+@media (max-width: 600px) {
+    .phone-link__qr {
+        display: none;
+    }
+
+    .phone-link__lead {
+        display: none;
+    }
+}

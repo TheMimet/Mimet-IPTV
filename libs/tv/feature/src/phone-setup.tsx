@@ -4,12 +4,17 @@ import type { JSX, Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import QRCode from 'qrcode';
 import {
+    createLinkPairing,
     createPairing,
+    finishLinkPairing,
     finishPairing,
+    linkPairingState,
     pairingState,
     PairingSession,
     PairingState,
+    PHONE_LINK_POLL_MS,
 } from '@iptvnator/tv/data-access';
+import { phoneLinkUrl } from '@iptvnator/shared/interfaces';
 import {
     parseSourceDraft,
     applySettingsDraft,
@@ -18,6 +23,24 @@ import {
 } from '@iptvnator/tv/util';
 import { restoreFocus } from '@iptvnator/tv/ui';
 import { TvModel } from './use-tv';
+interface Owner {
+    session: PairingSession;
+    backend: string;
+    /** Mimet: no home server, so the phone page and public relay carry it. */
+    link: boolean;
+}
+const readState = (owner: Owner, signal: AbortSignal) =>
+    owner.link
+        ? linkPairingState(owner.session)
+        : pairingState(owner.backend, owner.session, signal);
+const sendOutcome = (
+    owner: Owner,
+    outcome: 'saved' | 'rejected' | 'cancelled',
+    signal: AbortSignal
+) =>
+    owner.link
+        ? finishLinkPairing(owner.session, outcome)
+        : finishPairing(owner.backend, owner.session, outcome, signal);
 export function PhoneSetup({
     tv,
     purpose = 'source',
@@ -42,7 +65,7 @@ export function PhoneSetup({
     const [remaining, setRemaining] = useState(0);
     const saved = useRef(false);
     const pendingSave = useRef<Promise<void>>();
-    const owner = useRef<{ session: PairingSession; backend: string }>();
+    const owner = useRef<Owner>();
     const operation = useRef<AbortController>();
     useEffect(
         () => () => {
@@ -52,9 +75,8 @@ export function PhoneSetup({
                 void (pendingSave.current ?? Promise.resolve())
                     .catch(() => undefined)
                     .then(() =>
-                        finishPairing(
-                            current.backend,
-                            current.session,
+                        sendOutcome(
+                            current,
                             saved.current ? 'saved' : 'cancelled',
                             new AbortController().signal
                         )
@@ -72,16 +94,21 @@ export function PhoneSetup({
         saved.current = false;
         pendingSave.current = undefined;
         try {
-            const next = await createPairing(
-                tv.data.backend,
-                tv.data.backendToken,
-                abort.signal,
-                purpose,
-                settings ? phoneSettingsDefaults(tv.data) : undefined
-            );
+            const link = !settings && !tv.backend.connected;
+            const next = link
+                ? createLinkPairing()
+                : await createPairing(
+                      tv.data.backend,
+                      tv.data.backendToken,
+                      abort.signal,
+                      purpose,
+                      settings ? phoneSettingsDefaults(tv.data) : undefined
+                  );
             if (abort.signal.aborted) return;
-            owner.current = { session: next, backend: tv.data.backend };
-            const url = `${tv.data.backend}/tv/setup#${next.id}.${next.phoneToken}`;
+            owner.current = { session: next, backend: tv.data.backend, link };
+            const url = link
+                ? phoneLinkUrl(next.id)
+                : `${tv.data.backend}/tv/setup#${next.id}.${next.phoneToken}`;
             setQr(
                 await QRCode.toDataURL(url, {
                     width: 360,
@@ -121,11 +148,7 @@ export function PhoneSetup({
                 return;
             }
             try {
-                const next = await pairingState(
-                    owner.current!.backend,
-                    session,
-                    abort.signal
-                );
+                const next = await readState(owner.current!, abort.signal);
                 if (abort.signal.aborted) return;
                 setState((previous) => {
                     if (
@@ -141,7 +164,11 @@ export function PhoneSetup({
                         'Connection interrupted. Retrying until this code expires.'
                     );
             }
-            if (!abort.signal.aborted) timer = setTimeout(poll, 1200);
+            if (!abort.signal.aborted)
+                timer = setTimeout(
+                    poll,
+                    owner.current?.link ? PHONE_LINK_POLL_MS : 1200
+                );
         };
         void poll();
         return () => {
@@ -157,11 +184,7 @@ export function PhoneSetup({
         setError('');
         try {
             if (outcome === 'saved' && !saved.current) {
-                const current = await pairingState(
-                    owner.current.backend,
-                    session,
-                    abort.signal
-                );
+                const current = await readState(owner.current, abort.signal);
                 if (abort.signal.aborted) return;
                 if (
                     current.status !== 'pending' ||
@@ -195,12 +218,7 @@ export function PhoneSetup({
                 await pendingSave.current;
             }
             if (abort.signal.aborted) return;
-            await finishPairing(
-                owner.current.backend,
-                session,
-                outcome,
-                abort.signal
-            );
+            await sendOutcome(owner.current, outcome, abort.signal);
             owner.current = undefined;
             setSession(undefined);
             setQr('');
@@ -242,7 +260,7 @@ export function PhoneSetup({
                     type="button"
                     class="primary"
                     data-focus="phone-start"
-                    disabled={!tv.backend.connected || busy}
+                    disabled={(settings && !tv.backend.connected) || busy}
                     onClick={() => void start()}
                     onKeyDown={onStartKeyDown}
                 >
@@ -264,7 +282,11 @@ export function PhoneSetup({
                             decline={() => void finish('rejected')}
                         />
                     ) : (
-                        <PhoneInstructions qr={qr} remaining={remaining} />
+                        <PhoneInstructions
+                            qr={qr}
+                            remaining={remaining}
+                            code={owner.current?.link ? session.id : undefined}
+                        />
                     )}
                     <button
                         type="button"
@@ -285,7 +307,7 @@ export function PhoneSetup({
                     </button>
                 </PhoneSetupPanel>
             )}
-            {!tv.backend.connected && !session ? (
+            {settings && !tv.backend.connected && !session ? (
                 <p class="muted">Connect a backend to enable phone setup.</p>
             ) : null}
             {error ? <p role="alert">{error}</p> : null}

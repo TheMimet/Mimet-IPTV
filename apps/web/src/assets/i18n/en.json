@@ -240,7 +240,9 @@
             "METHOD_TEXT_LABEL": "Raw m3u text",
             "METHOD_TEXT_SUB": "For one-off lists or when you only have text",
             "METHOD_AUTO_LABEL": "Auto-detect",
-            "METHOD_AUTO_SUB": "Paste the message from your provider"
+            "METHOD_AUTO_SUB": "Paste the message from your provider",
+            "METHOD_PHONE_LABEL": "From phone",
+            "METHOD_PHONE_SUB": "Type the details on your phone; they arrive here"
         },
         "FILE_UPLOAD": {
             "DRAG_DROP": "Drop an .m3u or .m3u8 file here",
@@ -364,6 +366,17 @@
             "CONFIDENCE_LOW": "Guess",
             "USE": "Fill the form",
             "M3U_TEXT_NOTE": "Looks like a raw M3U playlist — it will be imported as pasted text."
+        },
+        "PHONE_LINK": {
+            "QR_ALT": "QR code that opens the phone page",
+            "SCAN": "Scan the QR code with your phone camera",
+            "OR_OPEN": "Or open this address on any phone:",
+            "ENTER_CODE": "and enter this code:",
+            "WAITING": "Waiting for your phone",
+            "EXPIRED": "This code expired.",
+            "NEW_CODE": "New code",
+            "RELAY_ERROR": "No internet connection to the link service. Retrying…",
+            "OPEN_HERE": "Open the page on this device"
         }
     },
     "SETTINGS": {

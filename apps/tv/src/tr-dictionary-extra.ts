@@ -53,7 +53,7 @@ export const TR_EXTRA: Record<string, string> = {
     'Close setup': 'Kurulumu kapat',
     'Settings from phone': 'Telefondan ayarlar',
     'Preparing QR…': 'QR hazırlanıyor…',
-    'Open your phone’s camera': 'Telefonunuzun kamerasını açın',
+    'Open your phone’s camera': 'Telefonun kamerasıyla QR kodu okutun',
     'Keep your phone on the same home network.':
         'Telefonunuz aynı ev ağında olsun.',
     'This QR code expired. Close it and create a new one.':
@@ -67,6 +67,9 @@ export const TR_EXTRA: Record<string, string> = {
     'Apply settings': 'Ayarları uygula',
     'Retry confirmation': 'Onayı tekrar dene',
     'RECEIVED FROM YOUR PHONE': 'TELEFONUNUZDAN GELDİ',
+    'Or open this address on your phone:':
+        'Ya da telefonunuzda bu adresi açın:',
+    'and enter this code:': 've bu kodu girin:',
     'Enable TMDB metadata in Settings to view filmographies.':
         'Filmografiyi görmek için Ayarlar’da TMDB’yi açın.',
     'Retry filmography': 'Filmografiyi tekrar yükle',

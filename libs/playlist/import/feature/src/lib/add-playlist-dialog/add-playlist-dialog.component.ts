@@ -49,6 +49,7 @@ import { TextImportComponent } from '../text-import/text-import.component';
 import { UrlUploadComponent } from '../url-upload/url-upload.component';
 import { UrlXtreamSuggestion } from '../url-upload/url-xtream-suggestion';
 import { XtreamCodeImportComponent } from '../xtream-code-import/xtream-code-import.component';
+import { PhoneLinkImportComponent } from '../phone-link-import/phone-link-import.component';
 import { createUrlPlaylistImport } from './url-playlist-import';
 import { createImportDrafts } from './import-drafts';
 
@@ -86,6 +87,7 @@ const METHOD_BY_CANDIDATE_KIND: Record<
         MatCheckboxModule,
         MatDialogModule,
         MatIcon,
+        PhoneLinkImportComponent,
         StalkerPortalImportComponent,
         TextImportComponent,
         TranslateModule,
@@ -155,6 +157,13 @@ export class AddPlaylistDialogComponent {
     // old tab labels is redundant inside a dialog already titled "Add
     // playlist".
     readonly methodOptions: PlaylistMethodOption[] = [
+        // Mimet: typing long IPTV details is easiest on a phone.
+        {
+            value: 'phone',
+            icon: 'smartphone',
+            labelKey: 'HOME.ADD_PLAYLIST.METHOD_PHONE_LABEL',
+            subKey: 'HOME.ADD_PLAYLIST.METHOD_PHONE_SUB',
+        },
         {
             value: 'url',
             icon: SOURCE_TYPE_ICONS['m3u-url'],

@@ -1,0 +1,20 @@
+{
+    "name": "phone-link",
+    "projectType": "application",
+    "sourceRoot": "apps/phone-link/src",
+    "tags": ["scope:shared", "domain:shared-contracts", "type:app"],
+    "targets": {
+        "build": {
+            "cache": true,
+            "inputs": ["production", "^production"],
+            "outputs": ["{projectRoot}/site"],
+            "command": "vite build --config apps/phone-link/vite.config.ts"
+        },
+        "typecheck": {
+            "command": "tsc -p apps/phone-link/tsconfig.app.json --noEmit"
+        },
+        "lint": {
+            "command": "eslint \"apps/phone-link/**/*.ts\""
+        }
+    }
+}

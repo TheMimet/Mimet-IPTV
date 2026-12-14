@@ -1355,6 +1355,18 @@ main.live-page {
     background: white;
     border-radius: 8px;
 }
+.phone-link-address {
+    margin: 4px 0 10px;
+    font-size: 30px;
+    font-weight: 700;
+}
+.phone-link-code {
+    margin: 4px 0 14px;
+    font-size: 54px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    color: var(--tv-accent, #e50914);
+}
 .phone-review {
     flex: 1;
     min-width: 300px;
