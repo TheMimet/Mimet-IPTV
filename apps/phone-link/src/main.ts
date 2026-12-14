@@ -145,9 +145,10 @@ function restore() {
     }
 }
 
-async function waitForAnswer(ackTopic: string, sentAt: number) {
+/** `sentAt` is the relay's clock: phones and the relay can disagree by minutes. */
+async function waitForAnswer(ackTopic: string, sentAt: string) {
     const until = Date.now() + ACK_WAIT_MS;
-    let since = String(Math.floor(sentAt / 1000));
+    let since = sentAt;
     while (Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         try {
@@ -206,8 +207,7 @@ async function send(event: Event) {
     showStatus('Gönderiliyor…', 'Bilgiler şifreleniyor ve ekrana yollanıyor.');
     try {
         const keys = phoneLinkKeys(code);
-        const sentAt = Date.now();
-        await publishPhoneLink(
+        const sentAt = await publishPhoneLink(
             keys.topic,
             sealPhoneLink(keys.key, { v: 1, source }),
             relay
@@ -217,7 +217,7 @@ async function send(event: Event) {
             'Gönderildi ✓',
             'Şimdi ekrana bak: TV’de “Kaynağı ekle”ye bas. Bu sayfa sonucu bekliyor…'
         );
-        await waitForAnswer(keys.ackTopic, sentAt);
+        await waitForAnswer(keys.ackTopic, sentAt ? String(sentAt) : '1m');
     } catch {
         showStatus(
             'Gönderilemedi',

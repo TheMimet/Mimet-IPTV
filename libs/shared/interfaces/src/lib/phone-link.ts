@@ -329,16 +329,23 @@ export interface PhoneLinkMessage {
     message: string;
 }
 
+/** Posts a message; answers the relay's own clock time (seconds) for it. */
 export async function publishPhoneLink(
     topic: string,
     body: string,
     relay = PHONE_LINK_RELAY
-): Promise<void> {
+): Promise<number | undefined> {
     const response = await fetch(`${relay}/${topic}`, {
         method: 'POST',
         body,
     });
     if (!response.ok) throw new Error(`Relay answered ${response.status}`);
+    try {
+        const time = JSON.parse(await response.text()).time;
+        return typeof time === 'number' ? time : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 /** One poll: messages after `since` (a message id, or a duration like 15m). */
