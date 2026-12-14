@@ -436,3 +436,40 @@
         --app-popover-backdrop: rgba(0, 0, 0, 0.7);
     }
 }
+
+// Mimet "Cinema": near-black surfaces, a red accent and white calls to
+// action, like a streaming service.
+@mixin cinema($preview: false) {
+    --app-shell-bg: #000000;
+    --app-rail-bg: #000000;
+    --app-content-bg: #141414;
+    --app-widget-bg: #181818;
+    --app-heading-color: #ffffff;
+    --app-muted-color: #a3a3a3;
+    --app-selection-color: #e50914;
+
+    @if not $preview {
+        --app-header-bg: #000000;
+        --app-widget-header-bg: #181818;
+        --app-card-hover-bg: #232323;
+        --app-on-surface: #e5e5e5;
+        --app-body-color: #b3b3b3;
+        --app-eyebrow-color: #a3a3a3;
+        --app-selection-text-color: #ffffff;
+        --app-selection-on-color: #ffffff;
+        --app-focus-ring: #ffffff;
+        --app-provider-xtream: #e50914;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(229, 9, 20, 0.12),
+            rgba(229, 9, 20, 0.03)
+        );
+        --app-hero-surface: #181818;
+        --app-cta-bg: #ffffff;
+        --app-cta-fg: #000000;
+        --app-cta-hover-bg: rgba(255, 255, 255, 0.75);
+        --app-cta-meta-fg: #4d4d4d;
+        --app-rating-color: #46d369;
+        --app-popover-backdrop: rgba(0, 0, 0, 0.6);
+    }
+}

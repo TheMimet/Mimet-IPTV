@@ -94,6 +94,45 @@ $high-contrast: mat.define-theme(
         ),
     )
 );
+// Mimet "Cinema": the near-black and red of a streaming service.
+$cinema-neutral: (
+    0: #000000,
+    4: #0b0b0b,
+    6: #101010,
+    10: #141414,
+    12: #181818,
+    17: #1f1f1f,
+    20: #232323,
+    22: #262626,
+    24: #2a2a2a,
+    25: #2c2c2c,
+    30: #333333,
+    35: #3d3d3d,
+    40: #4d4d4d,
+    50: #6d6d6e,
+    60: #8c8c8c,
+    70: #a3a3a3,
+    80: #b3b3b3,
+    87: #cccccc,
+    90: #e5e5e5,
+    92: #e8e8e8,
+    94: #ececec,
+    95: #efefef,
+    96: #f2f2f2,
+    98: #f8f8f8,
+    99: #fcfcfc,
+    100: #ffffff,
+);
+$cinema: mat.define-theme(
+    (
+        color: (
+            theme-type: dark,
+            use-system-variables: true,
+            primary: palette($cinema-neutral, mat.$red-palette),
+            tertiary: mat.$red-palette,
+        ),
+    )
+);
 $black-oled: mat.define-theme(
     (
         color: (
@@ -152,4 +191,30 @@ $black-oled: mat.define-theme(
         );
     }
     @include mat.theme-overrides($overrides);
+}
+
+@mixin cinema {
+    @include mat.system-level-colors(
+        $cinema,
+        (
+            primary: #e50914,
+            on-primary: #ffffff,
+            primary-container: #5c0a0f,
+            on-primary-container: #ffdad6,
+            secondary: #e5e5e5,
+            on-secondary: #141414,
+            background: #141414,
+            surface: #141414,
+            surface-dim: #0b0b0b,
+            surface-container-lowest: #0b0b0b,
+            surface-container-low: #181818,
+            surface-container: #1f1f1f,
+            surface-container-high: #262626,
+            surface-container-highest: #2f2f2f,
+            on-surface: #e5e5e5,
+            on-surface-variant: #b3b3b3,
+            outline: #6d6d6e,
+            outline-variant: #333333,
+        )
+    );
 }

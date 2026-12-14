@@ -37,7 +37,11 @@ Promise.all([
         // first AppComponent paint, avoiding a flash of empty background
         // between splash removal and Angular's first frame.
         requestAnimationFrame(() => {
-            document.getElementById('initial-splash')?.remove();
+            const splash = document.getElementById('initial-splash');
+            if (!splash) return;
+            // Mimet-IPTV: fade out rather than cut; removed either way.
+            splash.classList.add('is-leaving');
+            setTimeout(() => splash.remove(), 400);
         });
     })
     .catch((err) => console.error(err));

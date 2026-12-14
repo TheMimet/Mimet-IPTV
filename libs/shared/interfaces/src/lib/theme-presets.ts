@@ -8,6 +8,7 @@ export const THEME_PRESETS = [
     { value: Theme.NightOwlTheme, id: 'night-owl', mode: 'dark' },
     { value: Theme.BlackOledTheme, id: 'black-oled', mode: 'dark' },
     { value: Theme.HighContrastTheme, id: 'high-contrast', mode: 'dark' },
+    { value: Theme.CinemaTheme, id: 'cinema', mode: 'dark' },
 ] as const;
 
 export interface ThemePreset {

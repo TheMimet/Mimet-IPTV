@@ -21,3 +21,5 @@ export * from './lib/dashboard-tmdb-lookup.util';
 export * from './lib/dashboard-tmdb-match.util';
 export * from './lib/dashboard-trending.service';
 export { createWatchedHistory } from './lib/watched-history';
+export * from './lib/mimet-catalog-rows.service';
+export * from './lib/mimet-billboard-details.service';

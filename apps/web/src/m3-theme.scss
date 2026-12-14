@@ -172,6 +172,11 @@ html {
         @include dark-variants.high-contrast;
         @include palettes.high-contrast;
     }
+
+    [data-app-theme='cinema'] {
+        @include dark-variants.cinema;
+        @include palettes.cinema;
+    }
 }
 
 // ─── Global refined outlined inputs ──────────────────────────────────────────

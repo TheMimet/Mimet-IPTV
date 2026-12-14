@@ -7,4 +7,5 @@ export enum Theme {
     NightOwlTheme = 'NIGHT_OWL_THEME',
     BlackOledTheme = 'BLACK_OLED_THEME',
     HighContrastTheme = 'HIGH_CONTRAST_THEME',
+    CinemaTheme = 'CINEMA_THEME',
 }

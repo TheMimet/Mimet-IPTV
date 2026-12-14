@@ -24,6 +24,9 @@ html {
     [data-theme-preview='high-contrast'] {
         @include palettes.high-contrast($preview: true);
     }
+    [data-theme-preview='cinema'] {
+        @include palettes.cinema($preview: true);
+    }
 }
 
 .theme-picker {

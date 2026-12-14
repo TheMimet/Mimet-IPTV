@@ -18,7 +18,7 @@
  */
 
 /** Matches `#initial-splash` in `apps/web/src/index.html`. */
-export const MAIN_WINDOW_BACKGROUND_COLOR = '#1f1f23';
+export const MAIN_WINDOW_BACKGROUND_COLOR = '#000000';
 
 type OnceEmitter = {
     once(event: string, listener: () => void): unknown;

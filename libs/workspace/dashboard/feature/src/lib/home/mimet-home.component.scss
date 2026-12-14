@@ -1,227 +1,312 @@
 :host {
+    --cinema-edge: 4%;
+
     display: block;
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
+    background: #141414;
+    color: #fff;
 }
 
-.mimet-home {
+$ease: cubic-bezier(0.5, 0, 0.1, 1);
+
+.cinema {
+    position: relative;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-color: #4d4d4d transparent;
+}
+
+// ── Top bar: transparent over the billboard, black once scrolled ──────────
+
+.cinema__nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 32px;
-    min-height: 100%;
-    padding: 32px;
-    box-sizing: border-box;
-}
+    gap: clamp(16px, 2.6vw, 48px);
+    height: clamp(56px, 4.6vw, 72px);
+    margin-bottom: calc(-1 * clamp(56px, 4.6vw, 72px));
+    padding: 0 var(--cinema-edge);
+    background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.7) 10%,
+        rgba(0, 0, 0, 0)
+    );
+    transition: background-color 400ms ease;
 
-.mimet-home__title {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 600;
-    color: var(--mat-sys-on-surface);
-}
-
-.mimet-home__sources {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-}
-
-.mimet-home__source {
-    padding: 8px 16px;
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--mat-sys-on-surface);
-    font: inherit;
-    cursor: pointer;
-
-    &.is-active {
-        background: var(--mat-sys-primary);
-        border-color: var(--mat-sys-primary);
-        color: var(--mat-sys-on-primary);
+    &--solid {
+        background-color: #141414;
     }
 }
 
-.mimet-home__cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(180px, 280px));
-    gap: 24px;
-
-    @media (min-width: 641px) and (max-width: 720px) {
-        grid-template-columns: minmax(180px, 320px);
-    }
+.cinema__brand {
+    color: #e50914;
+    font-size: clamp(22px, 2vw, 34px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    transform: scaleY(1.15);
+    user-select: none;
 }
 
-.mimet-home__card {
+.cinema__links {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 16px;
-    aspect-ratio: 4 / 3;
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 20px;
-    background: var(--mat-sys-surface-container);
-    color: var(--mat-sys-on-surface);
-    font: inherit;
-    cursor: pointer;
-    transition:
-        transform 120ms ease,
-        background-color 120ms ease,
-        border-color 120ms ease;
+    gap: clamp(12px, 1.4vw, 24px);
+}
 
-    &:hover,
+.cinema__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #e5e5e5;
+    font: inherit;
+    font-size: clamp(12px, 0.95vw, 15px);
+    cursor: pointer;
+    transition: color 400ms ease;
+
+    &:hover {
+        color: #b3b3b3;
+    }
+
+    &--active {
+        color: #fff;
+        font-weight: 700;
+        cursor: default;
+
+        &:hover {
+            color: #fff;
+        }
+    }
+
     &:focus-visible {
-        transform: translateY(-2px);
-        background: var(--mat-sys-surface-container-high);
-        border-color: var(--mat-sys-primary);
-        outline: none;
+        outline: 2px solid #fff;
+        outline-offset: 4px;
     }
 }
 
-.mimet-home__icon {
-    width: 64px;
-    height: 64px;
-    font-size: 64px;
-    color: var(--mat-sys-primary);
-}
-
-.mimet-home__label {
-    font-size: 22px;
-    font-weight: 600;
-}
-
-.mimet-home__empty {
+.cinema__tools {
     display: flex;
-    flex-direction: column;
     align-items: center;
     gap: 16px;
-    color: var(--mat-sys-on-surface-variant);
+    margin-left: auto;
 }
 
-.mimet-home__search {
+.cinema__search {
     display: flex;
     align-items: center;
-    gap: 8px;
-    width: min(560px, 100%);
-    padding: 10px 18px;
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 999px;
-    background: var(--mat-sys-surface-container);
-    color: var(--mat-sys-on-surface-variant);
-    box-sizing: border-box;
-
-    &:focus-within {
-        border-color: var(--mat-sys-primary);
-    }
+    border: 1px solid transparent;
+    transition:
+        border-color 300ms ease,
+        background-color 300ms ease;
 
     input {
-        flex: 1;
-        min-width: 0;
+        width: 0;
+        padding: 0;
         border: 0;
         outline: 0;
         background: transparent;
-        color: var(--mat-sys-on-surface);
+        color: #fff;
         font: inherit;
-        font-size: 15px;
+        font-size: 14px;
+        transition:
+            width 350ms $ease,
+            padding 350ms $ease;
+
+        &::placeholder {
+            color: #8c8c8c;
+        }
+    }
+
+    &--open,
+    &:focus-within {
+        border-color: rgba(255, 255, 255, 0.85);
+        background: rgba(0, 0, 0, 0.75);
+
+        input {
+            width: clamp(180px, 18vw, 300px);
+            padding: 6px 8px 6px 0;
+        }
     }
 }
 
-.mimet-home__row {
-    width: 100%;
-    max-width: 1100px;
+.cinema__search-toggle {
+    display: inline-flex;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
 }
 
-// Phone: a compact, top-aligned home. Three square tiles share one row
-// instead of three screen-high cards stacked under each other.
+.cinema__sources {
+    display: flex;
+    gap: 6px;
+}
+
+.cinema__source {
+    padding: 4px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #e5e5e5;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &.is-active {
+        border-color: #fff;
+        background: #fff;
+        color: #000;
+        font-weight: 700;
+    }
+}
+
+// ── Rows overlap the bottom of the billboard ────────────────────────────
+
+.cinema__rows {
+    position: relative;
+    z-index: 2;
+    margin-top: -6vw;
+    padding-bottom: 6vw;
+}
+
+// Section tiles when there are no rows to show.
+.cinema__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1vw;
+    padding: 0 var(--cinema-edge) 2vw;
+}
+
+.cinema__tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 0;
+    border-radius: 6px;
+    background: linear-gradient(150deg, #3a3a3a, #181818);
+    color: #fff;
+    font: inherit;
+    font-size: clamp(14px, 1.3vw, 22px);
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        transform 300ms $ease,
+        box-shadow 300ms ease;
+
+    &[data-section='live'] {
+        background: linear-gradient(150deg, #e50914, #5c0a0f);
+    }
+
+    &[data-section='series'] {
+        background: linear-gradient(150deg, #5b2a86, #1d0f2b);
+    }
+
+    &[data-section='vod'] {
+        background: linear-gradient(150deg, #1f4e79, #0b1a29);
+    }
+
+    mat-icon {
+        width: 1em;
+        height: 1em;
+        font-size: 2.2em;
+    }
+
+    &:hover,
+    &:focus-visible {
+        transform: scale(1.04);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+}
+
+// ── No source yet ───────────────────────────────────────────────────────
+
+.cinema__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 100%;
+    padding: 96px var(--cinema-edge) 48px;
+    box-sizing: border-box;
+    background:
+        radial-gradient(
+            ellipse at top,
+            rgba(229, 9, 20, 0.22),
+            transparent 60%
+        ),
+        #141414;
+    text-align: center;
+
+    p {
+        max-width: 560px;
+        margin: 0;
+        color: #bcbcbc;
+        font-size: 18px;
+    }
+}
+
+.cinema__empty-title {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 56px);
+    font-weight: 900;
+}
+
+.cinema__cta {
+    padding: 10px 28px;
+    border: 0;
+    border-radius: 4px;
+    background: #e50914;
+    color: #fff;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+        background: #f40612;
+    }
+
+    &--ghost {
+        background: rgba(109, 109, 110, 0.7);
+
+        &:hover {
+            background: rgba(109, 109, 110, 0.4);
+        }
+    }
+}
+
+// Phone: the bottom bar already holds the sections.
 @media (max-width: 640px) {
-    .mimet-home {
-        justify-content: flex-start;
-        align-items: stretch;
-        gap: 18px;
-        padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    :host {
+        --cinema-edge: 16px;
     }
 
-    .mimet-home__title {
-        font-size: 24px;
-        line-height: 1.2;
-        letter-spacing: -0.01em;
+    .cinema__links {
+        display: none;
     }
 
-    .mimet-home__search {
-        width: 100%;
-        padding: 12px 16px;
+    .cinema__search--open input,
+    .cinema__search:focus-within input {
+        width: 52vw;
     }
 
-    .mimet-home__sources {
-        justify-content: flex-start;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
+    .cinema__sources {
+        display: none;
     }
 
-    .mimet-home__source {
-        flex: none;
-    }
-
-    .mimet-home__cards {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .mimet-home__card {
-        position: relative;
-        overflow: hidden;
-        gap: 10px;
-        aspect-ratio: 1 / 1.05;
-        border: 0;
-        border-radius: 18px;
-        color: #fff;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-        background: linear-gradient(150deg, #3b6cf6, #1c2f7a);
-
-        &[data-section='live'] {
-            background: linear-gradient(150deg, #f0524f, #7a1b2e);
-        }
-
-        &[data-section='series'] {
-            background: linear-gradient(150deg, #9b5cf6, #3b1f7a);
-        }
-
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(
-                circle at 80% 10%,
-                rgba(255, 255, 255, 0.22),
-                transparent 55%
-            );
-            pointer-events: none;
-        }
-
-        &:hover,
-        &:focus-visible {
-            transform: none;
-            filter: brightness(1.08);
-        }
-
-        &:active {
-            transform: scale(0.97);
-        }
-    }
-
-    .mimet-home__icon {
-        width: 40px;
-        height: 40px;
-        font-size: 40px;
-        color: #fff;
-    }
-
-    .mimet-home__label {
-        font-size: 15px;
+    .cinema__rows {
+        margin-top: -24px;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
 }

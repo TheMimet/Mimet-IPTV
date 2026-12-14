@@ -1,0 +1,152 @@
+@if (slides().length > 0) {
+    <section
+        class="billboard"
+        data-test-id="mimet-billboard"
+        [attr.aria-label]="'MIMET_HOME.FEATURED' | translate"
+    >
+        <div class="billboard__stage" aria-hidden="true">
+            @for (slide of slides(); track slide.id) {
+                <div
+                    class="billboard__backdrop"
+                    [class.billboard__backdrop--active]="
+                        $index === activeIndex()
+                    "
+                    [class.billboard__backdrop--poster]="
+                        slide.backdropSource !== 'backdrop'
+                    "
+                    [style.--hue]="slide.accentHue"
+                >
+                    @if (slide.backdropUrl; as url) {
+                        <img
+                            class="billboard__image"
+                            [src]="url"
+                            alt=""
+                            decoding="async"
+                            [attr.loading]="
+                                $index === activeIndex() ? 'eager' : 'lazy'
+                            "
+                            (error)="markFailed(url)"
+                        />
+                        @if (slide.backdropSource !== 'backdrop') {
+                            <img
+                                class="billboard__keyart"
+                                [src]="url"
+                                alt=""
+                                decoding="async"
+                            />
+                        }
+                    }
+                </div>
+            }
+            <span class="billboard__vignette"></span>
+            <span class="billboard__fade"></span>
+        </div>
+
+        @for (slide of activeList(); track slide.id) {
+            <div
+                class="billboard__content"
+                data-test-id="mimet-billboard-slide"
+            >
+                <p class="billboard__badge">
+                    <span class="billboard__mark">M</span>
+                    <span class="billboard__kind">{{
+                        slide.typeLabelKey | translate
+                    }}</span>
+                </p>
+                <h2 class="billboard__title">{{ slide.title }}</h2>
+                <p class="billboard__meta">
+                    @if (slide.rating) {
+                        <span class="billboard__match"
+                            >★ {{ slide.rating }}</span
+                        >
+                    }
+                    @if (slide.year) {
+                        <span>{{ slide.year }}</span>
+                    }
+                    @if (slide.episodeBadge) {
+                        <span class="billboard__box">{{
+                            slide.episodeBadge
+                        }}</span>
+                    }
+                    @for (genre of slide.genres; track genre) {
+                        <span class="billboard__genre">{{ genre }}</span>
+                    }
+                    <span class="billboard__reason">{{
+                        slide.reasonLabelKey | translate
+                    }}</span>
+                </p>
+                @if (slide.programmeTitle) {
+                    <p class="billboard__programme">
+                        {{ slide.programmeTitle }}
+                        @if (slide.timeRange) {
+                            <span> · {{ slide.timeRange }}</span>
+                        }
+                    </p>
+                }
+                @if (slide.description) {
+                    <p class="billboard__synopsis">{{ slide.description }}</p>
+                }
+                @if (slide.progress !== null) {
+                    <span class="billboard__progress" aria-hidden="true">
+                        <span [style.width.%]="slide.progress"></span>
+                    </span>
+                }
+                <div class="billboard__actions">
+                    @let primary = slide.primaryAction;
+                    <a
+                        class="billboard__button billboard__button--play"
+                        data-test-id="mimet-billboard-play"
+                        [routerLink]="primary.link"
+                        [state]="primary.state"
+                    >
+                        <mat-icon aria-hidden="true">{{
+                            primary.icon === 'info'
+                                ? 'play_arrow'
+                                : primary.icon
+                        }}</mat-icon>
+                        <span>{{
+                            (primary.icon === 'info'
+                                ? 'MIMET_HOME.PLAY'
+                                : primary.labelKey
+                            ) | translate
+                        }}</span>
+                    </a>
+                    @if (slide.secondaryAction; as secondary) {
+                        <a
+                            class="billboard__button billboard__button--info"
+                            [routerLink]="secondary.link"
+                            [state]="secondary.state"
+                        >
+                            <mat-icon aria-hidden="true">info</mat-icon>
+                            <span>{{
+                                'MIMET_HOME.MORE_INFO' | translate
+                            }}</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (slides().length > 1) {
+            <div class="billboard__dots" role="tablist">
+                @for (slide of slides(); track slide.id) {
+                    <button
+                        type="button"
+                        role="tab"
+                        class="billboard__dot"
+                        [class.billboard__dot--active]="
+                            $index === activeIndex()
+                        "
+                        [attr.aria-selected]="$index === activeIndex()"
+                        [attr.aria-label]="slide.title"
+                        (click)="show($index)"
+                    ></button>
+                }
+            </div>
+        }
+    </section>
+} @else if (loading()) {
+    <div class="billboard billboard--loading" aria-hidden="true">
+        <span class="billboard__shimmer"></span>
+    </div>
+}

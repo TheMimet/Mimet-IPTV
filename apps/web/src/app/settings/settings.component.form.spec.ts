@@ -183,6 +183,7 @@ describe('SettingsComponent form', () => {
             'system-dark-night-owl',
             'system-dark-black-oled',
             'system-dark-high-contrast',
+            'system-dark-cinema',
         ]);
 
         (
@@ -224,7 +225,7 @@ describe('SettingsComponent form', () => {
             );
 
         // The last dark preset wraps to the first one, inside the pair only.
-        press('system-dark-high-contrast');
+        press('system-dark-cinema');
         fixture.detectChanges();
         expect(component.settingsForm.value.systemDarkTheme).toBe(
             Theme.DarkTheme

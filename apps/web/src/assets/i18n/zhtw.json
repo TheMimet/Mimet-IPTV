@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "青色",
         "ACCENT_LIME": "萊姆綠",
         "ACCENT_SLATE": "石板灰",
-        "ACCENT_BROWN": "棕色"
+        "ACCENT_BROWN": "棕色",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "播放",

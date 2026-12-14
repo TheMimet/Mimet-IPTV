@@ -1,0 +1,148 @@
+<section class="row" [attr.data-test-id]="testId()" [attr.aria-label]="label()">
+    <header class="row__header">
+        <h2 class="row__title">
+            @if (seeAll()) {
+                <button
+                    type="button"
+                    class="row__title-link"
+                    (click)="openSeeAll()"
+                >
+                    <span>{{ label() }}</span>
+                    <span class="row__explore">
+                        {{ 'MIMET_HOME.EXPLORE_ALL' | translate }}
+                        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                    </span>
+                </button>
+            } @else {
+                {{ label() }}
+            }
+        </h2>
+        @if (pageCount() > 1) {
+            <ol class="row__pages" aria-hidden="true">
+                @for (page of pages(); track page) {
+                    <li
+                        class="row__page"
+                        [class.row__page--active]="page === pageIndex()"
+                        (click)="goToPage(page)"
+                    ></li>
+                }
+            </ol>
+        }
+    </header>
+
+    <div class="row__frame">
+        @if (pageCount() > 1) {
+            <button
+                type="button"
+                class="row__handle row__handle--prev"
+                [attr.aria-label]="'MIMET_HOME.PREVIOUS' | translate"
+                (click)="page(-1)"
+            >
+                <mat-icon aria-hidden="true">chevron_left</mat-icon>
+            </button>
+        }
+
+        <div #slider class="row__slider">
+            @for (card of cards(); track card.id; let index = $index) {
+                <div
+                    class="card"
+                    [attr.data-origin]="origins()[card.id] ?? 'center'"
+                    [style.--card-hue]="hue(card)"
+                    (mouseenter)="onCardEnter(card, $event)"
+                    (focusin)="onCardEnter(card, $event)"
+                >
+                    @if (variant() === 'top10') {
+                        <span class="card__rank" aria-hidden="true">{{
+                            index + 1
+                        }}</span>
+                    }
+                    <div class="card__body">
+                        <button
+                            type="button"
+                            class="card__box"
+                            [attr.aria-label]="card.title"
+                            (click)="open(card)"
+                        >
+                            @if (card.imageUrl && !failed()[card.id]) {
+                                <img
+                                    [src]="card.imageUrl"
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    (error)="markFailed(card)"
+                                />
+                            } @else {
+                                <span class="card__fallback">
+                                    <span class="card__initials">{{
+                                        initials(card)
+                                    }}</span>
+                                    <span class="card__fallback-title">{{
+                                        card.title
+                                    }}</span>
+                                </span>
+                            }
+                            @if (card.progress !== null) {
+                                <span class="card__progress">
+                                    <span
+                                        [style.width.%]="card.progress"
+                                    ></span>
+                                </span>
+                            }
+                        </button>
+
+                        <div class="card__info">
+                            <div class="card__actions">
+                                <button
+                                    type="button"
+                                    class="card__play"
+                                    [attr.aria-label]="
+                                        'MIMET_HOME.PLAY' | translate
+                                    "
+                                    (click)="play(card, $event)"
+                                >
+                                    <mat-icon aria-hidden="true"
+                                        >play_arrow</mat-icon
+                                    >
+                                </button>
+                                <button
+                                    type="button"
+                                    class="card__more"
+                                    [attr.aria-label]="
+                                        'MIMET_HOME.MORE_INFO' | translate
+                                    "
+                                    (click)="open(card)"
+                                >
+                                    <mat-icon aria-hidden="true"
+                                        >expand_more</mat-icon
+                                    >
+                                </button>
+                            </div>
+                            <p class="card__name">{{ card.title }}</p>
+                            <p class="card__meta">
+                                @if (card.rating) {
+                                    <span class="card__rating"
+                                        >★ {{ card.rating }}</span
+                                    >
+                                }
+                                @if (card.meta) {
+                                    <span>{{ card.meta }}</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (pageCount() > 1) {
+            <button
+                type="button"
+                class="row__handle row__handle--next"
+                [attr.aria-label]="'MIMET_HOME.NEXT' | translate"
+                (click)="page(1)"
+            >
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+        }
+    </div>
+</section>

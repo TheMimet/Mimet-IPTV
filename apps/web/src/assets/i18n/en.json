@@ -946,7 +946,8 @@
         "ACCENT_CYAN": "Cyan",
         "ACCENT_LIME": "Lime",
         "ACCENT_SLATE": "Slate",
-        "ACCENT_BROWN": "Brown"
+        "ACCENT_BROWN": "Brown",
+        "CINEMA_THEME": "Cinema"
     },
     "AUDIO_PLAYER": {
         "PLAY": "Play",
@@ -2954,7 +2955,20 @@
         "CONTINUE": "Continue watching",
         "FAVORITES": "My list",
         "SEE_ALL": "See all",
-        "SEARCH": "Search channels, series or movies"
+        "SEARCH": "Search channels, series or movies",
+        "EXPLORE_ALL": "Explore all",
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "PLAY": "Play",
+        "MORE_INFO": "More info",
+        "FEATURED": "Featured",
+        "HOME": "Home",
+        "TOP10": "Top 10 this week",
+        "NEW_MOVIES": "New movies",
+        "NEW_SERIES": "New series",
+        "SEARCH_OPEN": "Search",
+        "MOVIE": "Movie",
+        "SERIES_ONE": "Series"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Subtitle appearance",
