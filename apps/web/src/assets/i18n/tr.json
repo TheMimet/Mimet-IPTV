@@ -240,7 +240,9 @@
             "METHOD_TEXT_LABEL": "Ham m3u metni",
             "METHOD_TEXT_SUB": "Tek seferlik listeler veya yalnızca metniniz olduğunda",
             "METHOD_AUTO_LABEL": "Otomatik algılama",
-            "METHOD_AUTO_SUB": "Sağlayıcınızın mesajını yapıştırın"
+            "METHOD_AUTO_SUB": "Sağlayıcınızın mesajını yapıştırın",
+            "METHOD_PHONE_LABEL": "Telefondan",
+            "METHOD_PHONE_SUB": "Bilgileri telefonda yaz, buraya otomatik gelsin"
         },
         "FILE_UPLOAD": {
             "DRAG_DROP": "Dosyaları buraya sürükleyip bırakın",
@@ -364,6 +366,17 @@
             "CONFIDENCE_LOW": "Tahmin",
             "USE": "Formu doldur",
             "M3U_TEXT_NOTE": "M3U çalma listesine benziyor — yapıştırılan metin olarak içe aktarılacak."
+        },
+        "PHONE_LINK": {
+            "QR_ALT": "Telefon sayfasını açan QR kod",
+            "SCAN": "Telefonun kamerasıyla QR kodu okut",
+            "OR_OPEN": "Ya da herhangi bir telefonda bu adresi aç:",
+            "ENTER_CODE": "ve bu kodu gir:",
+            "WAITING": "Telefon bekleniyor",
+            "EXPIRED": "Bu kodun süresi doldu.",
+            "NEW_CODE": "Yeni kod",
+            "RELAY_ERROR": "Bağlantı servisine ulaşılamadı. Tekrar deneniyor…",
+            "OPEN_HERE": "Sayfayı bu cihazda aç"
         }
     },
     "SETTINGS": {

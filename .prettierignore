@@ -6,3 +6,4 @@ release
 .angular
 
 .nx/self-healing
+apps/phone-link/site

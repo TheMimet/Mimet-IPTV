@@ -1,0 +1,185 @@
+:root {
+    color-scheme: dark;
+    --bg: #0b0b0f;
+    --card: #17171d;
+    --line: #2c2c35;
+    --text: #f4f4f6;
+    --muted: #a3a3ad;
+    --accent: #e50914;
+    --ok: #46d39a;
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+}
+* {
+    box-sizing: border-box;
+}
+html {
+    min-height: 100%;
+    background: var(--bg);
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse 120% 480px at 50% -120px, #3a0a0e, transparent)
+            no-repeat,
+        var(--bg);
+    color: var(--text);
+    accent-color: var(--accent);
+}
+main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+}
+.brand {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 900;
+    letter-spacing: 3px;
+    font-size: 14px;
+}
+h1 {
+    margin: 8px 0 6px;
+    font-size: 26px;
+    line-height: 1.2;
+}
+.lead,
+.hint,
+footer {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+}
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 16px 0;
+}
+label {
+    display: block;
+    margin: 14px 0 6px;
+    font-weight: 600;
+    font-size: 15px;
+}
+.card > label:first-child {
+    margin-top: 0;
+}
+input,
+textarea {
+    width: 100%;
+    padding: 14px;
+    font-size: 17px;
+    color: var(--text);
+    background: #0f0f14;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+}
+input:focus,
+textarea:focus {
+    border-color: var(--accent);
+}
+#code {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    text-align: center;
+    text-transform: uppercase;
+}
+.password {
+    display: flex;
+    gap: 8px;
+}
+.password button {
+    flex: none;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #22222a;
+    color: var(--text);
+    font-size: 15px;
+}
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    background: #0f0f14;
+    padding: 4px;
+    border-radius: 10px;
+}
+.tabs button {
+    flex: 1;
+    padding: 10px 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+.tabs button[aria-selected='true'] {
+    background: #2a2a33;
+    color: var(--text);
+}
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    color: var(--muted);
+}
+.check input {
+    width: 22px;
+    height: 22px;
+    flex: none;
+}
+.primary {
+    width: 100%;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: 800;
+    color: white;
+    background: var(--accent);
+    border: 0;
+    border-radius: 12px;
+}
+.primary:disabled {
+    opacity: 0.6;
+}
+.error {
+    color: #ff8a8a;
+    font-weight: 600;
+}
+.status {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+}
+.status.ok {
+    border-color: var(--ok);
+}
+.status-title {
+    margin: 0 0 6px;
+    font-weight: 800;
+    font-size: 18px;
+}
+.status.ok .status-title {
+    color: var(--ok);
+}
+.status p:last-child {
+    margin: 0;
+    color: var(--muted);
+}
+footer {
+    margin-top: 28px;
+    font-size: 12px;
+}

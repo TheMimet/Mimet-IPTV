@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="theme-color" content="#0b0b0f" />
+        <title>Mimet IPTV · Telefondan bağlan</title>
+        <link rel="stylesheet" href="./src/style.css" />
+    </head>
+    <body>
+        <main>
+            <header>
+                <p class="brand">MIMET IPTV</p>
+                <h1>IPTV bilgilerini buradan gir</h1>
+                <p class="lead">
+                    TV'de, bilgisayarda veya telefondaki uygulamada görünen kodu
+                    kullan. Bilgiler şifrelenerek doğrudan o ekrana gider.
+                </p>
+            </header>
+
+            <form id="form" autocomplete="on" novalidate>
+                <section class="card" id="code-card">
+                    <label for="code">Ekrandaki kod</label>
+                    <input
+                        id="code"
+                        name="code"
+                        inputmode="text"
+                        autocapitalize="characters"
+                        autocomplete="off"
+                        spellcheck="false"
+                        placeholder="ABCD-EFGH"
+                        maxlength="12"
+                    />
+                    <p class="hint" id="code-hint">
+                        Uygulamada “Telefondan ekle” deyince çıkan 8 harfli kod.
+                    </p>
+                </section>
+
+                <section class="card">
+                    <div class="tabs" role="tablist">
+                        <button
+                            type="button"
+                            role="tab"
+                            id="tab-xtream"
+                            aria-selected="true"
+                        >
+                            Kullanıcı adı + şifre
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="tab-paste"
+                            aria-selected="false"
+                        >
+                            Link / mesaj yapıştır
+                        </button>
+                    </div>
+
+                    <div id="panel-xtream">
+                        <label for="url">Sunucu adresi</label>
+                        <input
+                            id="url"
+                            name="url"
+                            type="url"
+                            inputmode="url"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            placeholder="http://sunucu-adresi.com:8080"
+                        />
+                        <label for="username">Kullanıcı adı</label>
+                        <input
+                            id="username"
+                            name="username"
+                            autocapitalize="off"
+                            autocomplete="username"
+                            spellcheck="false"
+                        />
+                        <label for="password">Şifre</label>
+                        <div class="password">
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                autocapitalize="off"
+                                autocomplete="current-password"
+                                spellcheck="false"
+                            />
+                            <button type="button" id="show-password">
+                                Göster
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="panel-paste" hidden>
+                        <label for="paste">
+                            M3U linki veya sağlayıcının gönderdiği mesaj
+                        </label>
+                        <textarea
+                            id="paste"
+                            rows="5"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            placeholder="http://sunucu.com/get.php?username=…&password=…"
+                        ></textarea>
+                        <p class="hint" id="paste-result">
+                            Link içinden sunucu, kullanıcı adı ve şifre otomatik
+                            bulunur.
+                        </p>
+                    </div>
+
+                    <label for="name">Liste adı (isteğe bağlı)</label>
+                    <input id="name" name="name" placeholder="Ev IPTV" />
+
+                    <label class="check">
+                        <input type="checkbox" id="remember" checked />
+                        Bu telefonda hatırla (bir dahaki sefere yazmazsın)
+                    </label>
+                </section>
+
+                <p id="error" class="error" role="alert" hidden></p>
+                <button type="submit" id="send" class="primary">
+                    Ekrana gönder
+                </button>
+                <section id="status" class="status" role="status" hidden>
+                    <p class="status-title" id="status-title"></p>
+                    <p id="status-text"></p>
+                </section>
+            </form>
+
+            <footer>
+                Bilgiler bu telefonda şifrelenir; aradaki sunucu yalnızca
+                okunamayan veri görür. Kod 15 dakika geçerlidir.
+            </footer>
+        </main>
+        <script type="module" src="./src/main.ts"></script>
+    </body>
+</html>

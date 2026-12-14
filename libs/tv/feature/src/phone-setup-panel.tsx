@@ -1,4 +1,8 @@
 import { isBackKey } from '@iptvnator/tv/util';
+import {
+    formatPhoneLinkCode,
+    PHONE_LINK_PAGE,
+} from '@iptvnator/shared/interfaces';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
@@ -93,9 +97,12 @@ export function PhoneSetupPanel({
 export function PhoneInstructions({
     qr,
     remaining,
+    code,
 }: {
     qr: string;
     remaining: number;
+    /** Mimet: set when the phone page and public relay carry the details. */
+    code?: string;
 }) {
     return (
         <>
@@ -106,7 +113,23 @@ export function PhoneInstructions({
             />
             <div>
                 <h3>Open your phone’s camera</h3>
-                <p>Keep your phone on the same home network.</p>
+                {code ? (
+                    <>
+                        <p>Or open this address on your phone:</p>
+                        <p class="phone-link-address">
+                            {PHONE_LINK_PAGE.replace(/^https:\/\//, '')}
+                        </p>
+                        <p>and enter this code:</p>
+                        <p
+                            class="phone-link-code"
+                            data-test-id="phone-link-code"
+                        >
+                            {formatPhoneLinkCode(code)}
+                        </p>
+                    </>
+                ) : (
+                    <p>Keep your phone on the same home network.</p>
+                )}
                 <p class="muted" role="status">
                     Waiting for your phone · {Math.floor(remaining / 60)}:
                     {String(remaining % 60).padStart(2, '0')}

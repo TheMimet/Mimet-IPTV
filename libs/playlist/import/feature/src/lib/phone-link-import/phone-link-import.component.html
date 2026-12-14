@@ -1,0 +1,52 @@
+<div class="phone-link">
+    @if (qr()) {
+        <img
+            class="phone-link__qr"
+            [src]="qr()"
+            [attr.alt]="'HOME.PHONE_LINK.QR_ALT' | translate"
+        />
+    }
+    <div class="phone-link__steps">
+        <p class="phone-link__lead">
+            {{ 'HOME.PHONE_LINK.SCAN' | translate }}
+        </p>
+        <p>{{ 'HOME.PHONE_LINK.OR_OPEN' | translate }}</p>
+        <p class="phone-link__address">{{ address }}</p>
+        <p>{{ 'HOME.PHONE_LINK.ENTER_CODE' | translate }}</p>
+        <p class="phone-link__code" data-test-id="phone-link-code">
+            {{ code() }}
+        </p>
+        @switch (state()) {
+            @case ('expired') {
+                <p class="phone-link__status" role="status">
+                    {{ 'HOME.PHONE_LINK.EXPIRED' | translate }}
+                </p>
+                <button mat-flat-button type="button" (click)="renew()">
+                    <mat-icon>refresh</mat-icon>
+                    {{ 'HOME.PHONE_LINK.NEW_CODE' | translate }}
+                </button>
+            }
+            @case ('error') {
+                <p class="phone-link__status" role="status">
+                    {{ 'HOME.PHONE_LINK.RELAY_ERROR' | translate }}
+                </p>
+            }
+            @default {
+                <p class="phone-link__status" role="status">
+                    {{ 'HOME.PHONE_LINK.WAITING' | translate }} ·
+                    {{ minutes() }}
+                </p>
+            }
+        }
+        <a
+            mat-button
+            class="phone-link__open"
+            [href]="link()"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            <mat-icon>open_in_new</mat-icon>
+            {{ 'HOME.PHONE_LINK.OPEN_HERE' | translate }}
+        </a>
+    </div>
+</div>

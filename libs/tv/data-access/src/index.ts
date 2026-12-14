@@ -88,6 +88,7 @@ export {
 } from './filmography-search';
 export * from './backend';
 export * from './pairing';
+export * from './phone-link-pairing';
 export { storedMediaPoster } from './stored-artwork';
 export { findParentSeries } from './parent-series';
 
