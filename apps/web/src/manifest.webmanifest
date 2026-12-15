@@ -1,7 +1,7 @@
 {
-    "name": "IPTVnator",
-    "description": "IPTVnator is a tool to watch and manage your IPTV playlists.",
-    "short_name": "IPTVnator",
+    "name": "Mimet-IPTV",
+    "description": "Mimet-IPTV is a tool to watch and manage your IPTV playlists.",
+    "short_name": "Mimet-IPTV",
     "theme_color": "#1b1c1c",
     "background_color": "#1b1c1c",
     "display": "standalone",
