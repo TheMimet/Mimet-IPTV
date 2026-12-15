@@ -1,4 +1,7 @@
-import type { TmdbMatchContext } from '@iptvnator/services';
+import {
+    MimetRemoteLinkService,
+    type TmdbMatchContext,
+} from '@iptvnator/services';
 import {
     Component,
     computed,
@@ -121,6 +124,7 @@ export class SerialDetailsComponent implements OnDestroy {
 
     private readonly xtreamStore = inject(XtreamStore);
     private readonly playback = inject(SerialDetailsPlaybackService);
+    private readonly remote = inject(MimetRemoteLinkService);
     private readonly notifications = inject(NotificationService);
 
     readonly heroPresenter = inject(SerialDetailsHeroPresenter);
@@ -308,6 +312,34 @@ export class SerialDetailsComponent implements OnDestroy {
 
     playEpisodeFromStart(episode: XtreamSerieEpisode): void {
         this.playback.playEpisode(episode, undefined, true);
+    }
+
+    /**
+     * Mimet: the episode the play button would start (or the series page
+     * when there is none) opens on the TV app of the same account.
+     */
+    openOnTv(): void {
+        const item = this.selectedItem();
+        if (!item?.series_id) return;
+        const action = this.playback.quickStartAction();
+        const episode = action && !action.disabled ? action.episode : null;
+        const title = item.info?.name ?? '';
+        const poster = item.info?.cover || undefined;
+        void this.remote.openOnTv(
+            episode
+                ? {
+                      kind: 'episode',
+                      id: String(episode.id),
+                      title: episode.title || title,
+                      poster,
+                      ext: episode.container_extension || undefined,
+                      series: String(item.series_id),
+                      season: String(episode.season),
+                      episode: Number(episode.episode_num) || undefined,
+                      seriesTitle: title || undefined,
+                  }
+                : { kind: 'series', id: String(item.series_id), title, poster }
+        );
     }
 
     playQuickStartEpisode(): void {

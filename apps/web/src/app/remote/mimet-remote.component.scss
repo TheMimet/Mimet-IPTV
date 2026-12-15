@@ -1,0 +1,229 @@
+:host {
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.remote {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 20px 16px 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+    }
+
+    &__status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        background: rgba(255, 255, 255, 0.08);
+
+        &[data-status='online'] .remote__dot {
+            background: #46d369;
+        }
+        &[data-status='offline'] .remote__dot,
+        &[data-status='no-account'] .remote__dot {
+            background: #e50914;
+        }
+    }
+
+    &__dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f5c518;
+    }
+
+    &__card {
+        padding: 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+
+        h3 {
+            margin: 0 0 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            opacity: 0.85;
+        }
+
+        &--empty {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+
+            mat-icon {
+                font-size: 44px;
+                width: 44px;
+                height: 44px;
+                opacity: 0.6;
+            }
+        }
+    }
+
+    &__title-row {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+
+        h2 {
+            margin: 2px 0 0;
+            font-size: 1.15rem;
+            line-height: 1.3;
+        }
+    }
+
+    &__poster {
+        width: 64px;
+        height: 92px;
+        object-fit: cover;
+        border-radius: 8px;
+        flex: none;
+    }
+
+    &__eyebrow {
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #e50914;
+        font-weight: 700;
+    }
+
+    &__subtitle,
+    &__hint,
+    &__tip {
+        margin: 4px 0 0;
+        opacity: 0.75;
+        font-size: 0.9rem;
+    }
+
+    &__tip {
+        text-align: center;
+        font-size: 0.82rem;
+    }
+
+    &__bar {
+        margin-top: 16px;
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        overflow: hidden;
+    }
+
+    &__bar-fill {
+        display: block;
+        height: 100%;
+        background: #e50914;
+        transition: width 0.9s linear;
+    }
+
+    &__times {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        opacity: 0.75;
+        margin-top: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 14px;
+
+        mat-icon {
+            font-size: 30px;
+            width: 30px;
+            height: 30px;
+        }
+
+        .mat-mdc-icon-button {
+            width: 56px;
+            height: 56px;
+            padding: 13px;
+        }
+    }
+
+    &__play.mat-mdc-fab {
+        width: 72px;
+        height: 72px;
+        background: #e50914;
+        color: #fff;
+
+        mat-icon {
+            font-size: 40px;
+            width: 40px;
+            height: 40px;
+        }
+    }
+
+    &__chips,
+    &__kinds {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    &__kinds {
+        margin-bottom: 10px;
+    }
+
+    &__chip {
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: transparent;
+        color: inherit;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.9rem;
+        cursor: pointer;
+
+        &.is-active {
+            background: #fff;
+            color: #141414;
+            border-color: #fff;
+            font-weight: 600;
+        }
+    }
+
+    &__search-row {
+        display: flex;
+        gap: 8px;
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(0, 0, 0, 0.35);
+            color: inherit;
+            font: inherit;
+        }
+    }
+}

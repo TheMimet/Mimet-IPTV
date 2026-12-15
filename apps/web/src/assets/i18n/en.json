@@ -2997,7 +2997,8 @@
         "NEW_SERIES": "New series",
         "SEARCH_OPEN": "Search",
         "MOVIE": "Movie",
-        "SERIES_ONE": "Series"
+        "SERIES_ONE": "Series",
+        "NEXT_EPISODE": "Up next: {{episode}}"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Subtitle appearance",
@@ -3012,5 +3013,35 @@
     "MIMET_PLAYER": {
         "SKIP_INTRO": "Skip intro",
         "NEXT_EPISODE": "Next episode"
+    },
+    "MIMET_REMOTE": {
+        "TITLE": "TV remote",
+        "RAIL": "TV remote",
+        "STATUS_CONNECTING": "Looking for the TV…",
+        "STATUS_ONLINE": "TV connected",
+        "STATUS_OFFLINE": "TV not answering",
+        "STATUS_NO_ACCOUNT": "No source",
+        "NO_ACCOUNT": "The remote needs the same Xtream source as the TV on this device.",
+        "OFFLINE_HINT": "The Mimet app is not open on the TV, or it is on another source. Open it on the TV, then retry.",
+        "RETRY": "Retry",
+        "NOW_PLAYING": "Playing on TV",
+        "NOTHING_PLAYING": "Nothing is playing on the TV. Press \"Open on TV\" on a film or series page.",
+        "CONNECTING_HINT": "Connecting to the TV…",
+        "SEEK": "Time bar",
+        "BACK_10": "Back 10 s",
+        "FORWARD_30": "Forward 30 s",
+        "PLAY_PAUSE": "Play / Pause",
+        "STOP": "Stop",
+        "AUDIO": "Dub / Audio",
+        "SUBTITLES": "Subtitles",
+        "SUBTITLES_OFF": "Off",
+        "SEARCH_ON_TV": "Search on TV",
+        "SEARCH_PLACEHOLDER": "Film or series name",
+        "SEARCH": "Search",
+        "OPEN_TIP": "Tip: found a film on your phone? Press \"Open on TV\" on its page to start it on the TV.",
+        "OPEN_ON_TV": "Open on TV",
+        "SENT": "\"{{title}}\" sent to the TV",
+        "TOO_FAST": "Too fast, wait a few seconds and retry.",
+        "SEND_FAILED": "The TV could not be reached. Check the internet connection."
     }
 }

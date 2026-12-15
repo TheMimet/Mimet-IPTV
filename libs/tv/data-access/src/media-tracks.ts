@@ -381,6 +381,19 @@ export interface TrackPreferences {
     audio?: string;
     /** Language of the last subtitle chosen, or `off`. */
     text?: string;
+    /** Subtitle size in the desktop player's units (38 = normal). */
+    size?: number;
+}
+
+const trackPreferenceListeners: (() => void)[] = [];
+
+/** Called after every change of the preferences (sync, subtitle size). */
+export function onTrackPreferences(listener: () => void): () => void {
+    trackPreferenceListeners.push(listener);
+    return () => {
+        const at = trackPreferenceListeners.indexOf(listener);
+        if (at >= 0) trackPreferenceListeners.splice(at, 1);
+    };
 }
 
 export function loadTrackPreferences(): TrackPreferences {
@@ -398,6 +411,7 @@ export function saveTrackPreferences(change: TrackPreferences) {
             PREFERENCE_KEY,
             JSON.stringify(Object.assign(loadTrackPreferences(), change))
         );
+        trackPreferenceListeners.forEach((listener) => listener());
     } catch {
         // Storage full or unavailable: the choice applies to this title only.
     }

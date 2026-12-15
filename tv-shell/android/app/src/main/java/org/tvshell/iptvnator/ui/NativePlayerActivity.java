@@ -111,6 +111,13 @@ public final class NativePlayerActivity extends Activity {
         view = findViewById(R.id.native_player);
         if (savedState != null) view.setPictureMode(savedState.getInt("pictureMode"));
         controls = new NativePlayerControls(this, view);
+        // Mimet: subtitle size shared with the TV and PC (1 = normal).
+        float subtitleScale = getIntent().getFloatExtra("subtitleScale", 1f);
+        if (subtitleScale >= 0.5f && subtitleScale <= 3f && subtitleScale != 1f
+            && view.getSubtitleView() != null) {
+            view.getSubtitleView().setFractionalTextSize(
+                androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subtitleScale);
+        }
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
@@ -203,9 +210,19 @@ public final class NativePlayerActivity extends Activity {
         player.setVolume(nativeVolume);
         if (trackPreferences == null) {
             // The app seeds captions. Android's caption language must not turn them on by itself.
-            trackPreferences = player.getTrackSelectionParameters().buildUpon()
+            TrackSelectionParameters.Builder preferences = player.getTrackSelectionParameters().buildUpon()
                 .setPreferredTextLanguages()
-                .setIgnoredTextSelectionFlags(~C.SELECTION_FLAG_FORCED).build();
+                .setIgnoredTextSelectionFlags(~C.SELECTION_FLAG_FORCED);
+            // Mimet: the dub and subtitle language picked on any device (watch sync).
+            String audioLanguage = getIntent().getStringExtra("audioLanguage");
+            String textLanguage = getIntent().getStringExtra("textLanguage");
+            if (audioLanguage != null && !audioLanguage.isEmpty()) {
+                preferences.setPreferredAudioLanguages(audioLanguage);
+            }
+            if (textLanguage != null && !textLanguage.isEmpty() && !"off".equals(textLanguage)) {
+                preferences.setPreferredTextLanguages(textLanguage);
+            }
+            trackPreferences = preferences.build();
         }
         player.setTrackSelectionParameters(trackPreferences);
         stats = new PlaybackStatsListener(false, null);

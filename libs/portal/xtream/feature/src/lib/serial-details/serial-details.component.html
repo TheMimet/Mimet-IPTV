@@ -118,6 +118,13 @@
                     (pressed)="playQuickStartEpisode()"
                 />
             }
+            <app-detail-action-button
+                variant="secondary"
+                icon="cast"
+                [label]="'MIMET_REMOTE.OPEN_ON_TV' | translate"
+                testId="series-open-on-tv"
+                (pressed)="openOnTv()"
+            />
             @if (heroPresenter.trailerEmbedUrl()) {
                 <app-detail-action-button
                     variant="secondary"

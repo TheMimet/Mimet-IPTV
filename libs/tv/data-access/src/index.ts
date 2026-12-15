@@ -108,6 +108,8 @@ export {
     currentAudio,
     languageLabel,
     loadTrackPreferences,
+    onTrackPreferences,
+    type TrackPreferences,
     readFileTracks,
     directTracks,
     fetchRange,
@@ -120,6 +122,7 @@ export {
     type FileTracks,
     type TrackChoice,
 } from './media-tracks';
+export * from './subtitle-size';
 export {
     launchLogUpload,
     logReport,

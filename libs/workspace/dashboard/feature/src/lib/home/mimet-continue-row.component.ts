@@ -25,6 +25,30 @@ export function continueRowKind(
     return null;
 }
 
+/**
+ * Mimet: which episode a series card goes on with, e.g. "S2 · B5". An
+ * episode not started yet (the one after a finished one, also when it was
+ * finished on the TV or the phone) reads as next up.
+ */
+export function continueRowEpisode(
+    item: Pick<GlobalRecentItem, 'type'>,
+    position:
+        | {
+              seasonNumber?: number | null;
+              episodeNumber?: number | null;
+              positionSeconds?: number | null;
+          }
+        | null
+        | undefined
+): { label: string; next: boolean } | null {
+    if (item.type !== 'series' || !position?.episodeNumber) return null;
+    const season = position.seasonNumber ? `S${position.seasonNumber} · ` : '';
+    return {
+        label: `${season}B${position.episodeNumber}`,
+        next: !position.positionSeconds,
+    };
+}
+
 export function filterContinueRowItems(
     items: readonly GlobalRecentItem[],
     playlistId: string | null,
@@ -59,14 +83,16 @@ export class MimetContinueRowComponent implements OnInit {
             this.data.continueWatchingItems(),
             this.playlistId(),
             continueRowKind(this.contentType())
-        ).map((item) => ({
-            item,
-            title: item.title,
-            poster: item.poster_url,
-            progress: playbackProgressPercent(
-                this.data.getPlaybackPositionForItem(item)
-            ),
-        }))
+        ).map((item) => {
+            const position = this.data.getPlaybackPositionForItem(item);
+            return {
+                item,
+                title: item.title,
+                poster: item.poster_url,
+                progress: playbackProgressPercent(position),
+                episode: continueRowEpisode(item, position),
+            };
+        })
     );
 
     ngOnInit(): void {

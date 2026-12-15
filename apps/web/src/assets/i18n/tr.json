@@ -2997,7 +2997,8 @@
         "NEW_SERIES": "Yeni eklenen diziler",
         "SEARCH_OPEN": "Ara",
         "MOVIE": "Film",
-        "SERIES_ONE": "Dizi"
+        "SERIES_ONE": "Dizi",
+        "NEXT_EPISODE": "Sıradaki: {{episode}}"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",
@@ -3012,5 +3013,35 @@
     "MIMET_PLAYER": {
         "SKIP_INTRO": "İntroyu atla",
         "NEXT_EPISODE": "Sonraki bölüm"
+    },
+    "MIMET_REMOTE": {
+        "TITLE": "TV kumandası",
+        "RAIL": "TV kumandası",
+        "STATUS_CONNECTING": "TV aranıyor…",
+        "STATUS_ONLINE": "TV bağlı",
+        "STATUS_OFFLINE": "TV yanıt vermiyor",
+        "STATUS_NO_ACCOUNT": "Kaynak yok",
+        "NO_ACCOUNT": "Kumanda için bu cihazda TV ile aynı Xtream kaynağı ekli olmalı.",
+        "OFFLINE_HINT": "TV'de Mimet uygulaması açık değil ya da başka bir kaynakta. TV'de uygulamayı aç, sonra tekrar dene.",
+        "RETRY": "Tekrar dene",
+        "NOW_PLAYING": "TV'de oynuyor",
+        "NOTHING_PLAYING": "TV'de şu an bir şey oynamıyor. Bir film ya da dizinin sayfasında \"TV'de aç\" düğmesine bas.",
+        "CONNECTING_HINT": "TV'ye bağlanılıyor…",
+        "SEEK": "Zaman çubuğu",
+        "BACK_10": "10 sn geri",
+        "FORWARD_30": "30 sn ileri",
+        "PLAY_PAUSE": "Oynat / Duraklat",
+        "STOP": "Durdur",
+        "AUDIO": "Dublaj / Ses",
+        "SUBTITLES": "Altyazı",
+        "SUBTITLES_OFF": "Kapalı",
+        "SEARCH_ON_TV": "TV'de ara",
+        "SEARCH_PLACEHOLDER": "Film veya dizi adı",
+        "SEARCH": "Ara",
+        "OPEN_TIP": "İpucu: Telefonda bir film bulduğunda sayfasındaki \"TV'de aç\" düğmesiyle direkt TV'de başlat.",
+        "OPEN_ON_TV": "TV'de aç",
+        "SENT": "\"{{title}}\" TV'ye gönderildi",
+        "TOO_FAST": "Çok hızlı basıldı, birkaç saniye bekleyip tekrar dene.",
+        "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et."
     }
 }

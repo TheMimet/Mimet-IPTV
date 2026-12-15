@@ -4,11 +4,15 @@
  * libs/shared/interfaces/src/lib/watch-sync.ts.
  */
 export const ITEM_LIMIT = 500;
+/** Favorites and settings are kept apart, so old positions never push them out. */
+export const OTHER_LIMIT = 600;
 /** One account may write this often in a month (Hobby Blob: 2,000 writes). */
 export const MONTHLY_WRITES = 1200;
 
 const ACCOUNT = /^[a-f0-9]{64}$/;
-const KEY = /^[ve]:[A-Za-z0-9_.:-]{1,64}$/;
+// Positions (v:, e:), favorites (fv:, fs:, fl:) and settings (p:name).
+const KEY = /^(?:(?:[ve]|f[vsl]):[A-Za-z0-9_.:-]{1,64}|p:[a-z]{1,16})$/;
+const POSITION = /^[ve]:/;
 
 export function validAccount(value) {
     return typeof value === 'string' && ACCOUNT.test(value);
@@ -23,7 +27,7 @@ function number(value, max) {
 export function incomingItems(items, now) {
     if (!Array.isArray(items)) return [];
     const out = [];
-    for (const item of items.slice(0, ITEM_LIMIT)) {
+    for (const item of items.slice(0, ITEM_LIMIT + OTHER_LIMIT)) {
         if (!item || typeof item.k !== 'string' || !KEY.test(item.k)) continue;
         const sealed =
             typeof item.m === 'string' && item.m.length <= 4000
@@ -71,10 +75,14 @@ export function mergeItems(doc, incoming) {
         };
         changed = true;
     }
-    const keys = Object.keys(doc.items);
-    if (keys.length > ITEM_LIMIT) {
+    const all = Object.keys(doc.items);
+    for (const [keys, limit] of [
+        [all.filter((key) => POSITION.test(key)), ITEM_LIMIT],
+        [all.filter((key) => !POSITION.test(key)), OTHER_LIMIT],
+    ]) {
+        if (keys.length <= limit) continue;
         keys.sort((a, b) => doc.items[b].t - doc.items[a].t);
-        keys.slice(ITEM_LIMIT).forEach((key) => delete doc.items[key]);
+        keys.slice(limit).forEach((key) => delete doc.items[key]);
         changed = true;
     }
     return changed;

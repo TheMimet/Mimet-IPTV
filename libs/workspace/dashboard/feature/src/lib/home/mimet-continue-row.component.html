@@ -22,6 +22,17 @@
                         }
                     </span>
                     <span class="continue-row__label">{{ card.title }}</span>
+                    @if (card.episode; as episode) {
+                        <span
+                            class="continue-row__episode"
+                            [class.is-next]="episode.next"
+                            >{{
+                                episode.next
+                                    ? ('MIMET_HOME.NEXT_EPISODE' | translate: { episode: episode.label })
+                                    : episode.label
+                            }}</span
+                        >
+                    }
                 </button>
             }
         </div>

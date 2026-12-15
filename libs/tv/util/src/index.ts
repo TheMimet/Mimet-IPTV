@@ -376,3 +376,4 @@ export * from './confirmed-live-channels';
 export * from './platform';
 export * from './backend-unavailable';
 export * from './watch-sync-map';
+export * from './watch-sync-extras';

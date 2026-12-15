@@ -42,6 +42,7 @@ import {
 } from '@iptvnator/ui/playback';
 import {
     DownloadsService,
+    MimetRemoteLinkService,
     SettingsStore,
     type TmdbMatchContext,
 } from '@iptvnator/services';
@@ -112,6 +113,7 @@ export class VodDetailsRouteComponent implements OnInit, OnDestroy {
     private readonly downloadsService = inject(DownloadsService);
     private readonly notifications = inject(NotificationService);
     private readonly playback = inject(VodDetailsPlaybackService);
+    private readonly remote = inject(MimetRemoteLinkService);
     /** Alternative sources for this movie in the user's other playlists */
     readonly multiSource = inject(VodMultiSourceHostService);
     private readonly msUi = inject(VodDetailsMultiSourceUiService);
@@ -528,6 +530,21 @@ export class VodDetailsRouteComponent implements OnInit, OnDestroy {
 
     formatPosition(): string {
         return this.msUi.formatPosition();
+    }
+
+    /** Mimet: plays this film on the TV app of the same account. */
+    openOnTv(): void {
+        const data = this.selectedItem()?.movie_data;
+        const info = this.selectedVodInfo();
+        const id = data?.stream_id ?? this.route.snapshot.params['vodId'];
+        if (id == null) return;
+        void this.remote.openOnTv({
+            kind: 'movie',
+            id: String(id),
+            title: info?.name || data?.name || '',
+            poster: info?.movie_image || info?.cover_big || undefined,
+            ext: data?.container_extension || undefined,
+        });
     }
 
     toggleFavorite(): void {

@@ -815,6 +815,12 @@ describe('WorkspaceShellFacade', () => {
 
         expect(facade.workspaceLinks()).toEqual([
             {
+                icon: 'home',
+                tooltip: 'MIMET_HOME.RAIL',
+                path: ['/workspace/home'],
+                exact: true,
+            },
+            {
                 icon: 'library_books',
                 tooltip: 'WORKSPACE.SHELL.RAIL_SOURCES',
                 path: ['/workspace/sources'],
@@ -837,6 +843,12 @@ describe('WorkspaceShellFacade', () => {
                 path: ['/workspace/global-recent'],
                 exact: true,
             },
+            {
+                icon: 'settings_remote',
+                tooltip: 'MIMET_REMOTE.RAIL',
+                path: ['/workspace/kumanda'],
+                exact: true,
+            },
         ]);
     });
 
@@ -845,9 +857,11 @@ describe('WorkspaceShellFacade', () => {
         showDashboardSignal.set(false);
 
         expect(facade.workspaceLinks().map((link) => link.path)).toEqual([
+            ['/workspace/home'],
             ['/workspace/sources'],
             ['/workspace/global-favorites'],
             ['/workspace/global-recent'],
+            ['/workspace/kumanda'],
         ]);
     });
 
