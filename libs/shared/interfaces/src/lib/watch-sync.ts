@@ -48,16 +48,31 @@ const KEY_ROUNDS = 1000;
 export function watchSyncEndpoint(): string | null {
     let custom: string | null = null;
     try {
-        custom =
-            typeof localStorage !== 'undefined'
-                ? localStorage.getItem('mimet:watch-sync-endpoint')
-                : null;
+        custom = browserStore()?.getItem('mimet:watch-sync-endpoint') ?? null;
     } catch {
         custom = null;
     }
     if (custom) return custom;
-    if (typeof navigator !== 'undefined' && navigator.webdriver) return null;
+    if (browserGlobals().navigator?.webdriver) return null;
     return WATCH_SYNC_ENDPOINT;
+}
+
+/** Browser globals, typed locally: this lib is also compiled without DOM types (Electron backend). */
+interface BrowserGlobals {
+    localStorage?: Store;
+    navigator?: { webdriver?: boolean };
+}
+
+function browserGlobals(): BrowserGlobals {
+    return globalThis as unknown as BrowserGlobals;
+}
+
+function browserStore(): Store | undefined {
+    try {
+        return browserGlobals().localStorage;
+    } catch {
+        return undefined;
+    }
 }
 
 export interface WatchSyncAccount {
@@ -108,7 +123,10 @@ export interface WatchSyncReply {
     items: WatchSyncWireItem[];
 }
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
+interface Store {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+}
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface WatchSyncOptions {
@@ -235,9 +253,7 @@ export class WatchSync {
         options: WatchSyncOptions = {}
     ) {
         this.endpoint = options.endpoint || WATCH_SYNC_ENDPOINT;
-        this.store =
-            options.store ||
-            (typeof localStorage !== 'undefined' ? localStorage : undefined);
+        this.store = options.store || browserStore();
         this.now = options.now || (() => Date.now());
         this.fetchFn = options.fetch || ((url, init) => fetch(url, init));
         this.ledgerKey = `mimet:watch-sync:${account.id.slice(0, 16)}`;
