@@ -151,7 +151,8 @@ export class MimetWatchSync {
                 const client =
                     this.clients.get(group.account.id) ??
                     new WatchSync(group.account, {
-                        endpoint: watchSyncEndpoint() ?? undefined,
+                        endpoint: watchSyncEndpoint(window) ?? undefined,
+                        store: window.localStorage,
                         // A push while the window closes must still leave.
                         fetch: (url, init) =>
                             fetch(url, { ...init, keepalive: this.leaving }),

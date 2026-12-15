@@ -17,7 +17,7 @@ const START_DELAY_MS = 4000;
 export function provideMimetWatchSync() {
     return provideAppInitializer(() => {
         const window = inject(DOCUMENT).defaultView;
-        if (!window || !watchSyncEndpoint()) return;
+        if (!window || !watchSyncEndpoint(window)) return;
         const injector = inject(EnvironmentInjector);
         window.setTimeout(() => {
             import('./mimet-watch-sync')
