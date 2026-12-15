@@ -45,19 +45,26 @@ const KEY_ROUNDS = 1000;
  * stay off the real service unless a test sets its own address in
  * localStorage `mimet:watch-sync-endpoint`.
  */
-export function watchSyncEndpoint(): string | null {
+export function watchSyncEndpoint(host?: WatchSyncHost): string | null {
     let custom: string | null = null;
     try {
-        custom =
-            typeof localStorage !== 'undefined'
-                ? localStorage.getItem('mimet:watch-sync-endpoint')
-                : null;
+        custom = host?.localStorage?.getItem('mimet:watch-sync-endpoint') ?? null;
     } catch {
         custom = null;
     }
     if (custom) return custom;
-    if (typeof navigator !== 'undefined' && navigator.webdriver) return null;
+    if (host?.navigator?.webdriver) return null;
     return WATCH_SYNC_ENDPOINT;
+}
+
+/**
+ * The browser window, typed locally: this lib is also compiled without DOM
+ * types (web-backend), and the TV's Chromium 53 has no globalThis, so callers
+ * pass `window` in.
+ */
+export interface WatchSyncHost {
+    localStorage?: WatchSyncStore;
+    navigator?: { webdriver?: boolean };
 }
 
 export interface WatchSyncAccount {
@@ -108,12 +115,15 @@ export interface WatchSyncReply {
     items: WatchSyncWireItem[];
 }
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
+export interface WatchSyncStore {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+}
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface WatchSyncOptions {
     endpoint?: string;
-    store?: Store;
+    store?: WatchSyncStore;
     now?: () => number;
     fetch?: Fetch;
 }
@@ -225,7 +235,7 @@ type LedgerRow = [number, 0 | 1, number];
  */
 export class WatchSync {
     private readonly endpoint: string;
-    private readonly store: Store | undefined;
+    private readonly store: WatchSyncStore | undefined;
     private readonly now: () => number;
     private readonly fetchFn: Fetch;
     private readonly ledgerKey: string;
@@ -235,9 +245,7 @@ export class WatchSync {
         options: WatchSyncOptions = {}
     ) {
         this.endpoint = options.endpoint || WATCH_SYNC_ENDPOINT;
-        this.store =
-            options.store ||
-            (typeof localStorage !== 'undefined' ? localStorage : undefined);
+        this.store = options.store;
         this.now = options.now || (() => Date.now());
         this.fetchFn = options.fetch || ((url, init) => fetch(url, init));
         this.ledgerKey = `mimet:watch-sync:${account.id.slice(0, 16)}`;

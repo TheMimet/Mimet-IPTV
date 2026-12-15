@@ -46,7 +46,7 @@ export function useWatchSync(
 
     async function run(reason: Reason) {
         const s = state.current;
-        const endpoint = watchSyncEndpoint();
+        const endpoint = watchSyncEndpoint(window);
         if (!storageReady || !endpoint) return;
         if (s.running) {
             if (s.again !== 'flush') s.again = reason;
@@ -62,7 +62,7 @@ export function useWatchSync(
                     s.clients[group.account.id] ||
                     (s.clients[group.account.id] = new WatchSync(
                         group.account,
-                        { endpoint }
+                        { endpoint, store: window.localStorage }
                     ));
                 const remote = await client.run(
                     tvWatchSyncEntries(latest.current, group.sources),
