@@ -121,7 +121,7 @@ async function start(
                 PORT: String(PORT),
             },
             stdio: 'ignore',
-            serviceName: 'IPTVnator Hosted Server',
+            serviceName: 'Mimet-IPTV Hosted Server',
         });
         child = process;
         const instanceId = await new Promise<string>((resolve, reject) => {

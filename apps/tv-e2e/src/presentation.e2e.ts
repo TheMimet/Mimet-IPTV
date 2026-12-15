@@ -65,7 +65,7 @@ test('an invalid source submission keeps native validation visible', async ({
     await start(page);
     const name = page.getByRole('textbox', { name: 'Name', exact: true });
     const url = page.getByLabel('Provider URL');
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await name.focus();
     await expect(name).toHaveJSProperty('readOnly', true);
 
@@ -106,7 +106,7 @@ test('remote arrows can leave source fields and reach native disclosure controls
             .getByRole('navigation')
             .getByRole('button', { name: 'Sources', exact: true })
     ).toBeFocused();
-    const backend = page.getByLabel('IPTVnator backend URL');
+    const backend = page.getByLabel('Mimet-IPTV backend URL');
     await backend.focus();
     await page.keyboard.press('ArrowDown');
     await expect(

@@ -156,7 +156,7 @@ test('phone setup owns remote and Tab focus, Back closes it in the selected cate
     page,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');
@@ -339,7 +339,7 @@ test('phone modal blocks pointer and programmatic focus behind the QR', async ({
     page,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');

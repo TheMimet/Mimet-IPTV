@@ -10,7 +10,7 @@ const app = JSON.parse(readFileSync('apps/tv/public/appinfo.json', 'utf8'));
 // webOS requires a service ID that extends the owning app ID.
 const id = `${app.id}.service`;
 const out = 'dist/apps/tv-webos-service';
-const description = 'IPTVnator provider requests for this TV';
+const description = 'Mimet-IPTV provider requests for this TV';
 const libraries = resolve('libs') + sep;
 
 /**

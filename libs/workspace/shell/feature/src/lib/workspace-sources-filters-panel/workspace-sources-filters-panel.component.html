@@ -15,18 +15,18 @@
                 }
             </p>
         </div>
-        <button
-            mat-icon-button
-            type="button"
-            class="side-list__action"
-            data-test-id="sources-add-playlist"
-            (click)="addPlaylist()"
-            [matTooltip]="'WORKSPACE.SOURCES.ADD_SOURCE' | translate"
-            [attr.aria-label]="'WORKSPACE.SOURCES.ADD_SOURCE' | translate"
-        >
-            <mat-icon>add</mat-icon>
-        </button>
     </header>
+
+    <button
+        mat-flat-button
+        type="button"
+        class="side-list__add"
+        data-test-id="sources-add-playlist"
+        (click)="addPlaylist()"
+    >
+        <mat-icon>add</mat-icon>
+        <span>{{ 'WORKSPACE.SOURCES.ADD_SOURCE' | translate }}</span>
+    </button>
 
     <div class="side-list__groups">
         <section

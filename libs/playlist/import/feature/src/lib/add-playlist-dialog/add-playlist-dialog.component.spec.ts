@@ -507,14 +507,59 @@ describe('AddPlaylistDialogComponent actions', () => {
         );
     });
 
-    it('names the method picker with a translated label', () => {
-        const fixture = render('url');
-        const group = (fixture.nativeElement as HTMLElement).querySelector(
-            '[role="radiogroup"]'
-        );
+    it('opens a deep-linked method straight on its form', () => {
+        const fixture = render('xtream');
+        const root = fixture.nativeElement as HTMLElement;
 
-        expect(group?.getAttribute('aria-label')).toBe(
-            'HOME.ADD_PLAYLIST.METHOD_GROUP_LABEL'
-        );
+        expect(fixture.componentInstance.step()).toBe('form');
+        expect(root.querySelector('.apd-cards')).toBeNull();
+        expect(root.querySelector('app-xtream-code-import')).not.toBeNull();
+    });
+
+    it('leads step 1 with phone, Xtream and M3U cards and the rest as chips', () => {
+        TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: null });
+        const fixture = render('url');
+        const root = fixture.nativeElement as HTMLElement;
+        const cards = Array.from(
+            root.querySelectorAll<HTMLElement>('.apd-card')
+        ).map((card) => card.dataset['method']);
+        const chips = Array.from(
+            root.querySelectorAll<HTMLElement>('.apd-other__chip')
+        ).map((chip) => chip.dataset['method']);
+
+        expect(fixture.componentInstance.step()).toBe('choose');
+        expect(cards).toEqual(['phone', 'xtream', 'url']);
+        expect(chips).toEqual(['file', 'stalker', 'text', 'auto']);
+        expect(
+            root
+                .querySelector('.apd-card--recommended')
+                ?.getAttribute('data-method')
+        ).toBe('phone');
+        expect(
+            root.querySelector('[role="list"]')?.getAttribute('aria-label')
+        ).toBe('HOME.ADD_PLAYLIST.METHOD_GROUP_LABEL');
+        // No submit button until a method is picked.
+        expect(root.querySelector('button[mat-flat-button]')).toBeNull();
+    });
+
+    it('moves from a step 1 card to its form and back again', () => {
+        TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: null });
+        const fixture = render('url');
+        const root = fixture.nativeElement as HTMLElement;
+
+        root.querySelector<HTMLButtonElement>(
+            '.apd-card[data-method="xtream"]'
+        )!.click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.method()).toBe('xtream');
+        expect(root.querySelector('app-xtream-code-import')).not.toBeNull();
+
+        root.querySelector<HTMLButtonElement>(
+            '[data-test-id="add-source-back"]'
+        )!.click();
+        fixture.detectChanges();
+        expect(fixture.componentInstance.step()).toBe('choose');
+        expect(root.querySelector('app-xtream-code-import')).toBeNull();
+        expect(root.querySelector('.apd-cards')).not.toBeNull();
     });
 });
