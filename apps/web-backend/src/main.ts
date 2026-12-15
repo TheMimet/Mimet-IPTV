@@ -248,7 +248,7 @@ async function start(): Promise<void> {
 
     const server = app.listen(port, () => {
         console.log(
-            `IPTVnator web backend listening on http://localhost:${port}`
+            `Mimet-IPTV web backend listening on http://localhost:${port}`
         );
     });
 

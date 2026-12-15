@@ -3,7 +3,7 @@ import { TvModel } from './use-tv';
 import { HomeServer } from './home-server';
 export function BackendConnection({
     tv,
-    label = 'IPTVnator backend URL',
+    label = 'Mimet-IPTV backend URL',
 }: {
     tv: TvModel;
     label?: string;
@@ -14,7 +14,7 @@ export function BackendConnection({
             <h2>Home server</h2>
             <p class="muted">
                 {b.mode === 'server'
-                    ? 'Sources connect through your home server. Find IPTVnator on your home network, or enter your server address below.'
+                    ? 'Sources connect through your home server. Find Mimet-IPTV on your home network, or enter your server address below.'
                     : 'Optional: sources connect from this TV without one. A home server adds phone setup and your server library.'}
                 {b.mode === 'direct'
                     ? ' Stalker portals need a home server on this TV.'
@@ -110,7 +110,7 @@ export function BackendConnection({
             ) : null}
             <p class="muted">
                 Use a backend you trust: source login details go to this
-                address. Local search checks standard IPTVnator ports; you can
+                address. Local search checks standard Mimet-IPTV ports; you can
                 always enter another address.
             </p>
             <HomeServer tv={tv} />

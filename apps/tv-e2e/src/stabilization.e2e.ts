@@ -227,7 +227,7 @@ test('one home server address can explicitly connect its shared sources', async 
         libraryReads++;
         return route.fulfill({ json: [] });
     });
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(
         page.getByRole('button', { name: 'Use this server’s sources' })
@@ -259,7 +259,7 @@ test('fast backend refusals still show the initial timeout and recover', async (
     await expect(page.locator('.loading')).toBeHidden();
     const warning = page
         .getByRole('alert')
-        .filter({ hasText: "Can't reach the IPTVnator server at" });
+        .filter({ hasText: "Can't reach the Mimet-IPTV server at" });
     // Initial attempt plus the 2s and 5s retries fail immediately. At 15s
     // the 10s retry gap is still pending, but the original deadline expires.
     for (const delay of [2200, 5200, 8000]) {

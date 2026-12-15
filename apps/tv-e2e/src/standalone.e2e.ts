@@ -73,9 +73,9 @@ test('Stalker explains that this TV needs a home server for MAG portals', async 
     await nav(page, 'Sources');
     await page.getByRole('button', { name: 'STALKER', exact: true }).click();
     const form = page.locator('.source-form');
-    const address = page.getByLabel('IPTVnator backend URL');
+    const address = page.getByLabel('Mimet-IPTV backend URL');
     await expect(form.getByRole('note')).toHaveText(
-        'Stalker portals need IPTVnator’s home server on this TV. Enter its address under Home server below, or use Find backend.'
+        'Stalker portals need Mimet-IPTV’s home server on this TV. Enter its address under Home server below, or use Find backend.'
     );
     await fillTvField(address, '');
     await fillTvField(page.getByLabel('Name', { exact: true }), 'Portal');
@@ -143,7 +143,7 @@ test('a saved portal explains, without retrying, that the home server it used is
         .getByRole('button', { name: 'Stop using home server', exact: true })
         .click();
     await expect(page.getByRole('alert')).toContainText(
-        'Stalker portals need IPTVnator’s home server on this TV.'
+        'Stalker portals need Mimet-IPTV’s home server on this TV.'
     );
     // Past the first automatic retry (2 s): only a settings change can help.
     await page.waitForTimeout(2500);

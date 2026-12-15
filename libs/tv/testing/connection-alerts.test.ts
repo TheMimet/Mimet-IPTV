@@ -23,7 +23,7 @@ test('a foreground recovery action stays visible with the backend alert', async 
             render(
                 h(ConnectionAlerts, {
                     backendError:
-                        "Can't reach the IPTVnator server at http://tv-backend.test:3333",
+                        "Can't reach the Mimet-IPTV server at http://tv-backend.test:3333",
                     retryBackend: () => backendRetries++,
                     openBackendSources: () => undefined,
                     error: 'This source could not be opened. Check its connection and retry.',
@@ -40,7 +40,7 @@ test('a foreground recovery action stays visible with the backend alert', async 
         assert.match(alerts[0].textContent ?? '', /could not be opened/);
         assert.match(
             alerts[1].textContent ?? '',
-            /Can't reach the IPTVnator server/
+            /Can't reach the Mimet-IPTV server/
         );
         const foregroundRetry = Array.from(
             alerts[0].querySelectorAll('button')

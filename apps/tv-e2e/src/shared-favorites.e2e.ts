@@ -34,7 +34,7 @@ async function settings(page: Page) {
 }
 async function connect(page: Page) {
     await start(page);
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await settings(page);
     await fillTvField(page.getByLabel('Library server URL'), server);

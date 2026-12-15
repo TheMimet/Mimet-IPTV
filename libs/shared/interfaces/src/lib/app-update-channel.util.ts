@@ -1,9 +1,9 @@
 /**
  * Desktop update channel. Electron only.
  *
- * `stable` follows the tagged releases of `4gray/iptvnator`; `nightly`
+ * `stable` follows the tagged releases of `TheMimet/Mimet-IPTV`; `nightly`
  * follows the prereleases that every master merge publishes to
- * `4gray/iptvnator-nightly`. The value is persisted with the other settings
+ * a separate nightly repository. The value is persisted with the other settings
  * in the renderer and mirrored into the main-process config by the
  * `SETTINGS_UPDATE` handler, because the startup update check runs before
  * any renderer exists to ask.
