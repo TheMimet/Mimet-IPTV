@@ -31,7 +31,7 @@ import {
     reply,
     takeWrite,
     validAccount,
-} from '../../../apps/phone-link/public/api/_watch-core.js';
+} from '../../../apps/phone-link/api/_watch-core.js';
 
 /** The /api/sync handler on an in-memory blob, with its own clock. */
 function fakeService(clock: { now: number }) {

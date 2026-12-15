@@ -21,15 +21,17 @@ Local testing: on `localhost` the page accepts `?relay=http://localhost:PORT`.
 
 ## Watch sync (`/api/sync`)
 
-The same Vercel project serves `api/sync.js` (sources in `public/api/`, copied
-to `site/api/` by the build). The TV, desktop and mobile apps send where films
+The same Vercel project serves `api/sync.js`. Sources are in `api/`; the build
+bundles them with `@vercel/blob` into one file, `site/api/sync.js`, because
+the Vercel project installs nothing for this folder. The TV, desktop and mobile apps send where films
 and episodes were stopped and read what the other devices played; devices of
 the same Xtream account find each other through an id derived from the server,
 user name and password (client and wire format:
 `libs/shared/interfaces/src/lib/watch-sync.ts`). Titles travel sealed.
 
-- Storage: one private Vercel Blob per account (`watch/<id>.json`), connected
-  to the project through OIDC. Merge rules in `public/api/_watch-core.js`.
+- Storage: one private Vercel Blob per account (`watch/<id>.json`), store
+  `mimet-izleme-sync`, connected to the project (`BLOB_READ_WRITE_TOKEN`).
+  Merge rules in `api/_watch-core.js`.
 - Budget: Hobby Blob allows about 2,000 writes a month, so the apps push at most
   every 10 minutes while playing and at once when playback stops or the app is
   hidden; the service stops writing an account after 1,200 writes a month.
