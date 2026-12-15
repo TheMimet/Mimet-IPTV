@@ -3,10 +3,13 @@ import { firstValueFrom } from 'rxjs';
 import {
     PlaylistsService,
     RuntimeCapabilitiesService,
+    SettingsStore,
 } from '@iptvnator/services';
 import {
     WatchSync,
+    WatchSyncLog,
     WatchSyncSchedule,
+    watchSyncKeyClass,
     parseWatchSyncKey,
     watchSyncEndpoint,
     watchSyncAccount,
@@ -22,6 +25,13 @@ import {
 } from '@iptvnator/portal/xtream/data-access';
 import { DashboardDataService } from '@iptvnator/workspace/dashboard/data-access';
 import { positionEntries, positionFromEntry } from './mimet-watch-sync-map';
+import {
+    applyFavorites,
+    applySettings,
+    favoriteEntries,
+    settingEntries,
+    type SettingsAccess,
+} from './mimet-watch-sync-extras';
 
 /**
  * Mimet: shares where films and episodes were left with the TV and the
@@ -50,8 +60,20 @@ export class MimetWatchSync {
     private readonly dashboard = inject(DashboardDataService);
     private readonly sqlite = inject(RuntimeCapabilitiesService)
         .supportsXtreamSqliteDataSource;
+    private readonly settingsStore = inject(SettingsStore);
+    private readonly settings: SettingsAccess = {
+        extraOptions: () => this.settingsStore.embeddedMpvExtraOptions?.(),
+        saveExtraOptions: (value) =>
+            this.settingsStore.updateSettings({
+                embeddedMpvExtraOptions: value,
+            }),
+    };
     private readonly schedule = new WatchSyncSchedule();
     private readonly clients = new Map<string, WatchSync>();
+    private readonly logs = new Map<
+        string,
+        { favorites: WatchSyncLog; settings: WatchSyncLog }
+    >();
     private running = false;
     private again: Reason | null = null;
     private fingerprint: string | null = null;
@@ -104,6 +126,39 @@ export class MimetWatchSync {
         return positionEntries(rows);
     }
 
+    private logsFor(group: Group) {
+        let logs = this.logs.get(group.account.id);
+        if (!logs) {
+            logs = {
+                favorites: new WatchSyncLog(
+                    'fav',
+                    group.account,
+                    window.localStorage
+                ),
+                settings: new WatchSyncLog(
+                    'set',
+                    group.account,
+                    window.localStorage
+                ),
+            };
+            this.logs.set(group.account.id, logs);
+        }
+        return logs;
+    }
+
+    /** Favorites and viewing settings, with when they last changed here. */
+    private async extras(group: Group): Promise<WatchSyncEntry[]> {
+        const logs = this.logsFor(group);
+        const favorites: WatchSyncEntry[] = await favoriteEntries(
+            this.dataSource,
+            group.playlists,
+            logs.favorites
+        ).catch(() => []);
+        return favorites.concat(
+            settingEntries(window.localStorage, this.settings, logs.settings)
+        );
+    }
+
     /** Playback moved since the last look: push now and then, flush once quiet. */
     private async look() {
         try {
@@ -117,11 +172,18 @@ export class MimetWatchSync {
                 return;
             }
             this.accounts = accounts;
-            for (const group of groups)
+            let extrasChanged = false;
+            for (const group of groups) {
                 for (const entry of await this.local(group))
                     parts.push(
                         `${entry.key}:${Math.floor(entry.seconds / 5)}:${entry.watched ? 1 : 0}`
                     );
+                // Favorites and settings: the log notices what changed.
+                const extras = await this.extras(group);
+                if (this.clients.get(group.account.id)?.pending(extras).length)
+                    extrasChanged = true;
+            }
+            if (extrasChanged) void this.run('flush');
             const fingerprint = parts.sort().join(',');
             if (fingerprint === this.fingerprint) return;
             const first = this.fingerprint === null;
@@ -158,10 +220,15 @@ export class MimetWatchSync {
                             fetch(url, { ...init, keepalive: this.leaving }),
                     });
                 this.clients.set(group.account.id, client);
-                const entries = await this.local(group);
-                await this.describe(group, client.pending(entries));
+                const positions = await this.local(group);
+                await this.describe(group, client.pending(positions));
+                const entries = positions.concat(await this.extras(group));
                 const remote = await client.run(entries, mode === 'push');
-                if (remote.length) await this.apply(group, remote);
+                const of = (kind: string) =>
+                    remote.filter((e) => watchSyncKeyClass(e.key) === kind);
+                const moved = of('position');
+                if (moved.length) await this.apply(group, moved);
+                await this.applyExtras(group, of('favorite'), of('setting'));
             }
         } catch (error) {
             console.warn('[MimetWatchSync] skipped', (error as Error)?.message);
@@ -215,6 +282,31 @@ export class MimetWatchSync {
                 season: String(position.seasonNumber ?? 1),
                 episode: position.episodeNumber,
             };
+        }
+    }
+
+    private async applyExtras(
+        group: Group,
+        favorites: WatchSyncEntry[],
+        settings: WatchSyncEntry[]
+    ) {
+        const logs = this.logsFor(group);
+        if (favorites.length) {
+            const changed = await applyFavorites(
+                this.dataSource,
+                this.sqlite,
+                group.playlists[0]._id,
+                favorites
+            );
+            favorites.forEach((entry) => logs.favorites.accept(entry));
+            if (changed)
+                await this.dashboard
+                    .reloadGlobalFavorites()
+                    .catch(() => undefined);
+        }
+        if (settings.length) {
+            await applySettings(window.localStorage, this.settings, settings);
+            settings.forEach((entry) => logs.settings.accept(entry));
         }
     }
 

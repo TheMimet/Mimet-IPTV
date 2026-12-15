@@ -97,4 +97,9 @@ export const TR_EXTRA: Record<string, string> = {
     Application: 'Uygulama',
     'This device': 'Bu cihaz',
     Revision: 'Sürüm',
+    'Subtitle size': 'Altyazı boyutu',
+    Small: 'Küçük',
+    Normal: 'Normal',
+    Large: 'Büyük',
+    'Extra large': 'Çok büyük',
 };

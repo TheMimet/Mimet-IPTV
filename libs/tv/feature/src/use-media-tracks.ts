@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import {
+    applySubtitleSize,
+    onTrackPreferences,
     audioChoices,
     currentAudio,
     loadTrackPreferences,
@@ -23,7 +25,20 @@ export interface MediaTracksModel {
     textIndex: number;
     cycleAudio: () => void;
     cycleText: () => void;
+    /** Picks one track by its place in `audio` (phone remote). */
+    pickAudio: (position: number) => void;
+    /** Picks one subtitle by its place in `text`, -1 turns them off. */
+    pickText: (position: number) => void;
 }
+
+/**
+ * The playing title's tracks for the phone remote, which lives outside the
+ * player view; `changed` runs when the lists or the choices change.
+ */
+export const playerTracks: {
+    current?: MediaTracksModel;
+    changed?: () => void;
+} = {};
 
 /**
  * Audio and subtitle choices of the playing title. The viewer's last chosen
@@ -100,6 +115,14 @@ export function useMediaTracks(
           ? currentAudio(element)
           : 0;
 
+    // Subtitle size: now, at each title, and when another device changes it.
+    useEffect(() => {
+        const apply = () =>
+            applySubtitleSize(video.current, loadTrackPreferences().size);
+        apply();
+        return onTrackPreferences(apply);
+    }, [key, file]);
+
     // Preferred languages, once per title after its tracks are known.
     useEffect(() => {
         if (!element || !key || element.readyState < 1) return;
@@ -127,32 +150,52 @@ export function useMediaTracks(
         }
     }, [key, audio.length, text.length, file, revision]);
 
-    return {
+    const pickAudio = (position: number) => {
+        const next = audio[position];
+        if (!element || !next) return;
+        if (next.via === 'luna') setLunaAudio(position);
+        saveTrackPreferences({ audio: next.language || undefined });
+        void selectAudio(element, next).then(() =>
+            setRevision((value) => value + 1)
+        );
+        setRevision((value) => value + 1);
+    };
+    const pickText = (position: number) => {
+        if (!element || !text.length) return;
+        const next = position >= 0 && position < text.length ? position : -1;
+        setTextIndex(next);
+        const choice = next >= 0 ? text[next] : undefined;
+        saveTrackPreferences({
+            text: choice ? choice.language || undefined : 'off',
+        });
+        void selectText(element, choice, text);
+    };
+    const shownText = textIndex < text.length ? textIndex : -1;
+    const fingerprint = `${key}|${audio.map((a) => a.label).join(',')}|${audioIndex}|${text.length}|${shownText}`;
+    useEffect(() => {
+        if (playerTracks.changed) playerTracks.changed();
+    }, [fingerprint]);
+    useEffect(
+        () => () => {
+            playerTracks.current = undefined;
+        },
+        []
+    );
+    const model: MediaTracksModel = {
         audio,
         text,
         audioIndex,
-        textIndex: textIndex < text.length ? textIndex : -1,
+        textIndex: shownText,
         cycleAudio: () => {
-            if (!element || audio.length < 2) return;
-            const position = (audioIndex + 1) % audio.length;
-            const next = audio[position];
-            if (next.via === 'luna') setLunaAudio(position);
-            saveTrackPreferences({ audio: next.language || undefined });
-            void selectAudio(element, next).then(() =>
-                setRevision((value) => value + 1)
-            );
-            setRevision((value) => value + 1);
+            if (audio.length < 2) return;
+            pickAudio((audioIndex + 1) % audio.length);
         },
-        cycleText: () => {
-            if (!element || !text.length) return;
-            // Off → first → … → last → Off
-            const next = textIndex + 1 >= text.length ? -1 : textIndex + 1;
-            setTextIndex(next);
-            const choice = next >= 0 ? text[next] : undefined;
-            saveTrackPreferences({
-                text: choice ? choice.language || undefined : 'off',
-            });
-            void selectText(element, choice, text);
-        },
+        // Off → first → … → last → Off
+        cycleText: () =>
+            pickText(textIndex + 1 >= text.length ? -1 : textIndex + 1),
+        pickAudio,
+        pickText,
     };
+    playerTracks.current = model;
+    return model;
 }

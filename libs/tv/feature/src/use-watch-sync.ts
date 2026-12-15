@@ -1,17 +1,33 @@
 import { useEffect, useRef } from 'preact/hooks';
 import {
+    SYNC_SETTING_AUDIO,
+    SYNC_SETTING_SUBSIZE,
+    SYNC_SETTING_TEXT,
     WatchSync,
+    WatchSyncLog,
     WatchSyncSchedule,
+    syncLanguage,
     watchSyncEndpoint,
+    watchSyncKeyClass,
+    type WatchSyncEntry,
 } from '@iptvnator/shared/interfaces';
 import {
+    applyTvFavorites,
     applyTvWatchSync,
+    tvFavoriteKeys,
     tvWatchSyncEntries,
     tvWatchSyncGroups,
     type Media,
+    type Source,
     type UserData,
 } from '@iptvnator/tv/util';
-import { tvLog } from '@iptvnator/tv/data-access';
+import {
+    loadTrackPreferences,
+    onTrackPreferences,
+    saveTrackPreferences,
+    tvLog,
+    type TrackPreferences,
+} from '@iptvnator/tv/data-access';
 
 /** A quiet player this long after a change means paused or stopped. */
 const QUIET_MS = 30_000;
@@ -19,6 +35,52 @@ const QUIET_MS = 30_000;
 const TICK_MS = 10 * 60_000;
 /** The final position needs a moment to be saved after Stop. */
 const STOP_SETTLE_MS = 2_500;
+/** Several quick changes (cycling tracks, a few favorites) go up once. */
+const SETTLE_MS = 4_000;
+
+type Logs = { favorites: WatchSyncLog; settings: WatchSyncLog };
+
+/** Favorites and settings as they are now, with their change times. */
+function extraEntries(
+    data: UserData,
+    sources: Source[],
+    logs: Logs
+): WatchSyncEntry[] {
+    const favorites = tvFavoriteKeys(data, sources);
+    const metas: Record<string, (typeof favorites)[number]['favorite']> = {};
+    favorites.forEach((f) => (metas[f.key] = f.favorite));
+    const entries = logs.favorites.observe(
+        favorites.map((f) => ({ key: f.key }))
+    );
+    entries.forEach((entry) => {
+        if (entry.watched && metas[entry.key])
+            entry.favorite = metas[entry.key];
+    });
+    const prefs = loadTrackPreferences();
+    const settings: { key: string; tag: string }[] = [];
+    const audio = syncLanguage(prefs.audio);
+    const text = syncLanguage(prefs.text);
+    if (audio && audio !== 'off')
+        settings.push({ key: SYNC_SETTING_AUDIO, tag: audio });
+    if (text) settings.push({ key: SYNC_SETTING_TEXT, tag: text });
+    if (prefs.size)
+        settings.push({ key: SYNC_SETTING_SUBSIZE, tag: String(prefs.size) });
+    return entries.concat(logs.settings.observe(settings, false));
+}
+
+/** Settings another device changed, saved as this TV's own. */
+function applySettings(entries: WatchSyncEntry[]) {
+    const change: TrackPreferences = {};
+    for (const entry of entries) {
+        const value = entry.tag || '';
+        if (entry.key === SYNC_SETTING_AUDIO && value) change.audio = value;
+        if (entry.key === SYNC_SETTING_TEXT && value) change.text = value;
+        const size = Number(value);
+        if (entry.key === SYNC_SETTING_SUBSIZE && size >= 10 && size <= 120)
+            change.size = Math.round(size);
+    }
+    if (Object.keys(change).length) saveTrackPreferences(change);
+}
 
 type Reason = 'start' | 'tick' | 'change' | 'flush';
 
@@ -38,6 +100,9 @@ export function useWatchSync(
     const state = useRef({
         schedule: new WatchSyncSchedule(),
         clients: {} as Record<string, WatchSync>,
+        logs: {} as Record<string, Logs>,
+        applying: false,
+        settle: undefined as ReturnType<typeof setTimeout> | undefined,
         running: false,
         again: null as Reason | null,
         quiet: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -64,19 +129,54 @@ export function useWatchSync(
                         group.account,
                         { endpoint, store: window.localStorage }
                     ));
+                const logs =
+                    s.logs[group.account.id] ||
+                    (s.logs[group.account.id] = {
+                        favorites: new WatchSyncLog(
+                            'fav',
+                            group.account,
+                            window.localStorage
+                        ),
+                        settings: new WatchSyncLog(
+                            'set',
+                            group.account,
+                            window.localStorage
+                        ),
+                    });
                 const remote = await client.run(
-                    tvWatchSyncEntries(latest.current, group.sources),
+                    tvWatchSyncEntries(latest.current, group.sources).concat(
+                        extraEntries(latest.current, group.sources, logs)
+                    ),
                     mode === 'push'
                 );
-                if (remote.length) {
+                const of = (kind: string) =>
+                    remote.filter((e) => watchSyncKeyClass(e.key) === kind);
+                const positions = of('position');
+                const favorites = of('favorite');
+                const settings = of('setting');
+                if (positions.length || favorites.length)
                     await update((d) =>
-                        applyTvWatchSync(d, group.sources, remote)
+                        applyTvFavorites(
+                            applyTvWatchSync(d, group.sources, positions),
+                            group.sources,
+                            favorites
+                        )
                     );
+                favorites.forEach((entry) => logs.favorites.accept(entry));
+                if (settings.length) {
+                    s.applying = true;
+                    try {
+                        applySettings(settings);
+                    } finally {
+                        s.applying = false;
+                    }
+                    settings.forEach((entry) => logs.settings.accept(entry));
+                }
+                if (remote.length)
                     tvLog().info(
                         'sync',
-                        `Took over ${remote.length} position(s) from other devices`
+                        `Took over ${positions.length} position(s), ${favorites.length} favorite change(s), ${settings.length} setting(s) from other devices`
                     );
-                }
             }
         } catch (error) {
             tvLog().warn(
@@ -142,6 +242,26 @@ export function useWatchSync(
         if (s.quiet) clearTimeout(s.quiet);
         s.quiet = setTimeout(() => void run('flush'), QUIET_MS);
     }, [data.positions, storageReady]);
+
+    // Favorites or a viewing setting changed here: up a moment later.
+    function settled() {
+        const s = state.current;
+        if (s.applying) return;
+        if (s.settle) clearTimeout(s.settle);
+        s.settle = setTimeout(() => void run('flush'), SETTLE_MS);
+    }
+    const favoriteKeys = data.favorites.map((item) => item.id).join(',');
+    const knownFavorites = useRef<string | null>(null);
+    useEffect(() => {
+        if (!storageReady) return;
+        const before = knownFavorites.current;
+        knownFavorites.current = favoriteKeys;
+        if (before !== null && before !== favoriteKeys) settled();
+    }, [favoriteKeys, storageReady]);
+    useEffect(() => {
+        if (!storageReady) return;
+        return onTrackPreferences(settled);
+    }, [storageReady]);
 
     // Playback stopped: the place it stopped goes up at once.
     const wasPlaying = useRef(false);

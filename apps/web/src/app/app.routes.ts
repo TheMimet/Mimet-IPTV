@@ -129,6 +129,14 @@ export const routes: Routes = [
                     ),
             },
             {
+                // Mimet: the phone (or PC) as the TV's remote.
+                path: 'kumanda',
+                loadComponent: () =>
+                    import('./remote/mimet-remote.component').then(
+                        (c) => c.MimetRemoteComponent
+                    ),
+            },
+            {
                 path: 'global-favorites',
                 data: {
                     mode: 'favorites',

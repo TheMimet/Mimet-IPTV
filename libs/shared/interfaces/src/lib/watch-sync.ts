@@ -14,6 +14,10 @@
  * so the wire carries ages ("played 40 s ago") and the service turns them
  * into its own clock; answers come back as ages again.
  *
+ * The same exchange also carries "Listem" (favorites, keys `fv:`/`fs:`/`fl:`)
+ * and a few viewing settings (keys `p:<name>`): newer change wins per key,
+ * a removed favorite travels as `w: 0` so the others drop it too.
+ *
  * Plain ES2015 on purpose: this file runs on the LG TV (Chromium 53) and in
  * the Angular app.
  */
@@ -24,6 +28,14 @@ import {
     sealPhoneLink,
     sha256,
 } from './phone-link';
+import {
+    parseFavoriteMeta,
+    parseSettingValue,
+    watchSyncKeyClass,
+    type WatchSyncFavoriteMeta,
+} from './watch-sync-keys';
+export * from './watch-sync-keys';
+export * from './watch-sync-log';
 
 export const WATCH_SYNC_ENDPOINT = `${PHONE_LINK_PAGE}/api/sync`;
 /**
@@ -36,7 +48,7 @@ export const WATCH_SYNC_PUSH_GAP_MS = 10 * 60 * 1000;
 export const WATCH_SYNC_PULL_GAP_MS = 60 * 1000;
 /** Positions closer than this count as the same place. */
 const SAME_PLACE_SECONDS = 5;
-const LEDGER_LIMIT = 600;
+const LEDGER_LIMIT = 1200;
 const PUSH_LIMIT = 300;
 const KEY_ROUNDS = 1000;
 
@@ -90,14 +102,21 @@ export interface WatchSyncMeta {
 }
 
 export interface WatchSyncEntry {
-    /** `v:<stream id>` for a film, `e:<episode id>` for an episode. */
+    /**
+     * `v:<stream id>` film, `e:<episode id>` episode; `fv:`/`fs:`/`fl:` +
+     * provider id for a favorite film/series/channel; `p:<name>` a setting.
+     */
     key: string;
     seconds: number;
     duration: number;
+    /** Position: watched. Favorite: in the list. Setting: always true. */
     watched: boolean;
-    /** When it was played, on this device's clock (ms). */
+    /** When it was played or changed, on this device's clock (ms). */
     updated: number;
     meta?: WatchSyncMeta;
+    favorite?: WatchSyncFavoriteMeta;
+    /** Setting value (travels sealed). */
+    tag?: string;
 }
 
 export interface WatchSyncWireItem {
@@ -226,7 +245,20 @@ function parseMeta(value: unknown): WatchSyncMeta | undefined {
     return meta;
 }
 
-type LedgerRow = [number, 0 | 1, number];
+/** [seconds, watched, updated, setting value]. */
+type LedgerRow = [number, 0 | 1, number, string?];
+
+function sameAsRow(
+    row: LedgerRow | undefined,
+    entry: { seconds: number; watched: boolean; tag?: string }
+): boolean {
+    return (
+        !!row &&
+        Math.abs(row[0] - entry.seconds) < SAME_PLACE_SECONDS &&
+        row[1] === (entry.watched ? 1 : 0) &&
+        (row[3] || '') === (entry.tag || '')
+    );
+}
 
 /**
  * Runs the exchange for one account on one device. The ledger remembers
@@ -281,14 +313,11 @@ export class WatchSync {
         const ledger = this.ledger();
         return local
             .filter((entry) => {
-                if (!parseWatchSyncKey(entry.key)) return false;
+                if (!watchSyncKeyClass(entry.key)) return false;
                 const row = ledger[entry.key];
                 if (!row) return entry.seconds > 0 || entry.watched;
                 if (entry.updated <= row[2]) return false;
-                return (
-                    Math.abs(entry.seconds - row[0]) >= SAME_PLACE_SECONDS ||
-                    (entry.watched ? 1 : 0) !== row[1]
-                );
+                return !sameAsRow(row, entry);
             })
             .sort((a, b) => b.updated - a.updated)
             .slice(0, PUSH_LIMIT);
@@ -314,8 +343,11 @@ export class WatchSync {
                     w: entry.watched ? 1 : 0,
                     age: Math.max(0, now - entry.updated),
                 };
-                if (entry.meta)
-                    item.m = sealPhoneLink(this.account.key, entry.meta);
+                const sealed =
+                    entry.meta ||
+                    entry.favorite ||
+                    (entry.tag !== undefined ? { v: entry.tag } : undefined);
+                if (sealed) item.m = sealPhoneLink(this.account.key, sealed);
                 return item;
             });
             response = await this.fetchFn(this.endpoint, {
@@ -335,17 +367,17 @@ export class WatchSync {
         const ledger = this.ledger();
         for (const entry of outgoing) {
             const row = ledger[entry.key];
-            ledger[entry.key] = [
-                Math.round(finite(entry.seconds)),
-                entry.watched ? 1 : 0,
-                Math.max(entry.updated, row ? row[2] : 0),
-            ];
+            ledger[entry.key] = ledgerRow(
+                entry,
+                Math.max(entry.updated, row ? row[2] : 0)
+            );
         }
         const byKey: Record<string, WatchSyncEntry> = {};
         local.forEach((entry) => (byKey[entry.key] = entry));
         const apply: WatchSyncEntry[] = [];
         for (const item of (reply && reply.items) || []) {
-            if (!item || !parseWatchSyncKey(item.k)) continue;
+            const kind = item && watchSyncKeyClass(item.k);
+            if (!kind) continue;
             const remote: WatchSyncEntry = {
                 key: item.k,
                 seconds: finite(item.s),
@@ -353,38 +385,52 @@ export class WatchSync {
                 watched: item.w === 1,
                 updated: received - finite(item.age),
             };
+            if (kind === 'setting') {
+                const value = item.m
+                    ? parseSettingValue(openPhoneLink(this.account.key, item.m))
+                    : undefined;
+                if (value === undefined) continue;
+                remote.tag = value;
+            }
             const row = ledger[item.k];
             // Already known here: nothing new came from another device.
-            if (
-                row &&
-                Math.abs(row[0] - remote.seconds) < SAME_PLACE_SECONDS &&
-                row[1] === (remote.watched ? 1 : 0)
-            ) {
-                continue;
-            }
-            ledger[item.k] = [
-                Math.round(remote.seconds),
-                remote.watched ? 1 : 0,
-                Math.max(remote.updated, row ? row[2] : 0),
-            ];
+            if (sameAsRow(row, remote)) continue;
+            ledger[item.k] = ledgerRow(
+                remote,
+                Math.max(remote.updated, row ? row[2] : 0)
+            );
             const mine = byKey[item.k];
             if (
                 mine &&
                 (mine.updated >= remote.updated ||
-                    (Math.abs(mine.seconds - remote.seconds) <
-                        SAME_PLACE_SECONDS &&
-                        mine.watched === remote.watched))
+                    sameAsRow(ledgerRow(mine, 0), remote))
             )
                 continue;
-            if (item.m) {
+            if (item.m && kind === 'position') {
                 const meta = parseMeta(openPhoneLink(this.account.key, item.m));
                 if (meta) remote.meta = meta;
+            }
+            if (item.m && kind === 'favorite') {
+                const meta = parseFavoriteMeta(
+                    openPhoneLink(this.account.key, item.m)
+                );
+                if (meta) remote.favorite = meta;
             }
             apply.push(remote);
         }
         this.saveLedger(ledger);
         return apply;
     }
+}
+
+function ledgerRow(entry: WatchSyncEntry, updated: number): LedgerRow {
+    const row: LedgerRow = [
+        Math.round(finite(entry.seconds)),
+        entry.watched ? 1 : 0,
+        updated,
+    ];
+    if (entry.tag) row.push(entry.tag);
+    return row;
 }
 
 /**

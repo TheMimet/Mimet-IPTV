@@ -45,7 +45,7 @@ export function readSubtitleStyle(options: string | null | undefined): SubtitleS
     return style;
 }
 
-/** Replaces the style lines; default values are left out entirely. */
+/** Replaces the style lines; default values are left out (size: unless set before). */
 export function writeSubtitleStyle(
     options: string | null | undefined,
     style: SubtitleStyle
@@ -63,7 +63,13 @@ export function writeSubtitleStyle(
     const size = clamp(style.size, 10, 120);
     const position = clamp(style.position, 0, 150);
     if (color !== DEFAULT_SUBTITLE_STYLE.color) kept.push(`sub-color=${color}`);
-    if (size !== DEFAULT_SUBTITLE_STYLE.size) kept.push(`sub-font-size=${size}`);
+    // Mimet: a size picked once stays written, even the default one, so a
+    // change back to normal also reaches the other devices (watch sync).
+    const hadSize = (options ?? '')
+        .split(/\r?\n/)
+        .some((line) => lineKey(line) === 'sub-font-size');
+    if (size !== DEFAULT_SUBTITLE_STYLE.size || hadSize)
+        kept.push(`sub-font-size=${size}`);
     if (position !== DEFAULT_SUBTITLE_STYLE.position) {
         kept.push(`sub-pos=${position}`);
     }

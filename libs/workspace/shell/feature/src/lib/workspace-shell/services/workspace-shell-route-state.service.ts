@@ -111,6 +111,14 @@ export class WorkspaceShellRouteStateService {
             exact: true,
         });
 
+        // Mimet: steer the TV app from here (phone remote, "open on TV").
+        links.push({
+            icon: 'settings_remote',
+            tooltip: this.translateText('MIMET_REMOTE.RAIL'),
+            path: ['/workspace/kumanda'],
+            exact: true,
+        });
+
         return links;
     });
     readonly isDashboardRoute = computed(

@@ -1,4 +1,10 @@
 import { TvSelect } from '@iptvnator/tv/ui';
+import {
+    SUBTITLE_SIZE_STEPS,
+    loadTrackPreferences,
+    saveTrackPreferences,
+    subtitleSizeStep,
+} from '@iptvnator/tv/data-access';
 import type { UserData } from '@iptvnator/tv/util';
 import { useEffect, useState } from 'preact/hooks';
 import type { TvModel } from './use-tv';
@@ -68,9 +74,13 @@ export function SettingsPreferences({
     const [values, setValues] = useState<Values>(persisted);
     const [saved, setSaved] = useState(false);
     const [saving, setSaving] = useState(false);
+    // Mimet: subtitle size lives with the track preferences (shared setting).
+    const storedSize = subtitleSizeStep(loadTrackPreferences().size);
+    const [subtitleSize, setSubtitleSize] = useState(storedSize);
     useEffect(() => {
         setValues(persisted);
     }, [persistedKey]);
+    useEffect(() => setSubtitleSize(storedSize), [storedSize]);
     const change = (next: Values) => {
         setValues((current) => ({ ...current, ...next }));
         setSaved(false);
@@ -78,8 +88,11 @@ export function SettingsPreferences({
     const save = (event: SubmitEvent) => {
         event.preventDefault();
         const draft = values;
+        const size = subtitleSize;
         const persist = async () => {
             setSaving(true);
+            if (category === 'playback' && size !== storedSize)
+                saveTrackPreferences({ size });
             try {
                 await tv.update((data) =>
                     category === 'layout'
@@ -149,6 +162,24 @@ export function SettingsPreferences({
                     </label>
                 ))
             )}
+            {category === 'playback' ? (
+                <label>
+                    Subtitle size
+                    <TvSelect
+                        label="Subtitle size"
+                        focusKey="settings:subtitle-size:value"
+                        value={String(subtitleSize)}
+                        options={SUBTITLE_SIZE_STEPS.map((step) => ({
+                            value: String(step.value),
+                            label: step.label,
+                        }))}
+                        onChange={(next) => {
+                            setSubtitleSize(subtitleSizeStep(Number(next)));
+                            setSaved(false);
+                        }}
+                    />
+                </label>
+            ) : null}
             <button
                 class="primary"
                 disabled={saving}

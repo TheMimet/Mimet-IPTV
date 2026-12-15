@@ -31,6 +31,7 @@ import { useSeriesContext } from './use-series-context';
 import { useSeriesDetails } from './use-series-details';
 import { NativePlayerView } from './native-player-view';
 import { useTvRemote } from './use-tv-remote';
+import { usePhoneRemote } from './use-phone-remote';
 import { useBackendUnavailable } from './use-backend-unavailable';
 import {
     currentLaunchParams,
@@ -75,6 +76,10 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         player: tv.player.current,
         restore: tv.restorePlaybackFocus,
         startOver: tv.startOver,
+    });
+    usePhoneRemote(tv, () => {
+        homeActions.leave();
+        tv.stop();
     });
     useSeriesContext(tv);
     const browse = useLiveBrowse(tv);

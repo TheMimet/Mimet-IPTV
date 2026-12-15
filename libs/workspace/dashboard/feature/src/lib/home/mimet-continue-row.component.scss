@@ -120,3 +120,17 @@
         scrollbar-width: none;
     }
 }
+
+// Mimet: the episode a series goes on with ("Sıradaki: S1 · B5").
+.continue-row__episode {
+    display: block;
+    font-size: 0.78rem;
+    opacity: 0.75;
+    margin-top: 2px;
+
+    &.is-next {
+        color: #e50914;
+        opacity: 1;
+        font-weight: 600;
+    }
+}

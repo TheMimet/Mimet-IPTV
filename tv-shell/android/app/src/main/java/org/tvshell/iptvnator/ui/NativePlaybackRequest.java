@@ -84,10 +84,25 @@ final class NativePlaybackRequest {
             .putExtra("live", Boolean.TRUE.equals(request.get("live")))
             .putExtra("requiresFreshStreamUrl", Boolean.TRUE.equals(request.get("requiresFreshStreamUrl")))
             .putExtra("captions", Boolean.TRUE.equals(request.get("captions")))
+            .putExtra("audioLanguage", language(request.get("audioLanguage")))
+            .putExtra("textLanguage", language(request.get("textLanguage")))
+            .putExtra("subtitleScale", scale(request.get("subtitleScale")))
             .putExtra("position", positionMs(request.get("startTime")))
             .putExtra("volume", volume(request.get("volume"), 1f))
             .putExtra("audibleVolume", volume(request.get("audibleVolume"), 0.5f))
             .putExtra("headers", headers);
+    }
+
+    /** Mimet: a short language code (tur, eng, off) or null. */
+    private static String language(Object value) {
+        String code = text(value).trim().toLowerCase(Locale.ROOT);
+        return code.matches("[a-z]{2,8}") ? code : null;
+    }
+
+    private static float scale(Object value) {
+        if (!(value instanceof Number)) return 1f;
+        float scale = ((Number) value).floatValue();
+        return scale >= 0.5f && scale <= 3f ? scale : 1f;
     }
 
     static OkHttpClient client(HttpUrl stream, Bundle headers, TemporaryEntry entry) {

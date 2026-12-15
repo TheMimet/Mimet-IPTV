@@ -39,7 +39,8 @@ document.addEventListener('webOSRelaunch', (event) => {
     keepLogUpload((event as CustomEvent).detail ?? palm?.launchParams ?? '');
     logs.schedule(0);
 });
-startTurkishUi(root);
+// Dialogs render in a portal on <body>, outside the app root: translate those too.
+startTurkishUi(document.body);
 render(<TvApp buildInfo={__TV_BUILD_INFO__} />, root);
 
 import './settings.css';

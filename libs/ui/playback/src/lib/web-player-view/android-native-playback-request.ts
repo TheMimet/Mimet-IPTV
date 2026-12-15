@@ -123,6 +123,35 @@ export function isAndroidNativePlayable(
     }
 }
 
+function stored(key: string): string | undefined {
+    try {
+        return globalThis.localStorage?.getItem(key) || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Mimet: the dub and subtitle language and the subtitle size chosen on any
+ * device (watch sync), for the built-in Android player. Absent fields keep
+ * its own defaults.
+ */
+function mimetTrackPreferences(): {
+    audioLanguage?: string;
+    textLanguage?: string;
+    subtitleScale?: number;
+} {
+    const size = Number(stored('mimet.subtitleSize'));
+    return {
+        audioLanguage: stored('mimet.preferredAudioLanguage'),
+        textLanguage: stored('mimet.preferredSubtitleLanguage'),
+        subtitleScale:
+            size >= 10 && size <= 120 && size !== 38
+                ? Math.round((size / 38) * 100) / 100
+                : undefined,
+    };
+}
+
 export function createAndroidNativePlaybackMessage(options: {
     playback: ResolvedPortalPlayback;
     live: boolean;
@@ -178,6 +207,7 @@ export function createAndroidNativePlaybackMessage(options: {
             captions,
             volume,
             audibleVolume,
+            ...mimetTrackPreferences(),
             // Only resume metadata crosses this bridge alongside the stream request.
             checkpoint: contentInfo && {
                 profile,
