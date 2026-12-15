@@ -285,7 +285,7 @@ test('lets a paired phone approve a TV and revokes access per device', async ({
             await device.goto(invite.href);
             const deepLink = new URL(
                 (await device
-                    .getByRole('link', { name: 'Open IPTVnator' })
+                    .getByRole('link', { name: 'Open Mimet-IPTV' })
                     .getAttribute('href'))!
             );
             expect(deepLink.protocol).toBe('iptvnator:');

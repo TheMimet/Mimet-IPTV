@@ -2,7 +2,7 @@ import { expect, test, Page } from '@playwright/test';
 import { fillTvField, backend, nav, stalker, start, xtream } from './helpers';
 async function connect(page: Page) {
     await start(page);
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(page.locator('.connection-status')).toHaveText('Connected');
 }
@@ -206,11 +206,11 @@ test('automatic discovery verifies a candidate and manual edits retire its conne
     );
     await page.goto('/');
     await expect(page.locator('.connection-status')).toHaveText('Connected');
-    await expect(page.getByLabel('IPTVnator backend URL')).toHaveValue(
+    await expect(page.getByLabel('Mimet-IPTV backend URL')).toHaveValue(
         'http://iptvnator.local:3335'
     );
     await fillTvField(
-        page.getByLabel('IPTVnator backend URL'),
+        page.getByLabel('Mimet-IPTV backend URL'),
         'http://unrelated.example'
     );
     await expect(page.locator('.connection-status')).toHaveText('Not checked');
@@ -311,18 +311,18 @@ test('multiple discovered backends require a choice and late checks cannot overr
         }
     });
     await fillTvField(
-        page.getByLabel('IPTVnator backend URL'),
+        page.getByLabel('Mimet-IPTV backend URL'),
         'http://slow.example'
     );
     const started = page.waitForRequest('http://slow.example/tv/connection');
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await started;
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     release();
     await expect(page.locator('.connection-status')).toHaveText('Not checked');
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(page.locator('.connection-status')).toHaveText('Connected');
-    await expect(page.getByLabel('IPTVnator backend URL')).toHaveValue(backend);
+    await expect(page.getByLabel('Mimet-IPTV backend URL')).toHaveValue(backend);
 });
 
 test('leaving Sources during a committed write still delivers the saved receipt', async ({

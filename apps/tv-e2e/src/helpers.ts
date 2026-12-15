@@ -118,7 +118,7 @@ export async function addSource(
         .getByRole('button', { name: type.toUpperCase(), exact: true })
         .click();
     // Only Stalker sources show the home server field on this TV.
-    const backendField = page.getByLabel('IPTVnator backend URL');
+    const backendField = page.getByLabel('Mimet-IPTV backend URL');
     if (await backendField.count())
         await fillTvField(backendField, options.backend ?? backend);
     await fillTvField(

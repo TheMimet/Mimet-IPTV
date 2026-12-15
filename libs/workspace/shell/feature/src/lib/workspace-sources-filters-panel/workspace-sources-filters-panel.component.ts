@@ -4,9 +4,8 @@ import {
     computed,
     inject,
 } from '@angular/core';
-import { MatIconButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
 import { Store } from '@ngrx/store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
@@ -47,7 +46,7 @@ interface StatusOption {
  */
 @Component({
     selector: 'app-workspace-sources-filters-panel',
-    imports: [MatIcon, MatIconButton, MatTooltip, TranslatePipe],
+    imports: [MatButton, MatIcon, TranslatePipe],
     templateUrl: './workspace-sources-filters-panel.component.html',
     styleUrl: './workspace-sources-filters-panel.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

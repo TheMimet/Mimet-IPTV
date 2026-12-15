@@ -1478,7 +1478,7 @@ export class EmbeddedMpvNativeService {
         const windowHandle = App.mainWindow.getNativeWindowHandle();
         if (this.isInvalidLinuxWaylandWindowHandle(windowHandle)) {
             throw new Error(
-                'Embedded MPV on Linux requires Electron to run under X11 or Xwayland. Native Wayland embedding is not supported yet. Start IPTVnator with --ozone-platform=x11.'
+                'Embedded MPV on Linux requires Electron to run under X11 or Xwayland. Native Wayland embedding is not supported yet. Start Mimet-IPTV with --ozone-platform=x11.'
             );
         }
 

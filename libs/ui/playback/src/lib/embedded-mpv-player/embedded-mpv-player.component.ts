@@ -13,6 +13,7 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -78,6 +79,7 @@ const RECORDING_MESSAGE_DISMISS_DELAY_MS = 5000;
         MatIconModule,
         MatProgressSpinnerModule,
         MatTooltipModule,
+        NgTemplateOutlet,
         PlayerControlsComponent,
         TranslatePipe,
     ],
@@ -352,6 +354,16 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
             this.showSeriesNavigation() &&
             this.seriesNavigation()?.canNext === true
     );
+    /**
+     * Season-local navigation ends at a season's last episode; the host
+     * still knows the next season's first (the "Up next" item) and plays it
+     * through its own next-episode path, so the button stays usable there.
+     */
+    readonly nextEpisodeAvailable = computed(
+        () =>
+            this.canNextEpisode() ||
+            (this.showSeriesNavigation() && this.upNext() !== null)
+    );
     readonly recordingElapsed = computed(() => {
         const startedAt = this.session()?.recording?.startedAt;
         this.recordingTick();
@@ -402,7 +414,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
             () => this.playback().contentInfo?.contentType === 'episode'
         ),
         isFrameCopyEngine: this.isFrameCopyEngine,
-        canNextEpisode: this.canNextEpisode,
+        canNextEpisode: this.nextEpisodeAvailable,
         setAudioTrack: (id) => this.controller.setAudioTrack(id),
         setSubtitleTrack: (id) => this.controller.setSubtitleTrack(id),
         seekTo: (seconds) => this.controller.seekTo(seconds),
@@ -737,7 +749,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
     requestNextEpisode(): void {
         this.legacyInteractions.revealControls();
-        if (!this.canNextEpisode()) {
+        if (!this.nextEpisodeAvailable()) {
             return;
         }
         this.nextEpisodeRequested.emit();

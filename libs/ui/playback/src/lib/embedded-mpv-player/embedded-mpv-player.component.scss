@@ -532,16 +532,38 @@
     }
 }
 
-/* Mimet-IPTV: intro skip / next episode button */
-.mimet-skip-button {
+/* Mimet-IPTV: intro skip / next episode button. It sits in the controls
+   strip below the video: the native-view MPV surface covers anything placed
+   over the video itself. */
+.mimet-strip-action {
     position: absolute;
-    right: 32px;
-    bottom: 120px;
-    z-index: 5;
+    right: var(--app-space-4);
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    height: var(--embedded-mpv-controls-height);
+    animation: mimet-strip-action-in 220ms ease-out;
+}
+
+.mimet-skip-button {
+    flex: none;
     gap: 6px;
     padding-inline: 18px;
     color: #111;
     background: rgba(255, 255, 255, 0.92);
     border-radius: 999px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+}
+
+@keyframes mimet-strip-action-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
