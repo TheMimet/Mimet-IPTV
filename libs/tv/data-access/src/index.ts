@@ -20,6 +20,7 @@ export {
     type CatalogStore,
 } from './catalog-cache';
 export { CatalogLists } from './catalog-lists';
+export { episodeExtension } from './xtream-rows';
 export { IndexedDbCatalogStore, pruneStoredCatalogs } from './catalog-store';
 export { describeError, exceedsSizeLimit, failureOf } from './failure-reason';
 export {

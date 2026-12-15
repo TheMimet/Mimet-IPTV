@@ -18,3 +18,20 @@ committed and deployed as-is (Vercel project `mimet-baglan`, root directory
 change to the page or to `phone-link.ts`.
 
 Local testing: on `localhost` the page accepts `?relay=http://localhost:PORT`.
+
+## Watch sync (`/api/sync`)
+
+The same Vercel project serves `api/sync.js` (sources in `public/api/`, copied
+to `site/api/` by the build). The TV, desktop and mobile apps send where films
+and episodes were stopped and read what the other devices played; devices of
+the same Xtream account find each other through an id derived from the server,
+user name and password (client and wire format:
+`libs/shared/interfaces/src/lib/watch-sync.ts`). Titles travel sealed.
+
+- Storage: one private Vercel Blob per account (`watch/<id>.json`), connected
+  to the project through OIDC. Merge rules in `public/api/_watch-core.js`.
+- Budget: Hobby Blob allows about 2,000 writes a month, so the apps push at most
+  every 10 minutes while playing and at once when playback stops or the app is
+  hidden; the service stops writing an account after 1,200 writes a month.
+- Testing: `localStorage['mimet:watch-sync-endpoint']` points an app at a local
+  service; automated browsers stay off the real one without it.

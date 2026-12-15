@@ -8,6 +8,7 @@ import { firstRoute, isSavedView, type View } from './navigation';
 import { useRouteHistory, type NavigationOrigin } from './use-route-history';
 import { usePlaybackOrigin, type FailedPlayback } from './use-playback-origin';
 import { useUserData } from './user-data';
+import { useWatchSync } from './use-watch-sync';
 import { useContent } from './use-content';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useProvider } from './use-provider';
@@ -56,6 +57,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     });
     const library = useLibrary(data, storageReady, !!playing, update);
     const favoritesSync = useFavoritesSync(user, !!playing);
+    useWatchSync(data, storageReady, playing, update);
     const backend = useBackend(data, storageReady, update);
     const { provider, ready, providerFailed, busy, connectionKey, enabled } =
         useProvider(data, storageReady, retry, {

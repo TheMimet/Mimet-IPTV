@@ -142,3 +142,4 @@ export type {
     AgeRatingDisplay,
 } from './lib/content-certification';
 export * from './lib/phone-link';
+export * from './lib/watch-sync';

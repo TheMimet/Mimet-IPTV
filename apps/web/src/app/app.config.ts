@@ -64,6 +64,7 @@ import { lazyProfileSwitcherFactory } from './services/profile-switcher-lazy';
 import { profilesAvailabilityFactory } from './services/profiles-availability';
 import { providePortalPlaybackPositions } from './services/portal-playback-positions.service';
 import { provideAndroidPlaybackCheckpoint } from './services/android-playback-checkpoint.providers';
+import { provideMimetWatchSync } from './services/mimet-watch-sync.providers';
 import { PwaService } from './services/pwa.service';
 import { shouldEnableServiceWorker } from './services/runtime-config';
 import { LazyStalkerPlaylistConnectionEditor } from './services/lazy-stalker-playlist-connection-editor';
@@ -179,6 +180,7 @@ export const appConfig: ApplicationConfig = {
         },
         ...providePortalPlaybackPositions(),
         provideAndroidPlaybackCheckpoint(),
+        provideMimetWatchSync(),
         {
             provide: STALKER_PLAYLIST_CONNECTION_EDITOR,
             useExisting: LazyStalkerPlaylistConnectionEditor,

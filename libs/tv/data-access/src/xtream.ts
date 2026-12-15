@@ -23,7 +23,7 @@ import { CatalogLists } from './catalog-lists';
 import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
 import { XtreamCatalogOrder } from './xtream-order';
-import { slimXtreamRows } from './xtream-rows';
+import { episodeExtension, slimXtreamRows } from './xtream-rows';
 import { TitleIndex, titleLines, withArtwork } from './xtream-titles';
 
 /** The whole list behind a kind; episodes come from their series. */
@@ -391,7 +391,7 @@ export class XtreamProvider implements ProviderClient {
                 url: this.client.stream(
                     'series',
                     item.providerId,
-                    text(item.raw.container_extension)
+                    await episodeExtension(this, item, signal)
                 ),
             };
         let source =
