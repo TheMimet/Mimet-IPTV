@@ -65,6 +65,17 @@
     app-region: no-drag;
 }
 
+// Mimet: the add call to action leads the header in the brand red.
+.sources-action.sources-add {
+    background: var(--app-selection-color);
+    color: #fff;
+    font-weight: 700;
+
+    &:hover {
+        background: color-mix(in srgb, var(--app-selection-color) 85%, #fff);
+    }
+}
+
 .sources-action__count {
     margin-inline-start: 8px;
     padding: 1px 7px;

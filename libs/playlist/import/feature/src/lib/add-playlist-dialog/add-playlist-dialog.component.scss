@@ -9,80 +9,318 @@
     --apd-surface-raised: var(--app-widget-header-bg);
 }
 
-// Compact radio choices keep all methods visible while the form owns the space.
-.apd-method-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--app-space-1-5);
-    margin: var(--app-space-1) 0 var(--app-space-2);
-}
-
-.apd-method {
-    appearance: none;
+// ─── Step indicator ─────────────────────────────────────────────────────────
+.apd-steps {
     display: flex;
     align-items: center;
     gap: var(--app-space-2);
-    min-width: 0;
-    min-height: 44px;
-    padding: var(--app-space-2) var(--app-space-2-5);
+    margin: var(--app-space-1) 0 var(--app-space-4);
+    padding: 0;
+    list-style: none;
+}
+
+.apd-steps__item {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-2);
+    color: var(--apd-muted);
+    font-size: var(--app-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+
+    &.is-active {
+        color: var(--apd-heading);
+        font-weight: 700;
+    }
+}
+
+.apd-steps__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
     border: 1px solid var(--apd-border);
-    border-radius: 8px;
-    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+
+    mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+    }
+
+    .is-active & {
+        border-color: var(--app-selection-color);
+        background: var(--app-selection-color);
+        color: #fff;
+    }
+    .is-done & {
+        border-color: var(--app-selection-color);
+        color: var(--app-selection-color);
+    }
+}
+
+.apd-steps__line {
+    flex: 1;
+    min-width: 16px;
+    height: 1px;
+    background: var(--apd-border);
+}
+
+// ─── Step 1: how to add ─────────────────────────────────────────────────────
+.apd-choose__title {
+    margin: 0 0 var(--app-space-3);
+    color: var(--apd-heading);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.apd-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--app-space-3);
+}
+
+.apd-card {
+    appearance: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--app-space-2);
+    min-width: 0;
+    padding: var(--app-space-4);
+    border: 1px solid var(--apd-border);
+    border-radius: 12px;
+    background: var(--apd-surface-raised);
     color: var(--apd-heading);
     font: inherit;
     text-align: start;
     cursor: pointer;
+    transition:
+        transform 160ms ease,
+        border-color 160ms ease,
+        background-color 160ms ease;
 
-    &:hover:not(:disabled):not(.active) {
+    &:hover {
+        transform: translateY(-2px);
+        border-color: var(--app-selection-color);
         background: var(--app-card-hover-bg);
     }
-    &.active {
-        background: var(--app-list-selected-bg);
-        color: var(--app-list-selected-fg);
-        border-color: var(--app-list-selected-outline);
+    &:focus-visible {
+        @include focus-ring.focus-ring-declarations($offset: 2px);
     }
-    &:disabled {
-        cursor: default;
-        opacity: 0.55;
+
+    &--recommended {
+        border-color: var(--app-selection-color);
+        background:
+            var(--app-accent-gradient, transparent), var(--apd-surface-raised);
+    }
+}
+
+.apd-card__badge {
+    position: absolute;
+    top: var(--app-space-3);
+    right: var(--app-space-3);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--app-selection-color);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.apd-card__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--app-selection-color) 18%, transparent);
+    color: var(--app-selection-color);
+
+    mat-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 24px;
+    }
+}
+
+.apd-card__title {
+    margin-top: var(--app-space-1);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.apd-card__desc {
+    flex: 1;
+    color: var(--apd-body);
+    font-size: var(--app-text-sm);
+    line-height: 1.45;
+}
+
+.apd-card__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--app-space-1);
+    color: var(--apd-heading);
+    font-size: var(--app-text-sm);
+    font-weight: 600;
+
+    mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+        transition: transform 160ms ease;
+    }
+    .apd-card:hover & mat-icon {
+        transform: translateX(3px);
+    }
+}
+
+.apd-tip {
+    display: flex;
+    gap: var(--app-space-2);
+    margin: var(--app-space-4) 0 0;
+    padding: var(--app-space-3);
+    border-radius: 10px;
+    background: var(--apd-surface-raised);
+
+    mat-icon {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
+        color: #ffd60a;
+    }
+    p {
+        margin: 0;
+        color: var(--apd-body);
+        font-size: var(--app-text-sm);
+        line-height: 1.5;
+    }
+}
+
+.apd-other {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-space-2);
+    margin-top: var(--app-space-4);
+}
+
+.apd-other__label {
+    margin-inline-end: var(--app-space-1);
+    color: var(--apd-muted);
+    font-size: var(--app-text-sm);
+    font-weight: 600;
+}
+
+.apd-other__chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 var(--app-space-3);
+    border: 1px solid var(--apd-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--apd-heading);
+    font: inherit;
+    font-size: var(--app-text-sm);
+    cursor: pointer;
+
+    mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+    }
+    &:hover {
+        background: var(--app-card-hover-bg);
     }
     &:focus-visible {
         @include focus-ring.focus-ring-declarations($offset: 1px);
     }
 }
 
-.apd-method__icon {
-    display: flex;
-    flex-shrink: 0;
+// ─── Step 2: the chosen method ──────────────────────────────────────────────
+.apd-chosen {
+    margin-bottom: var(--app-space-4);
+}
+
+.apd-back {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 var(--app-space-3) calc(var(--app-space-2) * -1);
+    padding: var(--app-space-1) var(--app-space-2);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--apd-body);
+    font: inherit;
+    font-size: var(--app-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+
     mat-icon {
         width: 18px;
         height: 18px;
         font-size: 18px;
-        line-height: 18px;
+    }
+    &:hover:not(:disabled) {
+        color: var(--apd-heading);
+        background: var(--app-card-hover-bg);
+    }
+    &:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+    &:focus-visible {
+        @include focus-ring.focus-ring-declarations($offset: 1px);
     }
 }
-.apd-method__title {
-    font-size: var(--app-text-sm);
-    font-weight: 500;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+
+.apd-chosen__head {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-3);
 }
+
+.apd-chosen__icon {
+    @extend .apd-card__icon;
+}
+
+.apd-chosen__title {
+    margin: 0;
+    color: var(--apd-heading);
+    font-size: 18px;
+    font-weight: 700;
+}
+
 .apd-method-help {
-    margin: 0 0 var(--app-space-4);
+    margin: 2px 0 0;
     font-size: var(--app-text-sm);
     line-height: 1.4;
     color: var(--apd-body);
 }
 
 @include bp.width-below(phone) {
-    .apd-method-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .apd-cards {
+        grid-template-columns: minmax(0, 1fr);
     }
-}
-
-@media (max-width: 360px) {
-    // Give longer translated names the full button width on small screens.
-    .apd-method__icon {
-        display: none;
+    .apd-steps__item:not(.is-active) {
+        font-size: 0;
+        gap: 0;
     }
 }
 

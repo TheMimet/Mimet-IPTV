@@ -31,17 +31,10 @@ import {
     DialogFooterStartDirective,
     DialogShellComponent,
 } from '@iptvnator/ui/components';
-import {
-    RadioGroupDirective,
-    RadioOptionDirective,
-} from '@iptvnator/ui/components/radio-group';
 import { PlaylistType } from '@iptvnator/playlist/shared/ui';
 import { PlaylistActions } from '@iptvnator/m3u-state';
 import { EpgPreferencesService } from '@iptvnator/services';
-import {
-    ProviderImportCandidate,
-    SOURCE_TYPE_ICONS,
-} from '@iptvnator/shared/interfaces';
+import { ProviderImportCandidate } from '@iptvnator/shared/interfaces';
 import { AutoImportComponent } from '../auto-import/auto-import.component';
 import { FileUploadComponent } from '../file-upload/file-upload.component';
 import { StalkerPortalImportComponent } from '../stalker-portal-import/stalker-portal-import.component';
@@ -52,16 +45,18 @@ import { XtreamCodeImportComponent } from '../xtream-code-import/xtream-code-imp
 import { PhoneLinkImportComponent } from '../phone-link-import/phone-link-import.component';
 import { createUrlPlaylistImport } from './url-playlist-import';
 import { createImportDrafts } from './import-drafts';
+import {
+    AddPlaylistStep,
+    PLAYLIST_METHOD_CARDS,
+    PLAYLIST_METHOD_OPTIONS,
+    PLAYLIST_OTHER_METHODS,
+} from './add-playlist-methods';
 
-/**
- * Flat connection-method model: each entry selects one form without nesting.
- */
-export interface PlaylistMethodOption {
-    value: PlaylistType;
-    icon: string;
-    labelKey: string;
-    subKey: string;
-}
+export type {
+    AddPlaylistStep,
+    PlaylistMethodCard,
+    PlaylistMethodOption,
+} from './add-playlist-methods';
 
 /** The import form a picked auto-detect candidate prefills. */
 const METHOD_BY_CANDIDATE_KIND: Record<
@@ -76,8 +71,6 @@ const METHOD_BY_CANDIDATE_KIND: Record<
 
 @Component({
     imports: [
-        RadioGroupDirective,
-        RadioOptionDirective,
         AutoImportComponent,
         DialogFooterDirective,
         DialogFooterStartDirective,
@@ -125,6 +118,7 @@ export class AddPlaylistDialogComponent {
     });
 
     readonly method = signal<PlaylistType>('url');
+    readonly step = signal<AddPlaylistStep>('choose');
     readonly autoImportEpg = signal(true);
     readonly epgEnabled = inject(EpgPreferencesService).enabled;
     readonly isM3uImport = computed(() =>
@@ -150,57 +144,9 @@ export class AddPlaylistDialogComponent {
      */
     readonly autoDetectText = signal('');
 
-    // Order matches the v0.22 mockup left-to-right: URL first (Most common),
-    // then File, Xtream credentials, Stalker portal, raw text paste. Each
-    // entry stands on its own — no nested subtypes. Labels are short and
-    // sentence-cased; the "Add via …" / "Add Xtreme Code" wording from the
-    // old tab labels is redundant inside a dialog already titled "Add
-    // playlist".
-    readonly methodOptions: PlaylistMethodOption[] = [
-        // Mimet: typing long IPTV details is easiest on a phone.
-        {
-            value: 'phone',
-            icon: 'smartphone',
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_PHONE_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_PHONE_SUB',
-        },
-        {
-            value: 'url',
-            icon: SOURCE_TYPE_ICONS['m3u-url'],
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_URL_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_URL_SUB',
-        },
-        {
-            value: 'file',
-            icon: SOURCE_TYPE_ICONS['m3u-local'],
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_FILE_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_FILE_SUB',
-        },
-        {
-            value: 'xtream',
-            icon: SOURCE_TYPE_ICONS.xtream,
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_XTREAM_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_XTREAM_SUB',
-        },
-        {
-            value: 'stalker',
-            icon: SOURCE_TYPE_ICONS.stalker,
-            labelKey: 'WORKSPACE.SHELL.STALKER_PORTAL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_STALKER_SUB',
-        },
-        {
-            value: 'text',
-            icon: SOURCE_TYPE_ICONS['m3u-text'],
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_TEXT_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_TEXT_SUB',
-        },
-        {
-            value: 'auto',
-            icon: 'auto_awesome',
-            labelKey: 'HOME.ADD_PLAYLIST.METHOD_AUTO_LABEL',
-            subKey: 'HOME.ADD_PLAYLIST.METHOD_AUTO_SUB',
-        },
-    ];
+    readonly methodOptions = PLAYLIST_METHOD_OPTIONS;
+    readonly primaryCards = PLAYLIST_METHOD_CARDS;
+    readonly otherOptions = PLAYLIST_OTHER_METHODS;
 
     /**
      * Backwards-compatible alias. The template's @switch and the action
@@ -210,10 +156,17 @@ export class AddPlaylistDialogComponent {
     readonly selectedMethod = computed(() =>
         this.methodOptions.find((option) => option.value === this.method())!
     );
+    /** Step 2 names the method with the same words as its step 1 card. */
+    readonly selectedTitleKey = computed(
+        () =>
+            this.primaryCards.find((card) => card.value === this.method())
+                ?.titleKey ?? this.selectedMethod().labelKey
+    );
 
     constructor() {
         if (this.data?.type) {
             this.method.set(this.data.type);
+            this.step.set('form');
         }
         effect(() => {
             this.drafts.restore();
@@ -273,7 +226,26 @@ export class AddPlaylistDialogComponent {
         });
     }
 
+    /** Step 1 → step 2 for the picked method. */
+    chooseMethod(method: PlaylistType): void {
+        this.selectMethod(method);
+        this.step.set('form');
+    }
+
+    /** Step 2 → step 1; the form's draft is kept for a later return. */
+    backToMethods(): void {
+        if (this.urlImport.pending()) return;
+        this.drafts.capture(this.method());
+        this.urlImport.cancel();
+        this.urlImport.clearError();
+        this.stalkerImport()?.cancelPendingImport?.();
+        this.drafts.request(this.method());
+        this.canReturnToM3u.set(false);
+        this.step.set('choose');
+    }
+
     selectMethod(method: PlaylistType): void {
+        this.step.set('form');
         if (method === this.method()) return;
         this.drafts.capture(this.method());
         this.urlImport.cancel();

@@ -8,6 +8,18 @@
                 }}</span>
             </div>
             <div class="sources-header__actions">
+                <button
+                    mat-flat-button
+                    type="button"
+                    class="sources-action sources-add"
+                    data-test-id="sources-header-add"
+                    (click)="onAddPlaylist()"
+                >
+                    <mat-icon>add</mat-icon>
+                    <span>{{
+                        'WORKSPACE.SOURCES.ADD_SOURCE' | translate
+                    }}</span>
+                </button>
                 @if (canCleanSources()) {
                     <button
                         mat-flat-button

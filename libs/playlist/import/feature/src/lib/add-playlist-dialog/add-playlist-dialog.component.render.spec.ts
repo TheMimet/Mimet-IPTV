@@ -50,6 +50,8 @@ describe('AddPlaylistDialogComponent with the real URL form', () => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(AddPlaylistDialogComponent);
+        // Step 1 is the method picker; these cases exercise the URL form.
+        fixture.componentInstance.chooseMethod('url');
         fixture.autoDetectChanges();
         await settle();
     });
