@@ -1,3 +1,4 @@
+import type { Media } from '@iptvnator/tv/util';
 type Row = Record<string, unknown>;
 
 /**
@@ -55,4 +56,40 @@ export function slimXtreamRows(rows: Row[]) {
         rows[index] = slim;
     }
     return rows;
+}
+
+/**
+ * Mimet: an episode another device played (watch sync) arrives without its
+ * file extension; the series' episode list has it. Empty when unknown.
+ * An episode that has its own extension answers it without a request.
+ */
+export async function episodeExtension(
+    provider: {
+        episodes(series: Media, signal: AbortSignal): Promise<Media[]>;
+    },
+    item: Media,
+    signal: AbortSignal
+): Promise<string> {
+    const own = item.raw['container_extension'];
+    if (own !== undefined && own !== null && String(own)) return String(own);
+    let seriesId = '';
+    try {
+        seriesId = String(JSON.parse(item.id)[3] || '').split(':')[0];
+    } catch {
+        return '';
+    }
+    if (!seriesId) return '';
+    const list = await provider.episodes(
+        {
+            ...item,
+            id: item.parentId || item.id,
+            providerId: seriesId,
+            kind: 'series',
+            raw: {},
+        },
+        signal
+    );
+    const match = list.find((e) => e.providerId === item.providerId);
+    const ext = match ? match.raw['container_extension'] : undefined;
+    return ext === undefined || ext === null ? '' : String(ext);
 }

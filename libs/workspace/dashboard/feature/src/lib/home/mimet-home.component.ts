@@ -259,9 +259,13 @@ export class MimetHomeComponent implements OnInit {
     }
 
     ngOnInit(): void {
-        void this.data.reloadGlobalRecentItems();
+        // Positions are read for the playlists in the history, so the
+        // history comes first; together, a cold start showed no row.
+        void this.data
+            .reloadGlobalRecentItems()
+            .then(() => this.data.reloadPlaybackPositions())
+            .catch(() => undefined);
         void this.data.reloadGlobalFavorites().catch(() => undefined);
-        void this.data.reloadPlaybackPositions().catch(() => undefined);
         void this.data.reloadXtreamRecentlyAddedItems(20);
         void this.trending.load();
     }

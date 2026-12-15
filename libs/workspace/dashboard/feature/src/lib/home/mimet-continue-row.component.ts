@@ -70,8 +70,11 @@ export class MimetContinueRowComponent implements OnInit {
     );
 
     ngOnInit(): void {
-        void this.data.reloadGlobalRecentItems();
-        void this.data.reloadPlaybackPositions().catch(() => undefined);
+        // Positions are read for the playlists in the history: history first.
+        void this.data
+            .reloadGlobalRecentItems()
+            .then(() => this.data.reloadPlaybackPositions())
+            .catch(() => undefined);
     }
 
     resume(item: GlobalRecentItem): void {
