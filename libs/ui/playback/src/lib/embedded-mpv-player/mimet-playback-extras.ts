@@ -69,6 +69,11 @@ export class MimetPlaybackExtras {
         );
     });
 
+    /** Either button is due; the player places it in the controls strip. */
+    readonly actionVisible = computed(
+        () => this.showSkipIntro() || this.showNextEpisode()
+    );
+
     constructor(private readonly deps: MimetPlaybackExtrasDeps) {
         effect(() => {
             const session = this.deps.session();
