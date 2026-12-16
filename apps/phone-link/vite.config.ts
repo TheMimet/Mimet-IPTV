@@ -14,8 +14,12 @@ function watchSyncFunction(): Plugin {
         apply: 'build',
         async closeBundle() {
             await esbuild({
-                entryPoints: [resolve(root, 'api/sync.js')],
-                outfile: resolve(root, 'site/api/sync.js'),
+                // Mimet: subs.js is the OpenSubtitles relay (no dependencies).
+                entryPoints: [
+                    resolve(root, 'api/sync.js'),
+                    resolve(root, 'api/subs.js'),
+                ],
+                outdir: resolve(root, 'site/api'),
                 bundle: true,
                 platform: 'node',
                 format: 'esm',
@@ -28,7 +32,8 @@ function watchSyncFunction(): Plugin {
             });
             writeFileSync(
                 resolve(root, 'site/package.json'),
-                JSON.stringify({ private: true, type: 'module' }, null, 4) + '\n'
+                JSON.stringify({ private: true, type: 'module' }, null, 4) +
+                    '\n'
             );
         },
     };

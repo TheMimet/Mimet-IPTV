@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusKey, restoreFocus } from '@iptvnator/tv/ui';
 import type { TvModel } from './use-tv';
+import { FAVORITE_CHANNELS } from '@iptvnator/tv/util';
+import { favoriteChannels } from './channel-order';
+export const FAVORITE_CHANNELS_NAME = '★ Favori kanallarım';
 function visibleChannels() {
     return (
         document.querySelector('[data-tv-modal] .channels') ??
@@ -110,6 +113,9 @@ export function useLiveBrowse(tv: TvModel) {
         showPlaying,
         categoriesOpen,
         categories: [
+            ...(favoriteChannels(tv.data.favorites, tv.data.activeId).length
+                ? [{ id: FAVORITE_CHANNELS, name: FAVORITE_CHANNELS_NAME }]
+                : []),
             { id: '', name: 'All channels' },
             ...categories.current,
         ].map((c) => ({
@@ -118,8 +124,10 @@ export function useLiveBrowse(tv: TvModel) {
             id: categoryKey(c.id),
         })),
         categoryName:
-            categories.current.find((c) => c.id === tv.route.category)?.name ??
-            'All channels',
+            tv.route.category === FAVORITE_CHANNELS
+                ? FAVORITE_CHANNELS_NAME
+                : (categories.current.find((c) => c.id === tv.route.category)
+                      ?.name ?? 'All channels'),
         categoryScroll: categoryScroll.current,
         channelScroll,
         channelKey: pending.current || channel.current.key,

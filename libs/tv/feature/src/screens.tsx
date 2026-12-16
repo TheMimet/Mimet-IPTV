@@ -22,7 +22,10 @@ export function Home({
     rows = [],
     preview,
     surprise,
+    badge,
 }: {
+    /** Mimet: a corner label for a poster, such as "Yeni bölüm". */
+    badge?: (item: Media) => string | undefined;
     tv: TvModel;
     feature: HomeFeature;
     rows?: HomeRow[];
@@ -136,6 +139,7 @@ export function Home({
                                     open={() => actions.open(item)}
                                     focus={preview}
                                     rank={row.ranked ? n + 1 : undefined}
+                                    badge={badge?.(item)}
                                 />
                             ))}
                         </div>
@@ -175,6 +179,7 @@ export function Home({
                                         open={() => actions.open(item)}
                                         sourceName={sourceName(item)}
                                         focus={preview}
+                                        badge={badge?.(item)}
                                     />
                                 ))}
                             </div>

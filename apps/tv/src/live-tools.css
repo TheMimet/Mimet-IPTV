@@ -1,0 +1,116 @@
+/* Mimet live TV tools: now/next, catch-up, favorite order, stream health. */
+.channel-now {
+    color: var(--tv-muted);
+}
+.channel-dead {
+    color: #f5a524;
+}
+.channel.is-picked {
+    outline: 4px dashed var(--tv-brand, #e50914);
+    outline-offset: -4px;
+    background: var(--tv-control-hover);
+}
+.live-now-next {
+    margin: 12px 0 4px;
+    max-width: 1100px;
+    font-size: var(--tv-type-meta);
+}
+.live-now,
+.live-next {
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-wrap: wrap;
+    flex-wrap: wrap;
+    -webkit-align-items: center;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.live-now > *,
+.live-next > * {
+    margin-right: 14px;
+}
+.live-now-label {
+    padding: 2px 10px;
+    border-radius: 4px;
+    background: var(--tv-brand, #e50914);
+    color: #fff;
+    font-size: var(--tv-type-eyebrow);
+    letter-spacing: 0.08em;
+}
+.live-next .live-now-label {
+    background: #4d4d4d;
+}
+.live-now-bar {
+    display: inline-block;
+    width: 220px;
+    height: 6px;
+    border-radius: 3px;
+    background: #4d4d4d;
+    overflow: hidden;
+}
+.live-now-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--tv-brand, #e50914);
+}
+.health-notice {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    z-index: 30;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+    max-width: 1200px;
+    padding: 16px 28px;
+    border-radius: 8px;
+    background: rgba(20, 20, 20, 0.92);
+    border-left: 6px solid #f5a524;
+    font-size: var(--tv-type-meta);
+}
+.catchup-mark {
+    color: var(--tv-accent);
+}
+.catchup-play {
+    margin: 12px 0;
+}
+.poster-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--tv-brand, #e50914);
+    color: #fff;
+    font-size: var(--tv-type-eyebrow);
+    font-weight: bold;
+}
+.subtitle-search {
+    width: 1100px;
+    max-width: 90vw;
+}
+.subtitle-search ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 520px;
+    overflow-y: auto;
+}
+.subtitle-search li button {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+    text-align: left;
+}
+.subtitle-search .subtitle-offset {
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    margin: 12px 0;
+}
+.subtitle-search .subtitle-offset > * {
+    margin-right: 12px;
+}

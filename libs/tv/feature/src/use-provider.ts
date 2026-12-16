@@ -1,3 +1,4 @@
+import { withFavoriteChannels } from './channel-order';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
     catalogFingerprint,
@@ -60,6 +61,8 @@ export function useProvider(
     const provider = useRef<ProviderClient>();
     const callbacks = useRef(options);
     callbacks.current = options;
+    const favorites = useRef(data.favorites);
+    favorites.current = data.favorites;
     const active = data.sources.find((s) => s.id === data.activeId);
     const fingerprint = active
         ? JSON.stringify([
@@ -124,7 +127,11 @@ export function useProvider(
                     ),
                 }))
         );
-        provider.current = client;
+        provider.current = withFavoriteChannels(
+            client,
+            () => favorites.current,
+            snapshot.id
+        );
         setBusy(true);
         callbacks.current.report('');
         const attempt = { key: connectionKey, retry, items: active.m3uItems };

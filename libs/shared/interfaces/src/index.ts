@@ -144,3 +144,4 @@ export type {
 export * from './lib/phone-link';
 export * from './lib/watch-sync';
 export * from './lib/remote-link';
+export * from './lib/subtitle-search';

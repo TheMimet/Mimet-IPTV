@@ -2,13 +2,17 @@ import { useLayoutEffect } from 'preact/hooks';
 import { restoreFocus } from '@iptvnator/tv/ui';
 import type { RefObject } from 'preact';
 import type { VodSequence } from './use-vod-sequence';
-import { episodeCode, mediaTitle } from '@iptvnator/tv/util';
+import { catchupOf, episodeCode, mediaTitle } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import type { useLiveOverlay } from './live-overlay';
 import type { useSeriesDetails } from './use-series-details';
 import { UpNextCard, useUpNext } from './up-next-card';
 import { useMediaTracks } from './use-media-tracks';
 import { usePlayerExtras } from './use-player-extras';
+import { useNowNextFeed } from './use-now-next';
+import { useLiveHealth } from './use-live-health';
+import { HealthNotice, LiveNowNext } from './live-now-next';
+import { SubtitleSearchDialog, useSubtitleSearch } from './subtitle-search';
 import type { usePlayerControls } from './player-controls';
 import {
     isProgressSaveNoticeFocused,
@@ -45,6 +49,9 @@ export function NativePlayerView({
         tv.player.current?.lastPlayback?.url
     );
     const extras = usePlayerExtras(tv, video, !!overlay.panel);
+    useNowNextFeed(tv);
+    const health = useLiveHealth(tv);
+    const subtitles = useSubtitleSearch(video, current);
     const upNext = useUpNext(
         tv,
         video,
@@ -105,6 +112,8 @@ export function NativePlayerView({
             onClick={clickPicture}
         >
             <video ref={video} playsInline preload="metadata" />
+            {tv.fullscreen ? <HealthNotice message={health} /> : null}
+            {tv.fullscreen ? <SubtitleSearchDialog search={subtitles} /> : null}
             {tv.fullscreen && extras.channelEntry ? (
                 <div class="channel-entry" role="status">
                     {extras.channelEntry}
@@ -182,10 +191,13 @@ export function NativePlayerView({
                         <span class="eyebrow">
                             {current?.season
                                 ? `SEASON ${current.season} · EPISODE ${current.episode}`
-                                : 'MIMET IPTV'}
+                                : catchupOf(current)
+                                  ? `GERİ İZLEME · ${current?.categoryName ?? ''}`
+                                  : 'MIMET IPTV'}
                         </span>
                         <h1>{current && mediaTitle(current)}</h1>
                         <p class="player-source-name">{sourceName}</p>
+                        <LiveNowNext tv={tv} />
                         {current?.kind === 'episode' ? (
                             <p>{current.title}</p>
                         ) : null}
@@ -281,6 +293,15 @@ export function NativePlayerView({
                                             : tracks.textIndex >= 0
                                               ? `Altyazı · ${tracks.text[tracks.textIndex].label}`
                                               : 'Altyazı · Kapalı'}
+                                    </button>
+                                    <button
+                                        data-focus="player-subtitle-search"
+                                        class="player-track"
+                                        onClick={subtitles.show}
+                                    >
+                                        {subtitles.active
+                                            ? `Altyazı ara · ${subtitles.offset ? `${subtitles.offset > 0 ? '+' : ''}${subtitles.offset} sn` : 'açık'}`
+                                            : 'Altyazı ara'}
                                     </button>
                                 </>
                             ) : null}

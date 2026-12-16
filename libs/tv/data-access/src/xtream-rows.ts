@@ -33,6 +33,9 @@ const LIST_FIELDS = [
     'genre',
     'genres_str',
     'country',
+    // Mimet: catch-up (live channels that keep past broadcasts)
+    'tv_archive',
+    'tv_archive_duration',
 ] as const;
 
 const own = Object.prototype.hasOwnProperty;

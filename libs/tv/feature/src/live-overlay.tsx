@@ -4,6 +4,8 @@ import { focusKey, restoreFocus } from '@iptvnator/tv/ui';
 import { LiveChannels } from './live-channels';
 import { GridGuide } from './grid-guide';
 import { ProgrammeGuide } from './programme-guide';
+import { archiveDays, canCatchUp } from '@iptvnator/tv/util';
+import { playCatchUp } from './live-now-next';
 import { isProgressSaveNoticeFocused } from './progress-save-notice';
 import type { TvModel } from './use-tv';
 import type { useLiveBrowse } from './use-live-browse';
@@ -140,6 +142,21 @@ export function LiveOverlay({
                         enabled={tv.data.epg}
                         error={tv.epgError}
                         close={overlay.close}
+                        catchUp={
+                            tv.selected && archiveDays(tv.selected)
+                                ? {
+                                      can: (p) =>
+                                          canCatchUp(
+                                              tv.selected,
+                                              p,
+                                              Date.now()
+                                          ),
+                                      play: (p) =>
+                                          tv.selected &&
+                                          playCatchUp(tv, tv.selected, p),
+                                  }
+                                : undefined
+                        }
                     />
                 ) : (
                     <>
