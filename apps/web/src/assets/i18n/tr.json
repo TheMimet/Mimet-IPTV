@@ -2968,6 +2968,8 @@
         }
     },
     "MIMET_HOME": {
+        "NEW_EPISODE": "Yeni bölüm",
+        "NEW_EPISODES": "Yeni bölümler",
         "MORE": "Daha fazla",
         "NAV_FAVORITES": "Favoriler",
         "NAV_RECENT": "Geçmiş",
@@ -3013,6 +3015,7 @@
     "MIMET_PLAYER": {
         "SKIP_INTRO": "İntroyu atla",
         "NEXT_EPISODE": "Sonraki bölüm",
+        "LIVE_BACKUP": "{{failed}} yanıt vermedi. Yedek yayına geçildi: {{backup}}",
         "SUBTITLE_SEARCH": "İnternetten altyazı ara (OpenSubtitles)",
         "SUBTITLE_SEARCHING": "Aranıyor…",
         "SUBTITLE_NONE": "Bu başlık için altyazı bulunamadı.",

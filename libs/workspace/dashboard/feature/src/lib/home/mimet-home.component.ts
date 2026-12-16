@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     effect,
     inject,
     OnInit,
@@ -16,6 +17,7 @@ import {
     DashboardDataService,
     DashboardTrendingService,
     MimetCatalogRowsService,
+    MimetNewEpisodesService,
 } from '@iptvnator/workspace/dashboard/data-access';
 import { injectTranslationTick } from '@iptvnator/services';
 import { CinemaBillboardComponent } from './cinema/cinema-billboard.component';
@@ -27,6 +29,7 @@ import {
     favoriteCards,
     top10Cards,
 } from './cinema/cinema-cards';
+import type { CinemaCard } from './cinema/cinema-card.model';
 import { DashboardLiveEpgClock } from '../rails/dashboard-live-epg-clock';
 import { DashboardLiveEpgPresenter } from '../rails/dashboard-live-epg.presenter';
 import { DashboardPortalLiveEpgPresenter } from '../rails/dashboard-portal-live-epg.presenter';
@@ -139,6 +142,7 @@ export class MimetHomeComponent implements OnInit {
     readonly data = inject(DashboardDataService);
     private readonly trending = inject(DashboardTrendingService);
     private readonly catalogRows = inject(MimetCatalogRowsService);
+    private readonly newEpisodes = inject(MimetNewEpisodesService);
     private readonly playlists = this.store.selectSignal(
         selectAllPlaylistsMeta
     );
@@ -152,6 +156,7 @@ export class MimetHomeComponent implements OnInit {
         return sources.find((s) => s._id === picked) ?? sources[0] ?? null;
     });
     readonly searchOpen = signal(false);
+    private episodeCheckKey = '';
     readonly scrolled = signal(false);
 
     /** First M3U source that can be added as Xtream, when none exists yet. */
@@ -169,30 +174,89 @@ export class MimetHomeComponent implements OnInit {
         );
     };
 
-    readonly continueRow = computed(() => {
+    private readonly continueItems = computed(() => {
         const id = this.activeSource()?._id;
-        return continueCards(
-            this.data
-                .continueWatchingItems()
-                .filter((item) => item.playlist_id === id)
-                .slice(0, ROW_ITEM_LIMIT),
-            this.data,
-            this.kindLabel
+        return this.data
+            .continueWatchingItems()
+            .filter((item) => item.playlist_id === id)
+            .slice(0, ROW_ITEM_LIMIT);
+    });
+
+    private readonly favoriteItems = computed(() => {
+        const id = this.activeSource()?._id;
+        return this.data
+            .globalFavoriteItems()
+            .filter((item) => item.playlist_id === id && item.type !== 'live')
+            .slice(0, ROW_ITEM_LIMIT);
+    });
+
+    /** Series ids whose episode count grew since they were last opened. */
+    private readonly newSeries = computed(() => {
+        const id = this.activeSource()?._id ?? '';
+        return new Set(
+            [...this.continueItems(), ...this.favoriteItems()]
+                .filter((item) => item.type === 'series')
+                .map((item) => String(item.xtream_id))
+                .filter((seriesId) => this.newEpisodes.isNew(id, seriesId))
+        );
+    });
+
+    private badged(
+        items: readonly { type: string; xtream_id: string | number }[],
+        cards: CinemaCard[]
+    ): CinemaCard[] {
+        const fresh = this.newSeries();
+        if (fresh.size === 0) return cards;
+        this.languageTick();
+        const badge = this.translate.instant('MIMET_HOME.NEW_EPISODE');
+        return cards.map((card, index) =>
+            items[index]?.type === 'series' &&
+            fresh.has(String(items[index].xtream_id))
+                ? { ...card, badge }
+                : card
+        );
+    }
+
+    readonly continueRow = computed(() => {
+        const items = this.continueItems();
+        return this.badged(
+            items,
+            continueCards(items, this.data, this.kindLabel)
         );
     });
 
     readonly favoritesRow = computed(() => {
-        const id = this.activeSource()?._id;
-        return favoriteCards(
-            this.data
-                .globalFavoriteItems()
-                .filter(
-                    (item) => item.playlist_id === id && item.type !== 'live'
-                )
-                .slice(0, ROW_ITEM_LIMIT),
-            this.data,
-            this.kindLabel
+        const items = this.favoriteItems();
+        return this.badged(
+            items,
+            favoriteCards(items, this.data, this.kindLabel)
         );
+    });
+
+    /** "New episodes": followed series with episodes not seen yet. */
+    readonly newEpisodesRow = computed(() => {
+        const seen = new Set<string>();
+        const pick = <T extends { type: string; xtream_id: string | number }>(
+            items: readonly T[]
+        ) =>
+            items.filter((item) => {
+                const key = String(item.xtream_id);
+                if (item.type !== 'series' || seen.has(key)) return false;
+                seen.add(key);
+                return this.newSeries().has(key);
+            });
+        const fromContinue = pick(this.continueItems());
+        const fromFavorites = pick(this.favoriteItems());
+        return [
+            ...this.badged(
+                fromContinue,
+                continueCards(fromContinue, this.data, this.kindLabel)
+            ),
+            ...this.badged(
+                fromFavorites,
+                favoriteCards(fromFavorites, this.data, this.kindLabel)
+            ),
+        ].map((card) => ({ ...card, id: `new:${card.id}` }));
     });
 
     readonly top10Row = computed(() =>
@@ -256,6 +320,17 @@ export class MimetHomeComponent implements OnInit {
             const id = this.activeSource()?._id ?? null;
             untracked(() => void this.catalogRows.load(id));
         });
+        effect(() => {
+            const id = this.activeSource()?._id ?? null;
+            const series = [...this.continueItems(), ...this.favoriteItems()]
+                .filter((item) => item.type === 'series')
+                .map((item) => String(item.xtream_id));
+            const key = `${id}|${series.join(',')}`;
+            if (key === this.episodeCheckKey) return;
+            this.episodeCheckKey = key;
+            untracked(() => this.newEpisodes.check(id, series));
+        });
+        inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());
     }
 
     ngOnInit(): void {

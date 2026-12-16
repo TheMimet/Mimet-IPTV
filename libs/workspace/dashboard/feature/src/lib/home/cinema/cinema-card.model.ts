@@ -17,6 +17,8 @@ export interface CinemaCard {
     /** The round play button; defaults to the card link. */
     readonly playLink?: string[];
     readonly playState?: Record<string, unknown>;
+    /** Corner label on the poster, e.g. "New episode". */
+    readonly badge?: string | null;
 }
 
 export interface CinemaCardTarget {

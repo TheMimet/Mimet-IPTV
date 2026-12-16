@@ -115,6 +115,12 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
     readonly timeUpdate = output<PlayerTimeUpdate>();
     readonly playbackEnded = output<void>();
+    /**
+     * Mimet: the stream failed for good (an error, or a live stream that
+     * ended with no reconnect left). Live TV switches to a backup stream.
+     */
+    readonly playbackLost = output<void>();
+    private lostSessionId: string | null = null;
     readonly previousEpisodeRequested = output<void>();
     readonly nextEpisodeRequested = output<void>();
     /** Clean recording stop — the host answers with EPG stop enrichment. */
@@ -603,6 +609,17 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         effect(() => {
             this.overlayVisibility.overlayActive();
             this.controller.triggerBoundsSync();
+        });
+
+        effect(() => {
+            const session = this.session();
+            const lost =
+                !!session &&
+                !session.reconnect &&
+                (session.status === 'error' || this.isLiveEnded());
+            if (!lost || session.id === this.lostSessionId) return;
+            this.lostSessionId = session.id;
+            untracked(() => this.playbackLost.emit());
         });
 
         effect(() => {

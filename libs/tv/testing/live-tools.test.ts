@@ -18,6 +18,7 @@ import {
     recordCount,
     type Media,
 } from '@iptvnator/tv/util';
+import * as shared from '@iptvnator/shared/interfaces';
 import {
     cuesToVtt,
     parseSubtitles,
@@ -233,4 +234,25 @@ test('subtitle relay builds sorted OpenSubtitles queries and ranks Turkish first
         items.map((i: { id: string }) => i.id),
         ['2', '1']
     );
+});
+
+test('shared episode counts: count, badge and seen on the series page', () => {
+    assert.equal(shared.countEpisodes({ 1: [{}, {}], 2: [{}] }), 3);
+    assert.equal(shared.countEpisodes([{}, {}]), 2);
+    assert.equal(shared.countEpisodes(null), 0);
+    const memory = new Map<string, string>();
+    const store = {
+        getItem: (key: string) => memory.get(key) ?? null,
+        setItem: (key: string, value: string) => void memory.set(key, value),
+    };
+    const key = shared.episodeCountsKey('p1');
+    let counts = shared.recordCount({}, 's1', 3, 1);
+    counts = shared.recordCount(counts, 's1', 5, 2);
+    shared.writeEpisodeCounts(store, key, counts);
+    assert.ok(shared.hasNewEpisodes(shared.readEpisodeCounts(store, key).s1));
+    shared.seeSeriesEpisodes(store, 'p1', 's1', 5, 3);
+    assert.ok(!shared.hasNewEpisodes(shared.readEpisodeCounts(store, key).s1));
+    // A series never counted in the background is left alone.
+    shared.seeSeriesEpisodes(store, 'p1', 'other', 4, 3);
+    assert.equal(shared.readEpisodeCounts(store, key).other, undefined);
 });

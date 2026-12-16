@@ -50,6 +50,8 @@ import {
     type UpNextRailItem,
 } from '@iptvnator/ui/playback';
 import {
+    countEpisodes,
+    seeSeriesEpisodes,
     TmdbEnrichedCastMember,
     XtreamSerieDetails,
     XtreamSerieEpisode,
@@ -268,6 +270,19 @@ export class SerialDetailsComponent implements OnDestroy {
         effect(() => {
             const playlist = this.xtreamStore.currentPlaylist();
             this.currentPlaylistId.set(playlist?.id ?? '');
+        });
+
+        // Mimet: opening the series clears its "New episode" badge.
+        effect(() => {
+            const item = this.selectedItem();
+            const n = countEpisodes(item?.episodes);
+            if (item?.series_id && n > 0 && typeof localStorage !== 'undefined')
+                seeSeriesEpisodes(
+                    localStorage,
+                    this.currentPlaylistId(),
+                    String(item.series_id),
+                    n
+                );
         });
 
         // Initializes on first render and RE-initializes when the route

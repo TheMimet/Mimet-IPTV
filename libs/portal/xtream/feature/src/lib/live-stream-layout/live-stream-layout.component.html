@@ -183,6 +183,8 @@
                     [timelineSegments]="catchupTimelineSegments()"
                     [recordingMetadata]="recordingMetadata()"
                     (playbackStarted)="onInlinePlaybackStarted($event)"
+                    (playbackFailed)="onInlinePlaybackFailed()"
+                    (embeddedPlaybackLost)="onInlinePlaybackFailed()"
                     (externalFallbackRequested)="
                         handleExternalFallbackRequest($event)
                     "

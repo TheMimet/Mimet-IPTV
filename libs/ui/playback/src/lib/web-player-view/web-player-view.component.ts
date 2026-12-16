@@ -185,6 +185,8 @@ export class WebPlayerViewComponent implements OnDestroy {
     readonly alternativeSourceRequested = output<string>();
     readonly sourceCheckRequested = output<string>();
     readonly playbackFailed = output<PlaybackDiagnosticCode>();
+    /** Embedded MPV lost the stream for good (it raises no diagnostic). */
+    readonly embeddedPlaybackLost = output<void>();
     readonly playbackStarted = output<ResolvedPortalPlayback>();
     readonly playbackEnded = output<void>();
     readonly previousEpisodeRequested = output<void>();

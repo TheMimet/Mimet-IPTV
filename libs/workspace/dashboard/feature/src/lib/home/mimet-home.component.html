@@ -103,6 +103,13 @@
                     testId="mimet-continue-row"
                 />
             }
+            @if (newEpisodesRow().length > 0) {
+                <lib-cinema-row
+                    [label]="'MIMET_HOME.NEW_EPISODES' | translate"
+                    [cards]="newEpisodesRow()"
+                    testId="mimet-new-episodes-row"
+                />
+            }
             @if (top10Row().length >= 3) {
                 <lib-cinema-row
                     variant="top10"
