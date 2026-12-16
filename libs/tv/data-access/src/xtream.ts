@@ -16,6 +16,7 @@ import {
     identity,
     withSeriesContext,
 } from '@iptvnator/tv/util';
+import { catchupAddress, xtreamGuide } from './xtream-guide';
 import type { XtreamVodDetails } from '@iptvnator/shared/interfaces';
 import type { ProviderGateway } from './gateway';
 import { validList, type CatalogCache } from './catalog-cache';
@@ -366,15 +367,12 @@ export class XtreamProvider implements ProviderClient {
         );
         return result;
     }
-    async epg(item: Media, signal: AbortSignal) {
-        return (await this.client.epg(item.providerId, signal)).map((p) => ({
-            title: p.title,
-            description: p.description,
-            start: Date.parse(p.start),
-            end: Date.parse(p.stop),
-        }));
+    epg(item: Media, signal: AbortSignal) {
+        return xtreamGuide(this.client, item, signal);
     }
     async resolve(item: Media, signal: AbortSignal) {
+        const catchup = catchupAddress(this.client, item);
+        if (catchup) return { url: catchup };
         if (item.kind === 'live')
             return {
                 url: this.client.stream(

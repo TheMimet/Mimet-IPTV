@@ -125,6 +125,26 @@
                     }}</span>
                     <mat-icon>upload_file</mat-icon>
                 </button>
+                @if (controller().commands.loadSubtitleText) {
+                    <button
+                        type="button"
+                        class="player-settings__option player-settings__option--action"
+                        data-test-id="player-controls-search-subtitle"
+                        [attr.aria-expanded]="subtitleSearchOpen()"
+                        (click)="subtitleSearchOpen.set(!subtitleSearchOpen())"
+                    >
+                        <span>{{
+                            'MIMET_PLAYER.SUBTITLE_SEARCH' | translate
+                        }}</span>
+                        <mat-icon>travel_explore</mat-icon>
+                    </button>
+                    @if (subtitleSearchOpen()) {
+                        <app-subtitle-search-list
+                            [controller]="controller()"
+                            [mediaTitle]="mediaTitle()"
+                        />
+                    }
+                }
             }
 
             @if (capabilities().subtitleDelay) {

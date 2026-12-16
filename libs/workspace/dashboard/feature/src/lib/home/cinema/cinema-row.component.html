@@ -81,6 +81,11 @@
                                     }}</span>
                                 </span>
                             }
+                            @if (card.badge) {
+                                <span class="card__badge">{{
+                                    card.badge
+                                }}</span>
+                            }
                             @if (card.progress !== null) {
                                 <span class="card__progress">
                                     <span

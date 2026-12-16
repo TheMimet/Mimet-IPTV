@@ -1,4 +1,5 @@
 import {
+    formatXtreamCatchupStart,
     normalizeXtreamServerUrl,
     resolveXtreamPortalStatus,
     resolveXtreamServerTimezone,
@@ -130,6 +131,32 @@ export class XtreamClient extends XtreamEpgNormalizer {
             >[0],
             this.timezone
         );
+    }
+    /** Mimet: past and coming broadcasts, for channels with catch-up. */
+    async archiveEpg(id: string, signal: AbortSignal) {
+        const result = await this.request(
+            'get_simple_data_table',
+            { stream_id: id },
+            signal
+        );
+        return this.normalizeShortEpgItems(
+            result as Parameters<
+                XtreamEpgNormalizer['normalizeShortEpgItems']
+            >[0],
+            this.timezone
+        );
+    }
+    /** Mimet: the timeshift address of a broadcast (epoch ms). */
+    catchup(id: string, start: number, end: number): string {
+        if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
+            throw new Error('Provider did not supply a stream ID.');
+        const base = normalizeXtreamServerUrl(this.connection.url);
+        const minutes = Math.max(1, Math.round((end - start) / 60000));
+        const at = formatXtreamCatchupStart(
+            Math.floor(start / 1000),
+            this.timezone
+        );
+        return `${base}/timeshift/${encodeURIComponent(this.connection.username?.trim() ?? '')}/${encodeURIComponent(this.connection.password?.trim() ?? '')}/${minutes}/${at}/${id}.ts`;
     }
 }
 

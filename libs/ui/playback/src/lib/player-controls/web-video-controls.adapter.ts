@@ -48,6 +48,8 @@ export interface WebVideoControlsOptions extends WebVideoMetadataOptions {
     setSubtitleTrack?: (id: number) => void | Promise<void>;
     /** Opens the engine's subtitle file picker; loads + selects the pick. */
     addExternalSubtitleFile?: () => void;
+    /** Mimet: loads subtitle text found online and selects it. */
+    loadSubtitleText?: (text: string, name: string) => void;
     getSubtitleDelay?: () => number;
     setSubtitleDelay?: (seconds: number) => void | Promise<void>;
     /** Runtime gate for the delay UI (e.g. only once a file is loaded). */
@@ -230,6 +232,10 @@ export class WebVideoControlsAdapter implements PlayerController {
             } catch {
                 // A failed picker leaves the current tracks untouched.
             }
+        },
+        loadSubtitleText: (text, name) => {
+            this.opts.loadSubtitleText?.(text, name);
+            this.refresh();
         },
         setSubtitleDelay: (seconds) =>
             applyTrackSelection(this.opts.setSubtitleDelay, seconds, () =>

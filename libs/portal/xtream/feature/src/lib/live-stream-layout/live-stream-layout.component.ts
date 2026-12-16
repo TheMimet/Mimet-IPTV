@@ -106,6 +106,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import {
     EpgPreferencesService,
     DatabaseService,
+    NotificationService,
     ParentalLockService,
     RecordingsService,
     RuntimeCapabilitiesService,
@@ -135,6 +136,7 @@ import { scheduleKey } from './xtream-guide-schedules';
 import { retainXtreamPlayingSchedule } from './xtream-guide-now-playing';
 import { XtreamTuneRequests } from './xtream-tune-requests.service';
 import { readRefreshedLivePlayback } from './xtream-refreshed-live-playback';
+import { LiveBackupChain, liveChannelName } from './xtream-live-backup';
 import { toSharedEpgProgram } from '../portal-channels-list/epg-preview-program';
 
 const LIVE_CHANNEL_SORT_STORAGE_KEY = 'xtream-live-channel-sort-mode';
@@ -228,6 +230,8 @@ export class LiveStreamLayoutComponent
     private readonly databaseService = inject(DatabaseService);
     private readonly sourceActivity = inject(SourceActivityService);
     private readonly liveAutoOpenState = inject(LiveStreamAutoOpenStateService);
+    private readonly notifications = inject(NotificationService);
+    private readonly liveBackup = new LiveBackupChain();
     private readonly dataSource = inject(XTREAM_DATA_SOURCE, {
         optional: true,
     });
@@ -1106,7 +1110,8 @@ export class LiveStreamLayoutComponent
                 ? crypto.randomUUID()
                 : undefined;
         if (startPlayback && streamUrl) {
-            const providerCategoryId = this.runtime.supportsXtreamSqliteDataSource
+            const providerCategoryId = this.runtime
+                .supportsXtreamSqliteDataSource
                 ? this.readLiveProviderCategoryId(item)
                 : null;
             this.recordRecentItem(
@@ -1171,6 +1176,23 @@ export class LiveStreamLayoutComponent
             player.playback() === this.activePlayback() &&
             player.retryFailedPlayback()
         );
+    }
+
+    /** A live channel that fails to play switches to another stream of the same channel. */
+    onInlinePlaybackFailed(): void {
+        const failed = this.activeGuideItem();
+        if (!failed || !this.activePlayback()?.isLive) return;
+        if (this.activeCatchupProgram()) return;
+        const backup = this.liveBackup.next(failed, [
+            ...this.getVisibleChannels(),
+            ...(this.getAllLiveStreams() ?? []),
+        ]);
+        if (!backup) return;
+        this.notifications.info('MIMET_PLAYER.LIVE_BACKUP', {
+            failed: liveChannelName(failed),
+            backup: liveChannelName(backup),
+        });
+        this.playLive(backup, true);
     }
 
     onInlinePlaybackStarted(playback: ResolvedPortalPlayback): void {

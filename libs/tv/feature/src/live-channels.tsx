@@ -1,5 +1,11 @@
 import { ChannelLogo, Empty, VirtualCollection } from '@iptvnator/tv/ui';
 import type { TvModel } from './use-tv';
+import { FAVORITE_CHANNELS } from '@iptvnator/tv/util';
+import { favoriteChannels } from './channel-order';
+import { useChannelOrder } from './use-channel-order';
+import { cachedNowNext, useGuideRevision } from './use-now-next';
+import { NowLine } from './live-now-next';
+import { isDeadChannel } from './use-live-health';
 import { categoryKey, useLiveBrowse } from './use-live-browse';
 export function LiveChannels({
     tv,
@@ -10,13 +16,19 @@ export function LiveChannels({
     overlay?: boolean;
     browse: ReturnType<typeof useLiveBrowse>;
 }) {
+    const favorites = tv.route.category === FAVORITE_CHANNELS;
+    const order = useChannelOrder(tv, favorites && !browse.categoriesOpen);
+    useGuideRevision();
+    const shown = favorites
+        ? favoriteChannels(tv.data.favorites, tv.data.activeId)
+        : tv.catalog.items;
     const pinned =
         tv.playing &&
         tv.route.category === tv.playingCategory &&
-        !tv.catalog.items.some((item) => item.id === tv.playing?.id)
+        !shown.some((item) => item.id === tv.playing?.id)
             ? tv.playing
             : undefined;
-    const items = pinned ? [pinned, ...tv.catalog.items] : tv.catalog.items;
+    const items = pinned ? [pinned, ...shown] : shown;
     return (
         <section
             class="channel-pane"
@@ -37,12 +49,23 @@ export function LiveChannels({
                         {browse.categoryName}
                     </button>
                 )}
+                {order.enabled ? (
+                    <button
+                        data-focus="channel-order"
+                        aria-pressed={order.editing}
+                        onClick={order.toggle}
+                    >
+                        {order.editing ? '✓ Bitti' : '⇅ Sırayı düzenle'}
+                    </button>
+                ) : null}
                 <span class="muted">
-                    {browse.categoriesOpen
-                        ? 'Choose a category'
-                        : overlay
-                          ? 'OK: switch channel · Back: close'
-                          : 'OK: preview · OK again: fullscreen'}
+                    {order.editing
+                        ? 'OK: kanalı seç · ▲▼: taşı · OK: bırak'
+                        : browse.categoriesOpen
+                          ? 'Choose a category'
+                          : overlay
+                            ? 'OK: switch channel · Back: close'
+                            : 'OK: preview · OK again: fullscreen'}
                 </span>
             </div>
             <div
@@ -83,11 +106,13 @@ export function LiveChannels({
                         restoreScroll={browse.channelScroll}
                         render={(item, n) => (
                             <button
-                                class={`channel ${tv.playing?.id === item.id && tv.player.current?.hasConfirmedPlayback ? 'is-playing' : ''}`}
+                                class={`channel ${tv.playing?.id === item.id && tv.player.current?.hasConfirmedPlayback ? 'is-playing' : ''} ${order.picked === item.id ? 'is-picked' : ''}`}
                                 data-focus={item.id}
                                 aria-pressed={tv.selected?.id === item.id}
                                 onFocus={() => tv.setSelected(item)}
+                                onKeyDown={(event) => order.key(event, item)}
                                 onClick={() => {
+                                    if (order.editing) return order.pick(item);
                                     tv.setSelected(item);
                                     void tv.play(item);
                                 }}
@@ -101,18 +126,34 @@ export function LiveChannels({
                                 </span>
                                 <ChannelLogo src={item.poster} />
                                 <span>
-                                    <strong>{item.title}</strong>
+                                    <strong>
+                                        {isDeadChannel(item.id) ? (
+                                            <span
+                                                class="channel-dead"
+                                                title="Son denemede açılmadı"
+                                            >
+                                                ⚠{' '}
+                                            </span>
+                                        ) : null}
+                                        {item.title}
+                                    </strong>
                                     <small>
-                                        {tv.playing?.id === item.id
-                                            ? tv.player.current
-                                                  ?.hasConfirmedPlayback
-                                                ? '● Playing'
-                                                : 'Starting / paused'
-                                            : (tv.data.sources.find(
-                                                  (source) =>
-                                                      source.id ===
-                                                      item.sourceId
-                                              )?.name ?? 'Source unavailable')}
+                                        {cachedNowNext(item.id)?.now &&
+                                        tv.playing?.id !== item.id ? (
+                                            <NowLine id={item.id} />
+                                        ) : tv.playing?.id === item.id ? (
+                                            tv.player.current
+                                                ?.hasConfirmedPlayback ? (
+                                                '● Playing'
+                                            ) : (
+                                                'Starting / paused'
+                                            )
+                                        ) : (
+                                            (tv.data.sources.find(
+                                                (source) =>
+                                                    source.id === item.sourceId
+                                            )?.name ?? 'Source unavailable')
+                                        )}
                                     </small>
                                 </span>
                             </button>

@@ -34,7 +34,10 @@ export function ProgrammeGuide({
     sourceName,
     error,
     close,
+    catchUp,
 }: {
+    /** Mimet: plays a broadcast again when the channel keeps an archive. */
+    catchUp?: { can: (p: Program) => boolean; play: (p: Program) => void };
     programs: Program[];
     channel: Media | undefined;
     enabled: boolean;
@@ -62,13 +65,23 @@ export function ProgrammeGuide({
                         : error || 'No programme information supplied.'}
                 </p>
             ) : (
-                <ProgrammeSchedule key={channel?.id ?? ''} rows={rows} />
+                <ProgrammeSchedule
+                    key={channel?.id ?? ''}
+                    rows={rows}
+                    catchUp={catchUp}
+                />
             )}
         </div>
     );
 }
 
-function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
+function ProgrammeSchedule({
+    rows,
+    catchUp,
+}: {
+    rows: GuideProgram[];
+    catchUp?: { can: (p: Program) => boolean; play: (p: Program) => void };
+}) {
     const [now, setNow] = useState(Date.now);
     const [selection, setSelection] = useState(
         () => (programmeNow(rows, now) ?? rows[0]).id
@@ -232,7 +245,12 @@ function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
                                         data-focus={`guide-programme-${row.start}-${position}`}
                                         aria-pressed={row.id === selected.id}
                                         onFocus={() => choose(row)}
-                                        onClick={() => choose(row)}
+                                        onClick={() =>
+                                            row.id === selected.id &&
+                                            catchUp?.can(row)
+                                                ? catchUp.play(row)
+                                                : choose(row)
+                                        }
                                     >
                                         <time>
                                             {time(row.start)} – {time(row.end)}
@@ -240,6 +258,10 @@ function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
                                         <strong>{row.title}</strong>
                                         {row.start <= now && row.end > now ? (
                                             <small>Now playing</small>
+                                        ) : catchUp?.can(row) ? (
+                                            <small class="catchup-mark">
+                                                ⟲ Geri izlenebilir
+                                            </small>
                                         ) : null}
                                     </button>
                                 );
@@ -280,6 +302,15 @@ function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
                     <p class="muted">
                         {time(selected.start)} – {time(selected.end)}
                     </p>
+                    {catchUp?.can(selected) ? (
+                        <button
+                            class="primary catchup-play"
+                            data-focus="guide-catchup"
+                            onClick={() => catchUp.play(selected)}
+                        >
+                            {current ? '⟲ Baştan izle' : '⟲ Geri izle'}
+                        </button>
+                    ) : null}
                     <p>{selected.description || 'No description supplied.'}</p>
                 </div>
             </div>

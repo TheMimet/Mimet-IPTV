@@ -381,7 +381,9 @@
                             type="button"
                             class="player-controls__button"
                             data-test-id="player-controls-next-episode"
-                            [disabled]="vm.isLoading() || !state().canNextEpisode"
+                            [disabled]="
+                                vm.isLoading() || !state().canNextEpisode
+                            "
                             (click)="requestNextEpisode()"
                             [attr.aria-label]="
                                 'EMBEDDED_MPV.PLAYER.NEXT_EPISODE' | translate
@@ -593,6 +595,7 @@
             [subtitleSettings]="subtitleSettings"
             [mode]="layout.roomy() ? 'panel' : 'sheet'"
             [title]="'EMBEDDED_MPV.PLAYER.SETTINGS' | translate"
+            [mediaTitle]="mediaTitle()"
             (closeRequested)="settings.close()"
             (pointerenter)="chrome.onPointerEnter($event)"
             (pointermove)="chrome.onPointerMove($event)"

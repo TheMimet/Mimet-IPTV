@@ -14,6 +14,7 @@ import {
     type WatchAction,
     UserData,
     Media,
+    catchupOf,
 } from '@iptvnator/tv/util';
 /** Persisted state is published only after its transaction commits. */
 export function useUserData(
@@ -72,11 +73,16 @@ export function useUserData(
         player.current = new NativePlayer(
             video.current!,
             (p) =>
-                updateProgress(p.item.id, (d) =>
-                    d.sources.some((source) => source.id === p.item.sourceId)
-                        ? recordProgress(d, p)
-                        : d
-                ),
+                // A catch-up broadcast is not a title to continue later.
+                catchupOf(p.item)
+                    ? Promise.resolve()
+                    : updateProgress(p.item.id, (d) =>
+                          d.sources.some(
+                              (source) => source.id === p.item.sourceId
+                          )
+                              ? recordProgress(d, p)
+                              : d
+                      ),
             (message) => callbacks.current.report(message),
             () => callbacks.current.tick(),
             (message, retry, progress) =>

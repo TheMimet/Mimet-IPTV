@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import { restoreFocus } from '@iptvnator/tv/ui';
-import type { Media } from '@iptvnator/tv/util';
+import { FAVORITE_CHANNELS, type Media } from '@iptvnator/tv/util';
+import { favoriteChannels } from './channel-order';
 import type { TvModel } from './use-tv';
 
 /** Same rules as the desktop player: long episodes, first four minutes. */
@@ -102,7 +103,15 @@ export function usePlayerExtras(
             if (!model.fullscreen || playing?.kind !== 'live' || open) return;
             if ((event.target as Element | null)?.matches?.('input, textarea'))
                 return;
-            const list = model.route.view === 'live' ? model.catalog.items : [];
+            const list =
+                model.route.view !== 'live'
+                    ? []
+                    : model.route.category === FAVORITE_CHANNELS
+                      ? favoriteChannels(
+                            model.data.favorites,
+                            model.data.activeId
+                        )
+                      : model.catalog.items;
             const code = event.keyCode;
             const zap = (target?: Media) => {
                 if (!target || target.id === playing.id) return;

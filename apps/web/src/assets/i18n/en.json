@@ -2968,6 +2968,8 @@
         }
     },
     "MIMET_HOME": {
+        "NEW_EPISODE": "New episode",
+        "NEW_EPISODES": "New episodes",
         "MORE": "More",
         "NAV_FAVORITES": "Favorites",
         "NAV_RECENT": "History",
@@ -3012,7 +3014,16 @@
     },
     "MIMET_PLAYER": {
         "SKIP_INTRO": "Skip intro",
-        "NEXT_EPISODE": "Next episode"
+        "NEXT_EPISODE": "Next episode",
+        "LIVE_BACKUP": "{{failed}} did not respond. Switched to a backup stream: {{backup}}",
+        "SUBTITLE_SEARCH": "Find subtitles online (OpenSubtitles)",
+        "SUBTITLE_SEARCHING": "Searching…",
+        "SUBTITLE_NONE": "No subtitles found for this title.",
+        "SUBTITLE_NOT_CONFIGURED": "The subtitle service is not set up yet.",
+        "SUBTITLE_QUOTA": "Today's subtitle downloads are used up. Try again tomorrow.",
+        "SUBTITLE_FAILED": "Subtitles could not be loaded. Check the connection and retry.",
+        "SUBTITLE_LOADED": "Loaded: {{name}}. Adjust the timing with Subtitle delay below.",
+        "SUBTITLE_DOWNLOADS": "{{count}} downloads"
     },
     "MIMET_REMOTE": {
         "TITLE": "TV remote",

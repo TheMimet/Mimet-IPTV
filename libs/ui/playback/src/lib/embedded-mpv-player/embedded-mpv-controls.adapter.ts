@@ -259,6 +259,8 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
             )(id),
         addExternalSubtitleFile: () =>
             this.subtitleSettings.addExternalSubtitle(),
+        loadSubtitleText: (text, name) =>
+            this.subtitleSettings.addSubtitleText(text, name),
         setSubtitleDelay: (seconds) => this.subtitleSettings.setDelay(seconds),
         setSubtitleStyle: (style) => this.subtitleSettings.setStyle(style),
         setQualityLevel: () => undefined,

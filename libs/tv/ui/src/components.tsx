@@ -9,6 +9,7 @@ export function Poster({
     focusKey,
     focus,
     rank,
+    badge,
     ...attributes
 }: {
     item: Media;
@@ -20,6 +21,8 @@ export function Poster({
     focus?: (m: Media) => void;
     /** A place in a ranked row, shown as a large number. */
     rank?: number;
+    /** Mimet: a short corner label, such as "Yeni bölüm". */
+    badge?: string;
     'data-virtual-index'?: number;
 }) {
     if (item.kind === 'live')
@@ -46,6 +49,7 @@ export function Poster({
                 </span>
             ) : null}
             <span class="poster-art">
+                {badge ? <span class="poster-badge">{badge}</span> : null}
                 {item.poster ? (
                     <img
                         src={item.poster}

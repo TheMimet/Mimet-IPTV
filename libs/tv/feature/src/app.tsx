@@ -7,6 +7,7 @@ import { useLiveBrowse } from './use-live-browse';
 import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
+import { useNewEpisodes } from './use-new-episodes';
 import { openWhileFocused } from './nav-open';
 import { pickSurprise } from './home-surprise';
 import { StartupSplash, useStartupSplash } from './startup-splash';
@@ -126,6 +127,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         tv.data.tmdb
     );
     const splash = useStartupSplash(tv, homeRows);
+    const newEpisodes = useNewEpisodes(tv);
     const surprising = useRef<AbortController>();
     useEffect(() => {
         if (r.view !== 'home') surprising.current?.abort();
@@ -272,7 +274,12 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                     <Home
                         tv={display}
                         feature={feature}
-                        rows={homeRows}
+                        rows={
+                            newEpisodes.row
+                                ? [newEpisodes.row, ...homeRows]
+                                : homeRows
+                        }
+                        badge={newEpisodes.badge}
                         surprise={() => {
                             // One pick at a time; a second press waits for the first.
                             if (surprising.current) return;
