@@ -34,6 +34,11 @@ import {
     watchSyncKeyClass,
     type WatchSyncFavoriteMeta,
 } from './watch-sync-keys';
+import {
+    reminderFromSync,
+    reminderMeta,
+    type ProgramReminder,
+} from './program-reminders';
 export * from './watch-sync-keys';
 export * from './watch-sync-log';
 
@@ -48,7 +53,7 @@ export const WATCH_SYNC_PUSH_GAP_MS = 10 * 60 * 1000;
 export const WATCH_SYNC_PULL_GAP_MS = 60 * 1000;
 /** Positions closer than this count as the same place. */
 const SAME_PLACE_SECONDS = 5;
-const LEDGER_LIMIT = 1200;
+const LEDGER_LIMIT = 2500;
 const PUSH_LIMIT = 300;
 const KEY_ROUNDS = 1000;
 
@@ -115,6 +120,8 @@ export interface WatchSyncEntry {
     updated: number;
     meta?: WatchSyncMeta;
     favorite?: WatchSyncFavoriteMeta;
+    /** Programme reminder (`r:` keys), travels sealed. */
+    reminder?: ProgramReminder;
     /** Setting value (travels sealed). */
     tag?: string;
 }
@@ -346,6 +353,7 @@ export class WatchSync {
                 const sealed =
                     entry.meta ||
                     entry.favorite ||
+                    (entry.reminder ? reminderMeta(entry.reminder) : undefined) ||
                     (entry.tag !== undefined ? { v: entry.tag } : undefined);
                 if (sealed) item.m = sealPhoneLink(this.account.key, sealed);
                 return item;
@@ -415,6 +423,15 @@ export class WatchSync {
                     openPhoneLink(this.account.key, item.m)
                 );
                 if (meta) remote.favorite = meta;
+            }
+            if (kind === 'reminder' && remote.watched) {
+                const reminder = item.m
+                    ? reminderFromSync(
+                          item.k,
+                          openPhoneLink(this.account.key, item.m)
+                      )
+                    : null;
+                if (reminder) remote.reminder = reminder;
             }
             apply.push(remote);
         }

@@ -431,3 +431,17 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
         animation: none !important;
     }
 }
+
+// ─── Mimet: mini player ──────────────────────────────────────────────────────
+// The window shrinks to a corner (mimet.events.ts); only the embedded player
+// stays, filling it. Toggled by MimetWindowExtras.
+body.mimet-mini-player app-embedded-mpv-player {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    z-index: 2147483000;
+    background: #000;
+}

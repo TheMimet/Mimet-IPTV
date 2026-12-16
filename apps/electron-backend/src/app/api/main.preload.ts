@@ -12,7 +12,10 @@ import type {
     XtreamCatalogStateCondition,
     XtreamStartupRefreshCondition,
 } from '@iptvnator/shared/interfaces';
-import type { SourceProbeContext } from '@iptvnator/shared/interfaces';
+import type {
+    MimetScheduledRecording,
+    SourceProbeContext,
+} from '@iptvnator/shared/interfaces';
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import {
     APP_MENU_OPEN,
@@ -717,6 +720,16 @@ const electronApi: ElectronBridgeApi = {
         filePath: string
     ): Promise<EmbeddedMpvSession | null> =>
         ipcRenderer.invoke('EMBEDDED_MPV_ADD_SUBTITLE', sessionId, filePath),
+    mimetScheduleRecording: (item: MimetScheduledRecording) =>
+        ipcRenderer.invoke('MIMET_RECORDING_SCHEDULE', item),
+    mimetCancelRecording: (id: string) =>
+        ipcRenderer.invoke('MIMET_RECORDING_CANCEL', id),
+    mimetListScheduledRecordings: () =>
+        ipcRenderer.invoke('MIMET_RECORDING_LIST'),
+    mimetSetMiniPlayer: (on: boolean) =>
+        ipcRenderer.invoke('MIMET_MINI_PLAYER', on),
+    mimetNightMode: (on?: boolean) =>
+        ipcRenderer.invoke('MIMET_NIGHT_MODE', on),
     addEmbeddedMpvSubtitleText: (
         sessionId: string,
         text: string,

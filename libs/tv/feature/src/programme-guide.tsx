@@ -15,6 +15,11 @@ import {
     useState,
 } from 'preact/hooks';
 
+type Reminders = {
+    can: (p: Program) => boolean;
+    has: (p: Program) => boolean;
+    toggle: (p: Program) => boolean;
+};
 const time = (value: number) =>
     new Date(value).toLocaleTimeString([], {
         hour: '2-digit',
@@ -35,7 +40,10 @@ export function ProgrammeGuide({
     error,
     close,
     catchUp,
+    reminder,
 }: {
+    /** Mimet: "Hatırlat" for a broadcast that has not started. */
+    reminder?: Reminders;
     /** Mimet: plays a broadcast again when the channel keeps an archive. */
     catchUp?: { can: (p: Program) => boolean; play: (p: Program) => void };
     programs: Program[];
@@ -69,6 +77,7 @@ export function ProgrammeGuide({
                     key={channel?.id ?? ''}
                     rows={rows}
                     catchUp={catchUp}
+                    reminder={reminder}
                 />
             )}
         </div>
@@ -78,7 +87,9 @@ export function ProgrammeGuide({
 function ProgrammeSchedule({
     rows,
     catchUp,
+    reminder,
 }: {
+    reminder?: Reminders;
     rows: GuideProgram[];
     catchUp?: { can: (p: Program) => boolean; play: (p: Program) => void };
 }) {
@@ -249,14 +260,21 @@ function ProgrammeSchedule({
                                             row.id === selected.id &&
                                             catchUp?.can(row)
                                                 ? catchUp.play(row)
-                                                : choose(row)
+                                                : row.id === selected.id &&
+                                                    reminder?.can(row)
+                                                  ? reminder.toggle(row)
+                                                  : choose(row)
                                         }
                                     >
                                         <time>
                                             {time(row.start)} – {time(row.end)}
                                         </time>
                                         <strong>{row.title}</strong>
-                                        {row.start <= now && row.end > now ? (
+                                        {reminder?.has(row) ? (
+                                            <small class="reminder-mark">
+                                                ● Hatırlatılacak
+                                            </small>
+                                        ) : row.start <= now && row.end > now ? (
                                             <small>Now playing</small>
                                         ) : catchUp?.can(row) ? (
                                             <small class="catchup-mark">
@@ -309,6 +327,17 @@ function ProgrammeSchedule({
                             onClick={() => catchUp.play(selected)}
                         >
                             {current ? '⟲ Baştan izle' : '⟲ Geri izle'}
+                        </button>
+                    ) : null}
+                    {reminder?.can(selected) ? (
+                        <button
+                            class={`primary reminder-toggle ${reminder.has(selected) ? 'is-on' : ''}`}
+                            data-focus="guide-reminder"
+                            onClick={() => reminder.toggle(selected)}
+                        >
+                            {reminder.has(selected)
+                                ? 'Hatırlatmayı kaldır'
+                                : 'Hatırlat · 5 dk önce'}
                         </button>
                     ) : null}
                     <p>{selected.description || 'No description supplied.'}</p>

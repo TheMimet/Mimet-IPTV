@@ -2,7 +2,17 @@ import type { EpgProgram } from '@iptvnator/shared/interfaces';
 
 export interface EpgProgramActivationEvent {
     program: EpgProgram;
-    type: 'live' | 'timeshift' | 'copy-catchup-url' | 'download-catchup';
+    type:
+        | 'live'
+        | 'timeshift'
+        | 'copy-catchup-url'
+        | 'download-catchup'
+        /** Mimet: reminder before the start / scheduled recording (PC). */
+        | 'remind'
+        | 'record';
+    /** Start and end as shown in the list (offset applied), for Mimet actions. */
+    startMs?: number;
+    stopMs?: number;
 }
 
 /** Keep archive actions independent from selection and playback actions. */

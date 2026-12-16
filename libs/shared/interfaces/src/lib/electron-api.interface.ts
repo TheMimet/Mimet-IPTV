@@ -15,6 +15,7 @@ import type {
     DownloadRecoveryResult,
     DownloadContentType,
 } from './catchup-download.interface';
+import type { MimetScheduledRecording } from './mimet-desktop';
 import {
     EmbeddedMpvBounds,
     EmbeddedMpvRecordingStartOptions,
@@ -1494,6 +1495,16 @@ export interface ElectronBridgeApi {
         sessionId: string,
         filePath: string
     ) => Promise<EmbeddedMpvSession | null>;
+    /** Mimet: recordings scheduled from the programme guide. */
+    mimetScheduleRecording?: (
+        item: MimetScheduledRecording
+    ) => Promise<MimetScheduledRecording[]>;
+    mimetCancelRecording?: (id: string) => Promise<MimetScheduledRecording[]>;
+    mimetListScheduledRecordings?: () => Promise<MimetScheduledRecording[]>;
+    /** Mimet: small always-on-top window in the corner (picture in picture). */
+    mimetSetMiniPlayer?: (on: boolean) => Promise<boolean>;
+    /** Mimet: night mode for embedded MPV; reads it when `on` is left out. */
+    mimetNightMode?: (on?: boolean) => Promise<boolean>;
     /** Mimet: loads subtitle text (SRT/VTT) found online, via a temp file. */
     addEmbeddedMpvSubtitleText?: (
         sessionId: string,

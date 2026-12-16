@@ -53,6 +53,20 @@
             >
         </button>
     }
+    @if (hideAction() !== null) {
+        <button
+            mat-menu-item
+            type="button"
+            data-testid="channel-hide"
+            (click)="hideToggled.emit()"
+        >
+            <mat-icon>{{ hideAction() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            <span>{{
+                (hideAction() ? 'MIMET.HIDDEN.SHOW_CHANNEL' : 'MIMET.HIDDEN.HIDE_CHANNEL')
+                    | translate
+            }}</span>
+        </button>
+    }
     @if (showRemoveFromHistory()) {
         @if (hasLeadingRows()) {
             <mat-divider />

@@ -38,6 +38,8 @@ const acgGroups = {
     'com.palm.connectionmanager': 'network.query',
     // selectTrack and setSubtitleEnable (audio and subtitle choice).
     'com.webos.media': 'public',
+    // launch: opens a trailer in the YouTube app.
+    'com.webos.applicationManager': 'application.launcher',
 };
 const lunaServices = new Set(
     [...appCode.matchAll(/luna:\/\/([\w.-]+)\//g)].map((match) => match[1])

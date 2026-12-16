@@ -6,6 +6,7 @@ import { GridGuide } from './grid-guide';
 import { ProgrammeGuide } from './programme-guide';
 import { archiveDays, canCatchUp } from '@iptvnator/tv/util';
 import { playCatchUp } from './live-now-next';
+import { useGuideReminders } from './use-reminders';
 import { isProgressSaveNoticeFocused } from './progress-save-notice';
 import type { TvModel } from './use-tv';
 import type { useLiveBrowse } from './use-live-browse';
@@ -111,6 +112,7 @@ export function LiveOverlay({
     browse: Browse;
     overlay: ReturnType<typeof useLiveOverlay>;
 }) {
+    const reminder = useGuideReminders(tv.selected);
     if (!overlay.panel) return null;
     return (
         <div class={`live-overlay ${overlay.panel}-overlay`}>
@@ -142,6 +144,7 @@ export function LiveOverlay({
                         enabled={tv.data.epg}
                         error={tv.epgError}
                         close={overlay.close}
+                        reminder={reminder}
                         catchUp={
                             tv.selected && archiveDays(tv.selected)
                                 ? {

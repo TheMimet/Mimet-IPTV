@@ -593,6 +593,60 @@
                         }}</mat-icon>
                     </button>
 
+                    @if (mimetWindow.available) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="embedded-mpv-player__control-button"
+                            [class.mimet-on]="mimetWindow.nightMode()"
+                            data-test-id="mimet-night-mode"
+                            (click)="mimetWindow.toggleNightMode()"
+                            [attr.aria-label]="
+                                (mimetWindow.nightMode()
+                                    ? 'MIMET_PLAYER.NIGHT_MODE_OFF'
+                                    : 'MIMET_PLAYER.NIGHT_MODE_ON'
+                                ) | translate
+                            "
+                            [matTooltip]="
+                                (mimetWindow.nightMode()
+                                    ? 'MIMET_PLAYER.NIGHT_MODE_OFF'
+                                    : 'MIMET_PLAYER.NIGHT_MODE_ON'
+                                ) | translate
+                            "
+                            matTooltipPosition="above"
+                        >
+                            <mat-icon>{{
+                                mimetWindow.nightMode() ? 'bedtime' : 'bedtime_off'
+                            }}</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="embedded-mpv-player__control-button"
+                            data-test-id="mimet-mini-player"
+                            (click)="mimetWindow.toggleMiniPlayer()"
+                            [attr.aria-label]="
+                                (mimetWindow.miniPlayer()
+                                    ? 'MIMET_PLAYER.MINI_PLAYER_OFF'
+                                    : 'MIMET_PLAYER.MINI_PLAYER_ON'
+                                ) | translate
+                            "
+                            [matTooltip]="
+                                (mimetWindow.miniPlayer()
+                                    ? 'MIMET_PLAYER.MINI_PLAYER_OFF'
+                                    : 'MIMET_PLAYER.MINI_PLAYER_ON'
+                                ) | translate
+                            "
+                            matTooltipPosition="above"
+                        >
+                            <mat-icon>{{
+                                mimetWindow.miniPlayer()
+                                    ? 'open_in_full'
+                                    : 'picture_in_picture_alt'
+                            }}</mat-icon>
+                        </button>
+                    }
+
                     <!-- Last, so it stays where the strip showed it. -->
                     @if (mimetExtras.actionVisible()) {
                         <ng-container [ngTemplateOutlet]="mimetAction" />

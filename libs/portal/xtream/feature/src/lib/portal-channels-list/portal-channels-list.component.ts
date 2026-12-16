@@ -107,6 +107,8 @@ interface XtreamCategoryLike {
     readonly id?: string | number;
 }
 
+import { MimetHiddenChannels } from './mimet-hidden-channels';
+
 @Component({
     selector: 'app-portal-channels-list',
     templateUrl: './portal-channels-list.component.html',
@@ -181,8 +183,33 @@ export class PortalChannelsListComponent implements OnDestroy {
             return override;
         }
 
-        return this.xtreamStore.selectItemsFromSelectedCategory() as XtreamChannelListItem[];
+        return this.mimetHidden.filter(
+            this.xtreamStore.selectItemsFromSelectedCategory() as XtreamChannelListItem[],
+            this.xtreamStore.currentPlaylist()?.id
+        );
     });
+    /** Mimet: hidden channels (context menu "Kanalı gizle"). */
+    readonly mimetHidden = new MimetHiddenChannels();
+    readonly hiddenChannelCount = computed(
+        () => this.mimetHidden.ids(this.xtreamStore.currentPlaylist()?.id).size
+    );
+    contextChannelHidden(): boolean | null {
+        const channel = this.contextMenuChannel();
+        return channel && this.getContentTypeForItem(channel) === 'live'
+            ? this.mimetHidden.isHidden(
+                  this.xtreamStore.currentPlaylist()?.id,
+                  channel.xtream_id
+              )
+            : null;
+    }
+    toggleContextChannelHidden(): void {
+        const channel = this.contextMenuChannel();
+        if (channel)
+            this.mimetHidden.toggle(
+                this.xtreamStore.currentPlaylist()?.id,
+                channel.xtream_id
+            );
+    }
     readonly sortedChannels = computed(() => {
         const mode = this.sortMode();
         const channels = this.channels();

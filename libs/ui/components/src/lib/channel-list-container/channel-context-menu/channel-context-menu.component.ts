@@ -44,12 +44,15 @@ export class ChannelContextMenuComponent {
         null
     );
     readonly showRemoveFromHistory = input(false);
+    /** Mimet: "Kanalı gizle" (false) / "Kanalı tekrar göster" (true); no row while null. */
+    readonly hideAction = input<boolean | null>(null);
 
     readonly mapEpg = output<void>();
     readonly details = output<void>();
     readonly openInPlaylist = output<void>();
     readonly favoriteFolderRequested = output<FavoriteFolderMenuAction>();
     readonly removeFromHistory = output<void>();
+    readonly hideToggled = output<void>();
 
     protected readonly position = signal({ x: '0px', y: '0px' });
     protected readonly hasLeadingRows = computed(
@@ -57,7 +60,8 @@ export class ChannelContextMenuComponent {
             this.showMapEpg() ||
             this.showDetails() ||
             this.openInPlaylistName() !== null ||
-            this.favoriteFolderAction() !== null
+            this.favoriteFolderAction() !== null ||
+            this.hideAction() !== null
     );
 
     private readonly trigger = viewChild.required(MatMenuTrigger);

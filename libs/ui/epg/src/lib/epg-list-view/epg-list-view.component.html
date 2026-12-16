@@ -219,6 +219,18 @@
                                 (activate)="onRowActivate(row)"
                                 (watch)="onWatch(row)"
                                 (info)="openDetails(row)"
+                                [reminder]="
+                                    reminderStarts()
+                                        ? reminderStarts()!.includes(row.startMs)
+                                        : null
+                                "
+                                [recording]="
+                                    recordStarts()
+                                        ? recordStarts()!.includes(row.startMs)
+                                        : null
+                                "
+                                (remind)="onMimetAction(row, 'remind')"
+                                (record)="onMimetAction(row, 'record')"
                             />
                         }
                     </div>

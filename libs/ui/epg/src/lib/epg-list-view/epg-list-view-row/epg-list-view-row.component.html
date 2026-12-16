@@ -48,6 +48,47 @@
         </button>
     }
 
+    @if (r.when !== 'past' && recording() !== null) {
+        <button
+            type="button"
+            class="icbtn mimet-record"
+            [class.is-on]="recording()"
+            (click)="onRecord($event)"
+            [attr.aria-label]="
+                (recording() ? 'MIMET.RECORD.CANCEL' : 'MIMET.RECORD.SCHEDULE')
+                    | translate
+            "
+            [attr.title]="
+                (recording() ? 'MIMET.RECORD.CANCEL' : 'MIMET.RECORD.SCHEDULE')
+                    | translate
+            "
+        >
+            <mat-icon>{{
+                recording() ? 'radio_button_checked' : 'fiber_manual_record'
+            }}</mat-icon>
+        </button>
+    }
+    @if (r.when === 'future' && reminder() !== null) {
+        <button
+            type="button"
+            class="icbtn mimet-remind"
+            [class.is-on]="reminder()"
+            (click)="onRemind($event)"
+            [attr.aria-label]="
+                (reminder() ? 'MIMET.REMIND.CANCEL' : 'MIMET.REMIND.SET')
+                    | translate
+            "
+            [attr.title]="
+                (reminder() ? 'MIMET.REMIND.CANCEL' : 'MIMET.REMIND.SET')
+                    | translate
+            "
+        >
+            <mat-icon>{{
+                reminder() ? 'notifications_active' : 'notification_add'
+            }}</mat-icon>
+        </button>
+    }
+
     <button
         type="button"
         class="icbtn"

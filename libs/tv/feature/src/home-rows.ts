@@ -148,7 +148,7 @@ export async function matchInOnePass(
     return items;
 }
 
-async function matchBySearch(
+export async function matchBySearch(
     client: ProviderClient,
     wanted: Wanted[],
     signal: AbortSignal

@@ -99,6 +99,10 @@ export class EpgListViewComponent {
     /** Same as the timeline's: renders the Guide action only when the host can open the programme guide. */
     readonly guideAvailable = input(false);
 
+    /** Mimet: starts with a reminder; null hides the reminder buttons. */
+    readonly reminderStarts = input<number[] | null>(null);
+    /** Mimet: starts with a scheduled recording; null hides those buttons. */
+    readonly recordStarts = input<number[] | null>(null);
     readonly programActivated = output<EpgProgramActivationEvent>();
     readonly returnToLive = output<void>();
     readonly selectedDateChange = output<string>();
@@ -290,6 +294,15 @@ export class EpgListViewComponent {
     onWatch(row: EpgListRow): void {
         this.selectedKey.set(row.key);
         this.programActivated.emit({ program: row.program, type: 'timeshift' });
+    }
+
+    onMimetAction(row: EpgListRow, type: 'remind' | 'record'): void {
+        this.programActivated.emit({
+            program: row.program,
+            type,
+            startMs: row.startMs,
+            stopMs: row.stopMs,
+        });
     }
 
     openDetails(row: EpgListRow): void {

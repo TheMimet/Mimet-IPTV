@@ -3000,7 +3000,9 @@
         "SEARCH_OPEN": "Ara",
         "MOVIE": "Film",
         "SERIES_ONE": "Dizi",
-        "NEXT_EPISODE": "Sıradaki: {{episode}}"
+        "NEXT_EPISODE": "Sıradaki: {{episode}}",
+        "SUGGESTIONS": "Sana özel öneriler",
+        "SUGGESTIONS_BECAUSE": "Bunu sevdiysen: {{title}}"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",
@@ -3023,7 +3025,11 @@
         "SUBTITLE_QUOTA": "Bugünkü altyazı indirme hakkı doldu. Yarın tekrar deneyin.",
         "SUBTITLE_FAILED": "Altyazı alınamadı. Bağlantıyı kontrol edip tekrar deneyin.",
         "SUBTITLE_LOADED": "Yüklendi: {{name}}. Zamanlamayı aşağıdaki Altyazı gecikmesi ile ayarlayın.",
-        "SUBTITLE_DOWNLOADS": "{{count}} indirme"
+        "SUBTITLE_DOWNLOADS": "{{count}} indirme",
+        "NIGHT_MODE_ON": "Gece modu: sesi dengele",
+        "NIGHT_MODE_OFF": "Gece modunu kapat",
+        "MINI_PLAYER_ON": "Küçük pencere",
+        "MINI_PLAYER_OFF": "Küçük pencereden çık"
     },
     "MIMET_REMOTE": {
         "TITLE": "TV kumandası",
@@ -3054,5 +3060,29 @@
         "SENT": "\"{{title}}\" TV'ye gönderildi",
         "TOO_FAST": "Çok hızlı basıldı, birkaç saniye bekleyip tekrar dene.",
         "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et."
+    },
+    "MIMET": {
+        "HIDDEN": {
+            "HIDE_AGAIN": "Gizlenenleri sakla",
+            "SHOW_HIDDEN": "Gizlenenleri göster ({{count}})",
+            "SHOW_CHANNEL": "Kanalı göster",
+            "HIDE_CHANNEL": "Kanalı gizle"
+        },
+        "REMIND": {
+            "SET": "Hatırlat",
+            "CANCEL": "Hatırlatmayı kaldır",
+            "ADDED": "Hatırlatıcı kuruldu. Program başlamadan 5 dakika önce haber vereceğim.",
+            "REMOVED": "Hatırlatıcı kaldırıldı.",
+            "IN_MINUTES": "{{minutes}} dk sonra başlıyor",
+            "STARTED": "başladı",
+            "WATCH": "İzle"
+        },
+        "RECORD": {
+            "SCHEDULE": "Kaydet",
+            "CANCEL": "Kaydı iptal et",
+            "ADDED": "Kayıt planlandı. Bilgisayar ve uygulama açık kaldıkça program kaydedilecek.",
+            "REMOVED": "Planlı kayıt iptal edildi.",
+            "FAILED": "Kayıt planlanamadı."
+        }
     }
 }

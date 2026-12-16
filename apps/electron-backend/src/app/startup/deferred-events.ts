@@ -53,6 +53,10 @@ import { finishStartupAfterFirstLoad } from './finish-startup';
 import { scheduleDeferredFixPath } from './login-shell-path';
 import { stopHostedServerForRestart } from '../services/hosted-server.service';
 import { registerSourceSyncEvents } from '../events/source-sync.events';
+import {
+    bootstrapMimetEvents,
+    shutdownMimetEvents,
+} from '../events/mimet.events';
 
 export { scheduleDeferredFixPath };
 
@@ -104,6 +108,7 @@ export function bootstrapDeferredEvents(
     DatabaseEvents.bootstrapDatabaseEvents();
     EpgEvents.bootstrapEpgEvents();
     RemoteControlEvents.bootstrapRemoteControlEvents();
+    bootstrapMimetEvents();
 
     // Keep the downloads broadcaster bound to the live window. macOS can
     // rebuild the window while the process runs, and a stale reference
@@ -122,6 +127,7 @@ export { finishStartupAfterFirstLoad };
  * within the worker client's bounded budgets; never rejects.
  */
 export function shutdownDeferredServices(): Promise<void> {
+    shutdownMimetEvents();
     shutdownEmbeddedMpv();
     shutdownMpvSession();
     shutdownVlcSession();

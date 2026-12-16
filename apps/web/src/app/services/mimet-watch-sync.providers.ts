@@ -17,8 +17,19 @@ const START_DELAY_MS = 4000;
 export function provideMimetWatchSync() {
     return provideAppInitializer(() => {
         const window = inject(DOCUMENT).defaultView;
-        if (!window || !watchSyncEndpoint(window)) return;
+        if (!window) return;
         const injector = inject(EnvironmentInjector);
+        // Programme reminders work without the sync service too.
+        window.setTimeout(() => {
+            import('./mimet-reminder-alerts')
+                .then(({ MimetReminderAlerts }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetReminderAlerts().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }, START_DELAY_MS);
+        if (!watchSyncEndpoint(window)) return;
         window.setTimeout(() => {
             import('./mimet-watch-sync')
                 .then(({ MimetWatchSync }) =>

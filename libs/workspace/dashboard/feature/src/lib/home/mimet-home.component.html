@@ -118,6 +118,13 @@
                     testId="mimet-top10-row"
                 />
             }
+            @if (suggestionRow().length >= 3) {
+                <lib-cinema-row
+                    [label]="suggestionLabel()"
+                    [cards]="suggestionRow()"
+                    testId="mimet-suggestions-row"
+                />
+            }
             @if (favoritesRow().length > 0) {
                 <lib-cinema-row
                     [label]="'MIMET_HOME.FAVORITES' | translate"

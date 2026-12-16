@@ -1,4 +1,18 @@
 <div class="channels-list">
+    @if (hiddenChannelCount() > 0 && !channelsOverride()) {
+        <button
+            type="button"
+            class="mimet-hidden-toggle"
+            (click)="mimetHidden.showHidden.set(!mimetHidden.showHidden())"
+        >
+            {{
+                mimetHidden.showHidden()
+                    ? ('MIMET.HIDDEN.HIDE_AGAIN' | translate)
+                    : ('MIMET.HIDDEN.SHOW_HIDDEN'
+                      | translate: { count: hiddenChannelCount() })
+            }}
+        </button>
+    }
     @if (isSelectedTypeContentLoading()) {
         <div class="channels-loading-state" aria-live="polite">
             <div class="channels-loading-state__copy">
@@ -50,10 +64,14 @@
                 [showFavoriteButton]="true"
                 [showProgramInfoButton]="true"
                 [showDetailsContextMenu]="supportsEpgMapping"
-                [showContextMenuButton]="
-                    showFavoriteFolderMenu() &&
-                    getContentTypeForItem(item) === 'live'
+                [class.mimet-hidden-channel]="
+                    mimetHidden.showHidden() &&
+                    mimetHidden.isHidden(
+                        xtreamStore.currentPlaylist()?.id,
+                        item.xtream_id
+                    )
                 "
+                [showContextMenuButton]="getContentTypeForItem(item) === 'live'"
                 [isFavorite]="favorites.get(favoriteKeyFor(item)) ?? false"
                 [canFavorite]="favoritesReady"
                 (clicked)="playClicked.emit(item)"
@@ -69,6 +87,8 @@
             [favoriteFolderAction]="favoriteFolderMenuAction()"
             (mapEpg)="openEpgMapping()"
             (favoriteFolderRequested)="openFavoriteFolderMenu($event)"
+            [hideAction]="contextChannelHidden()"
+            (hideToggled)="toggleContextChannelHidden()"
         />
     } @else {
         <app-state-view

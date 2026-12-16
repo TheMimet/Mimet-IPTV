@@ -18,6 +18,7 @@ import { useGridNavigation } from './use-grid-navigation';
 import { GridGuideRows } from './grid-guide-rows';
 import type { useCatalog } from './use-catalog';
 import type { TvModel } from './use-tv';
+import { useGuideReminders } from './use-reminders';
 
 export function GridSchedule({
     tv,
@@ -86,6 +87,7 @@ export function GridSchedule({
     ]);
     const channel = items[navigation.selection.row];
     const schedule = guide.schedules.get(channel?.id);
+    const reminder = useGuideReminders(channel);
     const program =
         schedule?.programs.find(
             (p) =>
@@ -270,6 +272,17 @@ export function GridSchedule({
                     >
                         Back to programmes ↑
                     </button>
+                    {program && reminder?.can(program) ? (
+                        <button
+                            class={`reminder-toggle ${reminder.has(program) ? 'is-on' : ''}`}
+                            data-focus="grid-reminder"
+                            onClick={() => reminder.toggle(program)}
+                        >
+                            {reminder.has(program)
+                                ? '● Hatırlatmayı sil'
+                                : 'Hatırlat · 5 dk önce'}
+                        </button>
+                    ) : null}
                     {!unavailable ? (
                         <button onClick={guide.retry}>Refresh guide</button>
                     ) : null}

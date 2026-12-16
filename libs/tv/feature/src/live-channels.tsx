@@ -7,6 +7,8 @@ import { cachedNowNext, useGuideRevision } from './use-now-next';
 import { NowLine } from './live-now-next';
 import { isDeadChannel } from './use-live-health';
 import { categoryKey, useLiveBrowse } from './use-live-browse';
+import { useState } from 'preact/hooks';
+import { hideCategory, hideChannel } from './hidden-content';
 export function LiveChannels({
     tv,
     browse,
@@ -18,6 +20,11 @@ export function LiveChannels({
 }) {
     const favorites = tv.route.category === FAVORITE_CHANNELS;
     const order = useChannelOrder(tv, favorites && !browse.categoriesOpen);
+    // Mimet: "Gizle" mode, OK removes a category or channel from the lists.
+    const [hiding, setHiding] = useState(false);
+    const hide = (done: boolean) => {
+        if (!done) tv.setError('Gizlenemedi. TV hafızası dolu.');
+    };
     useGuideRevision();
     const shown = favorites
         ? favoriteChannels(tv.data.favorites, tv.data.activeId)
@@ -58,8 +65,21 @@ export function LiveChannels({
                         {order.editing ? '✓ Bitti' : '⇅ Sırayı düzenle'}
                     </button>
                 ) : null}
+                {!order.editing && !favorites ? (
+                    <button
+                        data-focus="live-hide"
+                        aria-pressed={hiding}
+                        onClick={() => setHiding(!hiding)}
+                    >
+                        {hiding ? '✓ Bitti' : '× Gizle'}
+                    </button>
+                ) : null}
                 <span class="muted">
-                    {order.editing
+                    {hiding
+                        ? browse.categoriesOpen
+                            ? 'OK: kategoriyi gizle · Geri almak: Ayarlar › Gizlenenler'
+                            : 'OK: kanalı gizle · Geri almak: Ayarlar › Gizlenenler'
+                        : order.editing
                         ? 'OK: kanalı seç · ▲▼: taşı · OK: bırak'
                         : browse.categoriesOpen
                           ? 'Choose a category'
@@ -86,7 +106,18 @@ export function LiveChannels({
                                     category.categoryId === tv.route.category
                                 }
                                 onClick={() =>
-                                    browse.choose(category.categoryId)
+                                    hiding &&
+                                    category.categoryId &&
+                                    category.categoryId !== FAVORITE_CHANNELS
+                                        ? hide(
+                                              hideCategory(
+                                                  tv.data.activeId,
+                                                  'live',
+                                                  category.categoryId,
+                                                  true
+                                              )
+                                          )
+                                        : browse.choose(category.categoryId)
                                 }
                             >
                                 <strong>{category.name}</strong>
@@ -113,6 +144,7 @@ export function LiveChannels({
                                 onKeyDown={(event) => order.key(event, item)}
                                 onClick={() => {
                                     if (order.editing) return order.pick(item);
+                                    if (hiding) return hide(hideChannel(item, true));
                                     tv.setSelected(item);
                                     void tv.play(item);
                                 }}

@@ -1,6 +1,7 @@
 import type {
     DashboardDataService,
     DashboardFavoriteItem,
+    DashboardRecommendationItem,
     DashboardTrendingItem,
     GlobalRecentItem,
     MimetCatalogRow,
@@ -146,6 +147,19 @@ export function top10Cards(
             ],
         };
     });
+}
+
+/** Mimet: "Bunu sevdiysen" cards, the same shape as the top 10 ones. */
+export function suggestionCards(
+    items: readonly DashboardRecommendationItem[],
+    playlistId: string | null,
+    kindLabel: (type: string) => string
+): CinemaCard[] {
+    return top10Cards(
+        items.map((item) => ({ ...item, popularity: 0 })),
+        playlistId,
+        kindLabel
+    ).map((card) => ({ ...card, id: card.id.replace('top10:', 'like:') }));
 }
 
 const FALLBACK_SLIDE_LIMIT = 5;

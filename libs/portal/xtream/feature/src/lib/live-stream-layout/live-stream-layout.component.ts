@@ -154,6 +154,8 @@ const MIMET_CHANNEL_KEYS: Record<string, 'up' | 'down' | undefined> = {
     ChannelDown: 'down',
 };
 
+import { MimetGuideActions } from './mimet-guide-actions';
+
 @Component({
     selector: 'app-live-stream-layout',
     templateUrl: './live-stream-layout.component.html',
@@ -294,6 +296,14 @@ export class LiveStreamLayoutComponent
     );
     private readonly pendingAutoOpenLiveItemId =
         this.liveAutoOpenState.pendingItemId;
+    /** Mimet: reminders and scheduled recordings from the guide. */
+    readonly mimetGuide = new MimetGuideActions();
+    readonly mimetReminderStarts = computed(() =>
+        this.mimetGuide.reminderStarts(this.selectedLiveItem())
+    );
+    readonly mimetRecordStarts = computed(() =>
+        this.mimetGuide.recordStarts(this.selectedLiveItem())
+    );
     readonly selectedLiveItem = computed<XtreamLiveChannelItem | null>(() => {
         if (this.xtreamStore.selectedContentType() !== 'live') {
             return null;
@@ -1202,6 +1212,7 @@ export class LiveStreamLayoutComponent
 
     async onProgramActivated(event: EpgProgramActivationEvent): Promise<void> {
         const selectedItem = this.selectedLiveItem();
+        if (this.mimetGuide.handle(event, selectedItem)) return;
         if (!selectedItem?.xtream_id) {
             return;
         }

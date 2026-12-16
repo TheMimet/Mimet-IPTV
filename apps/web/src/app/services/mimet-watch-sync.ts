@@ -1,9 +1,11 @@
 import { inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+    DatabaseService,
     PlaylistsService,
     RuntimeCapabilitiesService,
     SettingsStore,
+    USER_DATA_STORAGE,
 } from '@iptvnator/services';
 import {
     WatchSync,
@@ -32,6 +34,12 @@ import {
     settingEntries,
     type SettingsAccess,
 } from './mimet-watch-sync-extras';
+import {
+    applyHiddenToPlaylists,
+    applyReminderEntries,
+    hiddenEntries,
+    reminderEntries,
+} from './mimet-sync-lists';
 
 /**
  * Mimet: shares where films and episodes were left with the TV and the
@@ -61,6 +69,8 @@ export class MimetWatchSync {
     private readonly sqlite = inject(RuntimeCapabilitiesService)
         .supportsXtreamSqliteDataSource;
     private readonly settingsStore = inject(SettingsStore);
+    private readonly db = inject(DatabaseService);
+    private readonly userData = inject(USER_DATA_STORAGE);
     private readonly settings: SettingsAccess = {
         extraOptions: () => this.settingsStore.embeddedMpvExtraOptions?.(),
         saveExtraOptions: (value) =>
@@ -72,7 +82,12 @@ export class MimetWatchSync {
     private readonly clients = new Map<string, WatchSync>();
     private readonly logs = new Map<
         string,
-        { favorites: WatchSyncLog; settings: WatchSyncLog }
+        {
+            favorites: WatchSyncLog;
+            settings: WatchSyncLog;
+            reminders: WatchSyncLog;
+            hidden: WatchSyncLog;
+        }
     >();
     private running = false;
     private again: Reason | null = null;
@@ -140,6 +155,16 @@ export class MimetWatchSync {
                     group.account,
                     window.localStorage
                 ),
+                reminders: new WatchSyncLog(
+                    'rem',
+                    group.account,
+                    window.localStorage
+                ),
+                hidden: new WatchSyncLog(
+                    'hid',
+                    group.account,
+                    window.localStorage
+                ),
             };
             this.logs.set(group.account.id, logs);
         }
@@ -154,8 +179,15 @@ export class MimetWatchSync {
             group.playlists,
             logs.favorites
         ).catch(() => []);
+        const hidden = await hiddenEntries(
+            this.dataSource,
+            group.playlists,
+            logs.hidden
+        ).catch(() => []);
         return favorites.concat(
-            settingEntries(window.localStorage, this.settings, logs.settings)
+            settingEntries(window.localStorage, this.settings, logs.settings),
+            reminderEntries(logs.reminders),
+            hidden
         );
     }
 
@@ -229,6 +261,7 @@ export class MimetWatchSync {
                 const moved = of('position');
                 if (moved.length) await this.apply(group, moved);
                 await this.applyExtras(group, of('favorite'), of('setting'));
+                await this.applyLists(group, of('reminder'), of('hidden'));
             }
         } catch (error) {
             console.warn('[MimetWatchSync] skipped', (error as Error)?.message);
@@ -308,6 +341,34 @@ export class MimetWatchSync {
             await applySettings(window.localStorage, this.settings, settings);
             settings.forEach((entry) => logs.settings.accept(entry));
         }
+    }
+
+    /** Reminders and hidden categories/channels another device changed. */
+    private async applyLists(
+        group: Group,
+        reminders: WatchSyncEntry[],
+        hidden: WatchSyncEntry[]
+    ) {
+        const logs = this.logsFor(group);
+        applyReminderEntries(reminders);
+        reminders.forEach((entry) => logs.reminders.accept(entry));
+        if (!hidden.length) return;
+        const reload = await applyHiddenToPlaylists(
+            {
+                dataSource: this.dataSource,
+                db: this.db,
+                sqlite: this.sqlite,
+                storage: this.userData,
+            },
+            group.playlists,
+            hidden
+        ).catch(() => false);
+        hidden.forEach((entry) => logs.hidden.accept(entry));
+        const current = this.store.currentPlaylist()?.id;
+        if (reload && group.playlists.some((p) => p._id === current))
+            await this.store
+                .reloadCategories(() => this.store.currentPlaylist()?.id === current)
+                .catch(() => undefined);
     }
 
     /** Saves what the others played and puts it in Continue watching. */

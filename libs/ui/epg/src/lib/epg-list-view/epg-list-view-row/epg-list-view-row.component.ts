@@ -41,6 +41,13 @@ export class EpgListViewRowComponent {
     /** Current wall-clock ms from the list's 30s tick (drives minutes-left). */
     readonly nowMs = input(0);
 
+    /** Mimet: reminder state of a future programme; no button while null. */
+    readonly reminder = input<boolean | null>(null);
+    /** Mimet: scheduled recording state (desktop); no button while null. */
+    readonly recording = input<boolean | null>(null);
+    readonly remind = output<void>();
+    readonly record = output<void>();
+
     readonly activate = output<void>();
     readonly watch = output<void>();
     readonly info = output<void>();
@@ -81,6 +88,16 @@ export class EpgListViewRowComponent {
     onWatch(event: Event): void {
         event.stopPropagation();
         this.watch.emit();
+    }
+
+    onRemind(event: Event): void {
+        event.stopPropagation();
+        this.remind.emit();
+    }
+
+    onRecord(event: Event): void {
+        event.stopPropagation();
+        this.record.emit();
     }
 
     onInfo(event: Event): void {
