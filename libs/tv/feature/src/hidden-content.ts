@@ -45,7 +45,7 @@ export function saveHidden(sourceId: string, hidden: HiddenContent): boolean {
 /** Channel names, so Settings can list hidden channels without the provider. */
 export function hiddenChannelNames(sourceId: string): Record<string, string> {
     try {
-        const value = JSON.parse(localStorage.getItem(NAMES + sourceId) || '{}');
+        const value = JSON.parse(window.localStorage.getItem(NAMES + sourceId) || '{}');
         return value && typeof value === 'object' ? value : {};
     } catch {
         return {};
@@ -59,7 +59,7 @@ export function hideChannel(item: Media, hide: boolean): boolean {
         const names = hiddenChannelNames(item.sourceId);
         names[id] = item.title;
         try {
-            localStorage.setItem(NAMES + item.sourceId, JSON.stringify(names));
+            window.localStorage.setItem(NAMES + item.sourceId, JSON.stringify(names));
         } catch {
             // The list still hides it; Settings shows the number instead.
         }

@@ -2,6 +2,7 @@ import { resolveEmbeddedMpvSessionOptionArguments } from '@iptvnator/shared/inte
 import {
     EMBEDDED_MPV_AUTO_RECONNECT,
     EMBEDDED_MPV_EXTRA_OPTIONS,
+    MIMET_NIGHT_MODE,
     store,
 } from './store.service';
 
@@ -24,11 +25,26 @@ export interface EmbeddedMpvSessionOptions {
     autoReconnect: boolean;
 }
 
+/**
+ * Mimet night mode: mpv's dynamic audio normalizer lifts quiet dialogue and
+ * tames loud effects. Added after the user's lines, unless they set their
+ * own audio filter.
+ */
+export const MIMET_NIGHT_FILTER =
+    'af=lavfi=[dynaudnorm=f=250:g=15:p=0.7:m=8:s=10]';
+
 export function readEmbeddedMpvSessionOptions(): EmbeddedMpvSessionOptions {
+    const extraOptions = resolveEmbeddedMpvSessionOptionArguments(
+        store.get(EMBEDDED_MPV_EXTRA_OPTIONS, '')
+    );
+    if (
+        store.get(MIMET_NIGHT_MODE, false) === true &&
+        !extraOptions.some((line) => line.startsWith('af='))
+    ) {
+        extraOptions.push(MIMET_NIGHT_FILTER);
+    }
     return {
-        extraOptions: resolveEmbeddedMpvSessionOptionArguments(
-            store.get(EMBEDDED_MPV_EXTRA_OPTIONS, '')
-        ),
+        extraOptions,
         autoReconnect: store.get(EMBEDDED_MPV_AUTO_RECONNECT, true) !== false,
     };
 }

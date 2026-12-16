@@ -140,3 +140,26 @@
         transform: translateY(0);
     }
 }
+
+/* Mimet: hidden channels */
+.mimet-hidden-toggle {
+    margin: 4px 8px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    opacity: 0.8;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+.mimet-hidden-toggle:hover {
+    opacity: 1;
+}
+
+:host ::ng-deep .mimet-hidden-channel {
+    opacity: 0.45;
+}

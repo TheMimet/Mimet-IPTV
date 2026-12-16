@@ -106,8 +106,8 @@ export function HiddenSettings({ tv }: { tv: TvModel }) {
                                     )
                                 }
                             >
-                                <span aria-hidden="true">{off ? '⊘' : '✓'}</span>{' '}
-                                {category.name}
+                                <span aria-hidden="true">{off ? '×' : '✓'}</span>{' '}
+                                <strong>{category.name}</strong>
                                 <small>{off ? 'Gizli' : 'Görünüyor'}</small>
                             </button>
                         );
@@ -117,7 +117,7 @@ export function HiddenSettings({ tv }: { tv: TvModel }) {
             <h3>Gizli kanallar ({hidden.channels.length})</h3>
             {!hidden.channels.length ? (
                 <p class="muted">
-                    Canlı TV’de “⊘ Gizle” ile kanal gizleyebilirsin.
+                    Canlı TV’de “× Gizle” ile kanal gizleyebilirsin.
                 </p>
             ) : (
                 <div class="hidden-list">
@@ -135,7 +135,7 @@ export function HiddenSettings({ tv }: { tv: TvModel }) {
                                 )
                             }
                         >
-                            <span aria-hidden="true">⊘</span> {names[id] || `Kanal ${id}`}
+                            <span aria-hidden="true">×</span> {names[id] || `Kanal ${id}`}
                             <small>OK: tekrar göster</small>
                         </button>
                     ))}

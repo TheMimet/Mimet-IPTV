@@ -3,7 +3,7 @@
     position: fixed;
     right: 48px;
     bottom: 48px;
-    z-index: 60;
+    z-index: 3000;
     display: -webkit-box;
     display: -webkit-flex;
     display: flex;
@@ -13,7 +13,7 @@
     padding: 22px 28px;
     border-radius: 14px;
     border-left: 8px solid var(--tv-brand, #e50914);
-    background: rgba(20, 20, 20, 0.96);
+    background: #181818;
     box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
     color: #fff;
 }
@@ -24,7 +24,12 @@
     margin-right: 0;
 }
 .reminder-card .reminder-bell {
-    font-size: 48px;
+    -webkit-flex: 0 0 auto;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #f5c518;
 }
 .reminder-card div {
     -webkit-flex: 1 1 auto;
@@ -48,6 +53,9 @@
 }
 .reminder-toggle {
     margin: 0 0 16px 12px;
+}
+.grid-details-actions .reminder-toggle {
+    margin: 0;
 }
 .reminder-toggle.is-on {
     background: #3a3a3a;
@@ -85,11 +93,10 @@
 }
 .hidden-list button.is-hidden {
     opacity: 0.62;
+}
+.hidden-list button.is-hidden strong {
     text-decoration: line-through;
 }
 .hidden-list button.is-hidden:focus {
     opacity: 1;
-}
-.trailer-button {
-    margin-left: 12px;
 }

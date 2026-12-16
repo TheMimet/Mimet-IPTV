@@ -15,7 +15,7 @@ import { tvLog } from '@iptvnator/tv/data-access';
 import type { TvModel } from './use-tv';
 
 /**
- * Mimet: programme reminders on the TV. The guide's "🔔 Hatırlat" saves one
+ * Mimet: programme reminders on the TV. The guide's "Hatırlat" saves one
  * (shared with the PC and phone by the watch sync); five minutes before the
  * start a card offers to switch to the channel. Only while the app is open:
  * webOS offers apps no background alarms.
@@ -141,9 +141,7 @@ export function ReminderCard({
     if (!due) return null;
     return (
         <div class="reminder-card" role="alertdialog" aria-label="Hatırlatıcı">
-            <span class="reminder-bell" aria-hidden="true">
-                🔔
-            </span>
+            <span class="reminder-bell" aria-hidden="true" />
             <div>
                 <small>
                     {due.channelName} · {reminderClock(due.start)} ·{' '}

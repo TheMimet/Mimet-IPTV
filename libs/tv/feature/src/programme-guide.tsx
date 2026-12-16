@@ -42,7 +42,7 @@ export function ProgrammeGuide({
     catchUp,
     reminder,
 }: {
-    /** Mimet: "🔔 Hatırlat" for a broadcast that has not started. */
+    /** Mimet: "Hatırlat" for a broadcast that has not started. */
     reminder?: Reminders;
     /** Mimet: plays a broadcast again when the channel keeps an archive. */
     catchUp?: { can: (p: Program) => boolean; play: (p: Program) => void };
@@ -272,7 +272,7 @@ function ProgrammeSchedule({
                                         <strong>{row.title}</strong>
                                         {reminder?.has(row) ? (
                                             <small class="reminder-mark">
-                                                🔔 Hatırlatılacak
+                                                ● Hatırlatılacak
                                             </small>
                                         ) : row.start <= now && row.end > now ? (
                                             <small>Now playing</small>
@@ -336,8 +336,8 @@ function ProgrammeSchedule({
                             onClick={() => reminder.toggle(selected)}
                         >
                             {reminder.has(selected)
-                                ? '🔕 Hatırlatmayı kaldır'
-                                : '🔔 Hatırlat'}
+                                ? 'Hatırlatmayı kaldır'
+                                : 'Hatırlat · 5 dk önce'}
                         </button>
                     ) : null}
                     <p>{selected.description || 'No description supplied.'}</p>

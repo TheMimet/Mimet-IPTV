@@ -18,6 +18,8 @@ export interface ProgramReminder {
     end: number;
     /** Channel logo, when known. */
     logo?: string;
+    /** This device's own source of the channel (playlist id); not synced. */
+    place?: string;
 }
 
 /** The notice shows this long before the start. */
@@ -76,6 +78,8 @@ export function parseReminder(value: unknown): ProgramReminder | null {
     };
     if (typeof raw['logo'] === 'string' && raw['logo'])
         out.logo = raw['logo'] as string;
+    if (typeof raw['place'] === 'string' && raw['place'])
+        out.place = (raw['place'] as string).slice(0, 80);
     return out;
 }
 

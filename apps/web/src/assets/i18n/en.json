@@ -3000,7 +3000,9 @@
         "SEARCH_OPEN": "Search",
         "MOVIE": "Movie",
         "SERIES_ONE": "Series",
-        "NEXT_EPISODE": "Up next: {{episode}}"
+        "NEXT_EPISODE": "Up next: {{episode}}",
+        "SUGGESTIONS": "Picked for you",
+        "SUGGESTIONS_BECAUSE": "Because you liked {{title}}"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Subtitle appearance",
@@ -3023,7 +3025,11 @@
         "SUBTITLE_QUOTA": "Today's subtitle downloads are used up. Try again tomorrow.",
         "SUBTITLE_FAILED": "Subtitles could not be loaded. Check the connection and retry.",
         "SUBTITLE_LOADED": "Loaded: {{name}}. Adjust the timing with Subtitle delay below.",
-        "SUBTITLE_DOWNLOADS": "{{count}} downloads"
+        "SUBTITLE_DOWNLOADS": "{{count}} downloads",
+        "NIGHT_MODE_ON": "Night mode: even out the volume",
+        "NIGHT_MODE_OFF": "Turn night mode off",
+        "MINI_PLAYER_ON": "Mini player",
+        "MINI_PLAYER_OFF": "Leave mini player"
     },
     "MIMET_REMOTE": {
         "TITLE": "TV remote",
@@ -3054,5 +3060,29 @@
         "SENT": "\"{{title}}\" sent to the TV",
         "TOO_FAST": "Too fast, wait a few seconds and retry.",
         "SEND_FAILED": "The TV could not be reached. Check the internet connection."
+    },
+    "MIMET": {
+        "HIDDEN": {
+            "HIDE_AGAIN": "Hide hidden channels",
+            "SHOW_HIDDEN": "Show hidden ({{count}})",
+            "SHOW_CHANNEL": "Show channel",
+            "HIDE_CHANNEL": "Hide channel"
+        },
+        "REMIND": {
+            "SET": "Remind me",
+            "CANCEL": "Remove reminder",
+            "ADDED": "Reminder set. You will be notified 5 minutes before it starts.",
+            "REMOVED": "Reminder removed.",
+            "IN_MINUTES": "starts in {{minutes}} min",
+            "STARTED": "has started",
+            "WATCH": "Watch"
+        },
+        "RECORD": {
+            "SCHEDULE": "Record",
+            "CANCEL": "Cancel recording",
+            "ADDED": "Recording scheduled. It runs while the computer and the app stay on.",
+            "REMOVED": "Scheduled recording cancelled.",
+            "FAILED": "The recording could not be scheduled."
+        }
     }
 }

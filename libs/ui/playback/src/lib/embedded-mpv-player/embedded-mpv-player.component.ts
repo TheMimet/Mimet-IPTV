@@ -66,6 +66,7 @@ import {
 } from './embedded-mpv-format.utils';
 import type { PlayerTimeUpdate } from '../playback-history/player-time-update';
 import { MimetPlaybackExtras } from './mimet-playback-extras';
+import { MimetWindowExtras } from './mimet-window-extras';
 
 const RECORDING_MESSAGE_DISMISS_DELAY_MS = 5000;
 
@@ -425,6 +426,13 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         setSubtitleTrack: (id) => this.controller.setSubtitleTrack(id),
         seekTo: (seconds) => this.controller.seekTo(seconds),
         nextEpisode: () => this.requestNextEpisode(),
+    });
+
+    readonly mimetWindow = new MimetWindowExtras({
+        session: this.session,
+        isLive: this.isLivePlayback,
+        restart: () => this.controller.retry(),
+        seekTo: (seconds) => this.controller.seekTo(seconds),
     });
 
     constructor() {

@@ -74,6 +74,9 @@ export const EMBEDDED_MPV_EXTRA_OPTIONS = 'EMBEDDED_MPV_EXTRA_OPTIONS';
  */
 export const EMBEDDED_MPV_AUTO_RECONNECT = 'EMBEDDED_MPV_AUTO_RECONNECT';
 
+/** Mimet: night mode (evens out loud and quiet parts) for embedded MPV. */
+export const MIMET_NIGHT_MODE = 'MIMET_NIGHT_MODE';
+
 export const HOSTED_SERVER_ENABLED = 'HOSTED_SERVER_ENABLED';
 
 export const HOSTED_SERVER_LAN_ADDRESS = 'HOSTED_SERVER_LAN_ADDRESS';
@@ -100,6 +103,7 @@ export type StoreType = {
     [EMBEDDED_MPV_FRAME_COPY]: boolean;
     [EMBEDDED_MPV_EXTRA_OPTIONS]: string;
     [EMBEDDED_MPV_AUTO_RECONNECT]: boolean;
+    [MIMET_NIGHT_MODE]: boolean;
     [STARTUP_WINDOW_MODE]: StartupWindowMode;
     [PORTAL_CONNECTIVITY_GUARD]: boolean;
     [PARENTAL_LOCK_ENABLED]: boolean;

@@ -23,7 +23,7 @@ export function ReminderSettings({ tv }: { tv: TvModel }) {
             <h2>Hatırlatıcılar</h2>
             <p class="muted">
                 Canlı TV’de bir kanalın programına gir, başlamamış bir yayını
-                seç ve “🔔 Hatırlat”a bas. Başlamadan 5 dakika önce, uygulama
+                seç ve “Hatırlat”a bas. Başlamadan 5 dakika önce, uygulama
                 açıksa ekrana bildirim gelir. Telefonda ve PC’de kurduğun
                 hatırlatıcılar da burada görünür.
             </p>
@@ -45,7 +45,7 @@ export function ReminderSettings({ tv }: { tv: TvModel }) {
                                 tv.setError('');
                             }}
                         >
-                            <span aria-hidden="true">🔔</span>{' '}
+                            <span class="reminder-mark" aria-hidden="true">●</span>{' '}
                             {day(reminder.start)} {reminderClock(reminder.start)}{' '}
                             · {reminder.channelName} · {reminder.title}
                             <small>OK: sil</small>

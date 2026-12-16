@@ -71,7 +71,7 @@ export function LiveChannels({
                         aria-pressed={hiding}
                         onClick={() => setHiding(!hiding)}
                     >
-                        {hiding ? '✓ Bitti' : '⊘ Gizle'}
+                        {hiding ? '✓ Bitti' : '× Gizle'}
                     </button>
                 ) : null}
                 <span class="muted">

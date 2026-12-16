@@ -102,6 +102,8 @@ export class StubEpgTimelineComponent {
     readonly offsetMinutes = input(0);
     readonly programActivated = output<EpgProgramActivationEvent>();
     readonly guideAvailable = input(false);
+    readonly reminderStarts = input<number[]>([]);
+    readonly recordStarts = input<number[]>([]);
     readonly openGuide = output<void>();
     readonly returnToLive = output<void>();
     readonly selectedDateChange = output<string>();

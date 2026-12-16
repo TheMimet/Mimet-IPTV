@@ -15,6 +15,7 @@ import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     DashboardDataService,
+    DashboardRecommendationsService,
     DashboardTrendingService,
     MimetCatalogRowsService,
     MimetNewEpisodesService,
@@ -27,6 +28,7 @@ import {
     continueCards,
     fallbackBillboardSlides,
     favoriteCards,
+    suggestionCards,
     top10Cards,
 } from './cinema/cinema-cards';
 import type { CinemaCard } from './cinema/cinema-card.model';
@@ -141,6 +143,7 @@ export class MimetHomeComponent implements OnInit {
     private readonly languageTick = injectTranslationTick();
     readonly data = inject(DashboardDataService);
     private readonly trending = inject(DashboardTrendingService);
+    private readonly suggestions = inject(DashboardRecommendationsService);
     private readonly catalogRows = inject(MimetCatalogRowsService);
     private readonly newEpisodes = inject(MimetNewEpisodesService);
     private readonly playlists = this.store.selectSignal(
@@ -269,6 +272,26 @@ export class MimetHomeComponent implements OnInit {
             : []
     );
 
+    /** Mimet: "Bunu sevdiysen", TMDB recommendations after recent titles. */
+    readonly suggestionRow = computed(() =>
+        this.suggestions.isAvailable
+            ? suggestionCards(
+                  this.suggestions.items(),
+                  this.activeSource()?._id ?? null,
+                  this.kindLabel
+              )
+            : []
+    );
+    readonly suggestionLabel = computed(() => {
+        this.languageTick();
+        const seeds = this.suggestions.seedTitles();
+        return seeds.length === 1
+            ? this.translate.instant('MIMET_HOME.SUGGESTIONS_BECAUSE', {
+                  title: seeds[0],
+              })
+            : this.translate.instant('MIMET_HOME.SUGGESTIONS');
+    });
+
     readonly categoryRows = computed(() => {
         const id = this.catalogRows.playlistId();
         if (!id) return [];
@@ -339,6 +362,7 @@ export class MimetHomeComponent implements OnInit {
         void this.data
             .reloadGlobalRecentItems()
             .then(() => this.data.reloadPlaybackPositions())
+            .then(() => this.suggestions.load())
             .catch(() => undefined);
         void this.data.reloadGlobalFavorites().catch(() => undefined);
         void this.data.reloadXtreamRecentlyAddedItems(20);
