@@ -53,4 +53,17 @@ export class EmbeddedMpvSubtitleSettings {
     addExternalSubtitle(): void {
         void this.controller.addExternalSubtitle();
     }
+
+    /** Mimet: subtitle text found online, handed to mpv through a temp file. */
+    addSubtitleText(text: string, name: string): void {
+        const id = this.controller.sessionId();
+        const add = window.electron?.addEmbeddedMpvSubtitleText;
+        if (!id || !add) return;
+        void add(id, text, name)
+            .then(() => {
+                // A new file starts on time; the delay row then corrects it.
+                this.delaySeconds.set(0);
+            })
+            .catch(() => undefined);
+    }
 }

@@ -156,7 +156,7 @@ test('new episodes: first count is a baseline, more episodes show a badge until 
 
 test('subtitles: SRT and VTT parse, shift and search address', () => {
     const srt =
-        '﻿1\r\n00:00:01,500 --> 00:00:03,000\r\n<font color="red">Merhaba</font>\r\n\r\n2\r\n00:01:02,000 --> 00:01:04,250\r\n<i>İkinci</i>\r\nsatır\r\n';
+        '\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<font color="red">Merhaba</font>\r\n\r\n2\r\n00:01:02,000 --> 00:01:04,250\r\n<i>İkinci</i>\r\nsatır\r\n';
     const cues = parseSubtitles(srt);
     assert.deepEqual(cues, [
         { start: 1.5, end: 3, text: 'Merhaba' },

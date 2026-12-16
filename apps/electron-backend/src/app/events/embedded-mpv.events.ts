@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import {
     EMBEDDED_MPV_ADD_SUBTITLE,
+    EMBEDDED_MPV_ADD_SUBTITLE_TEXT,
     EMBEDDED_MPV_CREATE_SESSION,
     EMBEDDED_MPV_DISPOSE_SESSION,
     EMBEDDED_MPV_GET_FRAME_SOURCE,
@@ -33,6 +34,7 @@ import {
     embeddedMpvNativeService,
 } from '../services/embedded-mpv-native.service';
 import { readEmbeddedMpvSessionOptions } from '../services/embedded-mpv-session-options';
+import { writeSubtitleText } from './subtitle-text-file';
 import {
     waitForLoginShellPath,
     whenLoginShellPathSettled,
@@ -173,6 +175,12 @@ handleEmbeddedMpv(
     EMBEDDED_MPV_ADD_SUBTITLE,
     (sessionId: string, filePath: string) =>
         getService().addSubtitle(sessionId, filePath)
+);
+
+handleEmbeddedMpv(
+    EMBEDDED_MPV_ADD_SUBTITLE_TEXT,
+    (sessionId: string, text: string, name: string) =>
+        getService().addSubtitle(sessionId, writeSubtitleText(text, name))
 );
 
 handleEmbeddedMpv(

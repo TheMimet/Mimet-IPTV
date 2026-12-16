@@ -8,6 +8,7 @@ import {
     inject,
     input,
     output,
+    signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,7 +17,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { ControlsMenuSelection } from './controls-menu-selection';
 import type { ControlsSettings } from './controls-settings';
 import type { ControlsSubtitleSettings } from './controls-subtitle-settings';
-import type { PlayerController } from './player-controls.model';
+import type {
+    PlayerController,
+    PlayerMediaTitle,
+} from './player-controls.model';
+import { SubtitleSearchListComponent } from './subtitle-search-list.component';
 import {
     SettingsRadioDirective,
     SettingsRadioGroupDirective,
@@ -44,6 +49,7 @@ let nextPanelId = 0;
     templateUrl: './player-settings-panel.component.html',
     styleUrl: './player-settings-panel.component.scss',
     imports: [
+        SubtitleSearchListComponent,
         MatButtonModule,
         MatIconModule,
         MatTooltipModule,
@@ -73,6 +79,9 @@ export class PlayerSettingsPanelComponent implements OnDestroy {
     readonly subtitleSettings = input.required<ControlsSubtitleSettings>();
     readonly mode = input<PlayerSettingsPanelMode>('panel');
     readonly title = input('');
+    /** Mimet: what is playing, for the online subtitle search. */
+    readonly mediaTitle = input<PlayerMediaTitle | null>(null);
+    readonly subtitleSearchOpen = signal(false);
     readonly closeRequested = output<void>();
 
     readonly state = computed(() => this.controller().state());

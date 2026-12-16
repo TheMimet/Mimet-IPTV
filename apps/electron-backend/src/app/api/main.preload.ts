@@ -717,6 +717,17 @@ const electronApi: ElectronBridgeApi = {
         filePath: string
     ): Promise<EmbeddedMpvSession | null> =>
         ipcRenderer.invoke('EMBEDDED_MPV_ADD_SUBTITLE', sessionId, filePath),
+    addEmbeddedMpvSubtitleText: (
+        sessionId: string,
+        text: string,
+        name: string
+    ): Promise<EmbeddedMpvSession | null> =>
+        ipcRenderer.invoke(
+            'EMBEDDED_MPV_ADD_SUBTITLE_TEXT',
+            sessionId,
+            text,
+            name
+        ),
     setEmbeddedMpvSubtitleDelay: (
         sessionId: string,
         seconds: number

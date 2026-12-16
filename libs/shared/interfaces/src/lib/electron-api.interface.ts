@@ -1494,6 +1494,12 @@ export interface ElectronBridgeApi {
         sessionId: string,
         filePath: string
     ) => Promise<EmbeddedMpvSession | null>;
+    /** Mimet: loads subtitle text (SRT/VTT) found online, via a temp file. */
+    addEmbeddedMpvSubtitleText?: (
+        sessionId: string,
+        text: string,
+        name: string
+    ) => Promise<EmbeddedMpvSession | null>;
     setEmbeddedMpvSubtitleDelay?: (
         sessionId: string,
         seconds: number

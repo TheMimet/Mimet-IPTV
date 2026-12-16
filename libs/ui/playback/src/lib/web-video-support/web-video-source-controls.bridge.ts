@@ -48,6 +48,12 @@ export class WebVideoSourceControlsBridge {
             getSubtitleTracks: () => this.getSubtitleTracks(),
             setSubtitleTrack: (id) => this.setSubtitleTrack(id),
             addExternalSubtitleFile: () => this.pickExternalSubtitle(),
+            loadSubtitleText: (text, name) =>
+                this.tracks.addExternalSubtitleFile({
+                    name,
+                    format: /^\uFEFF?WEBVTT/.test(text) ? 'vtt' : 'srt',
+                    content: text,
+                }),
             getSubtitleDelay: () => this.tracks.getExternalSubtitleDelay(),
             setSubtitleDelay: (seconds) =>
                 this.tracks.setExternalSubtitleDelay(seconds),
