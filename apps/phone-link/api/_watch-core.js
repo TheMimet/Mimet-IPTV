@@ -5,13 +5,15 @@
  */
 export const ITEM_LIMIT = 500;
 /** Favorites and settings are kept apart, so old positions never push them out. */
-export const OTHER_LIMIT = 600;
+export const OTHER_LIMIT = 2400;
 /** One account may write this often in a month (Hobby Blob: 2,000 writes). */
 export const MONTHLY_WRITES = 1200;
 
 const ACCOUNT = /^[a-f0-9]{64}$/;
-// Positions (v:, e:), favorites (fv:, fs:, fl:) and settings (p:name).
-const KEY = /^(?:(?:[ve]|f[vsl]):[A-Za-z0-9_.:-]{1,64}|p:[a-z]{1,16})$/;
+// Positions (v:, e:), favorites (fv:, fs:, fl:), hidden categories and
+// channels (hl:, hv:, hs:, hc:), reminders (r:) and settings (p:name).
+const KEY =
+    /^(?:(?:[ve]|f[vsl]|h[lvsc]):[A-Za-z0-9_.:-]{1,64}|r:[A-Za-z0-9_-]{1,40}\.\d{1,10}|p:[a-z]{1,16})$/;
 const POSITION = /^[ve]:/;
 
 export function validAccount(value) {

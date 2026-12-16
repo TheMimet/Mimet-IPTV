@@ -15,6 +15,7 @@ import {
 } from '@iptvnator/tv/util';
 import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
+import { openTrailer } from './trailer';
 import { useEpisodeMetadata } from './use-episode-metadata';
 export function Detail({
     tv,
@@ -146,6 +147,20 @@ export function Detail({
                         >
                             {saved ? '♥ Saved' : '♡ Add to favorites'}
                         </button>
+                        {item.kind === 'movie' || item.kind === 'series' ? (
+                            <button
+                                class="trailer-button"
+                                data-focus="detail-trailer"
+                                onClick={() =>
+                                    void openTrailer(item, tv.data.tmdb).then(
+                                        (message) =>
+                                            message && tv.setError(message)
+                                    )
+                                }
+                            >
+                                ▶ Fragman
+                            </button>
+                        ) : null}
                         {options ? (
                             <MoreActions
                                 title={

@@ -13,6 +13,8 @@ import {
 import type { TvModel } from './use-tv';
 import { About, type TvBuildInfo } from './about';
 import { Diagnostics } from './diagnostics';
+import { HiddenSettings } from './hidden-settings';
+import { ReminderSettings } from './reminder-settings';
 
 export function Settings({
     tv,
@@ -113,6 +115,14 @@ export function Settings({
                                 key={`tmdb:${phoneRevision}`}
                                 tv={tv}
                             />
+                        ) : id === 'hidden' ? (
+                            navigation.category === id ? (
+                                <HiddenSettings tv={tv} />
+                            ) : null
+                        ) : id === 'reminders' ? (
+                            navigation.category === id ? (
+                                <ReminderSettings tv={tv} />
+                            ) : null
                         ) : id === 'about' ? (
                             <About build={buildInfo} />
                         ) : id === 'diagnostics' ? (

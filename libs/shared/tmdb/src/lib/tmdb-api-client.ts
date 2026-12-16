@@ -121,6 +121,38 @@ export class TmdbApiClient {
         return response.results ?? [];
     }
 
+    /** Mimet: titles TMDB recommends after this one ("Bunu sevdiysen"). */
+    async getRecommendations(
+        mediaType: 'movie' | 'tv',
+        tmdbId: number,
+        language: string,
+        apiKey: string
+    ): Promise<TmdbSearchResult[]> {
+        const response = await this.request<TmdbSearchResponse>(
+            `/${mediaType}/${tmdbId}/recommendations`,
+            { language },
+            apiKey
+        );
+        return response.results ?? [];
+    }
+
+    /** Mimet: trailers and teasers of a title (YouTube keys). */
+    async getVideos(
+        mediaType: 'movie' | 'tv',
+        tmdbId: number,
+        language: string,
+        apiKey: string
+    ): Promise<unknown> {
+        return this.request<unknown>(
+            `/${mediaType}/${tmdbId}/videos`,
+            {
+                language,
+                include_video_language: `${language.slice(0, 2)},en,null`,
+            },
+            apiKey
+        );
+    }
+
     /**
      * One `/discover` page for the given facets, most popular first. The
      * year filter parameter differs per media type; genre ids are only

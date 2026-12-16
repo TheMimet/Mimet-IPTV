@@ -4,7 +4,7 @@ import type {
     WatchSyncStore,
 } from './watch-sync';
 
-const LOG_LIMIT = 1200;
+const LOG_LIMIT = 2500;
 
 /** [in the list / set, value, changed at]. */
 type LogRow = [0 | 1, string, number];

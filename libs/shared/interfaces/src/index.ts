@@ -143,6 +143,9 @@ export type {
 } from './lib/content-certification';
 export * from './lib/phone-link';
 export * from './lib/watch-sync';
+export * from './lib/program-reminders';
+export * from './lib/hidden-content';
+export * from './lib/trailer';
 export * from './lib/remote-link';
 export * from './lib/subtitle-search';
 export * from './lib/live-channel-name';

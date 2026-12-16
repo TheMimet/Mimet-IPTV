@@ -10,6 +10,8 @@ export const settingsCategories = [
     ['epg', 'Programme guide', 'Provider schedules'],
     ['playback', 'Playback', 'Autoplay next episode'],
     ['metadata', 'Metadata · TMDB', 'Artwork & descriptions'],
+    ['hidden', 'Gizlenenler', 'Kategori ve kanal gizle'],
+    ['reminders', 'Hatırlatıcılar', 'Maç ve program bildirimleri'],
     ['remote', 'Your remote', 'Buttons & navigation'],
     ['diagnostics', 'Diagnostics', 'Activity log'],
     ['about', 'About', 'Version & device information'],

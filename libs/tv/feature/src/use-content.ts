@@ -1,3 +1,4 @@
+import { useHiddenRevision } from './use-hidden-revision';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
     Kind,
@@ -194,11 +195,12 @@ export function useContent(
             lane.cancel();
         };
     }, [selected?.id, epgEnabled, ready]);
+    const hiddenRevision = useHiddenRevision();
     const catalog = useCatalog(
         route,
         provider,
         ready,
-        sourceId,
+        hiddenRevision ? `${sourceId}#hidden${hiddenRevision}` : sourceId,
         finishFocus,
         route.kind === 'movie' || route.kind === 'series'
             ? sorts[route.kind]

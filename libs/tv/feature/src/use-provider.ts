@@ -1,3 +1,4 @@
+import { withHiddenContent } from './hidden-content';
 import { withFavoriteChannels } from './channel-order';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
@@ -127,9 +128,8 @@ export function useProvider(
                     ),
                 }))
         );
-        provider.current = withFavoriteChannels(
-            client,
-            () => favorites.current,
+        provider.current = withHiddenContent(
+            withFavoriteChannels(client, () => favorites.current, snapshot.id),
             snapshot.id
         );
         setBusy(true);

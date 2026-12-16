@@ -12,7 +12,12 @@ export interface WatchSyncFavoriteMeta {
     ext?: string;
 }
 
-export type WatchSyncKeyClass = 'position' | 'favorite' | 'setting';
+export type WatchSyncKeyClass =
+    | 'position'
+    | 'favorite'
+    | 'setting'
+    | 'reminder'
+    | 'hidden';
 
 /** What a key names, or null for something this app does not know. */
 export function watchSyncKeyClass(key: string): WatchSyncKeyClass | null {
@@ -20,6 +25,8 @@ export function watchSyncKeyClass(key: string): WatchSyncKeyClass | null {
     if (/^[ve]:.+$/.test(text)) return 'position';
     if (/^f[vsl]:.+$/.test(text)) return 'favorite';
     if (/^p:[a-z]{1,16}$/.test(text)) return 'setting';
+    if (/^r:[A-Za-z0-9_-]{1,40}\.\d{1,10}$/.test(text)) return 'reminder';
+    if (/^h[lvsc]:[A-Za-z0-9_.:-]{1,64}$/.test(text)) return 'hidden';
     return null;
 }
 
