@@ -57,7 +57,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     });
     const library = useLibrary(data, storageReady, !!playing, update);
     const favoritesSync = useFavoritesSync(user, !!playing);
-    useWatchSync(data, storageReady, playing, update);
+    useWatchSync(data, storageReady, playing, update, route.view);
     const backend = useBackend(data, storageReady, update);
     const { provider, ready, providerFailed, busy, connectionKey, enabled } =
         useProvider(data, storageReady, retry, {

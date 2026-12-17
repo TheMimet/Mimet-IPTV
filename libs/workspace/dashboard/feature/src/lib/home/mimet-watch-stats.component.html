@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>{{ 'MIMET_HOME.STATS' | translate }}</h2>
+<mat-dialog-content class="stats">
+    <p class="stats__note">{{ 'MIMET_HOME.STATS_NOTE' | translate }}</p>
+    <div class="stats__summary">
+        <div class="stats__box">
+            <strong>{{ duration(week.total) }}</strong>
+            <small>{{ 'MIMET_HOME.STATS_WEEK_TOTAL' | translate }}</small>
+        </div>
+        @for (k of kinds; track k.kind) {
+            <div class="stats__box" [attr.data-kind]="k.kind">
+                <strong>{{ duration(week[k.kind]) }}</strong>
+                <small>{{ k.label | translate }}</small>
+            </div>
+        }
+    </div>
+    <div class="stats__bars">
+        @for (day of week.days; track day.day; let i = $index) {
+            <div class="stats__bar">
+                <span class="stats__value">{{
+                    day.seconds ? duration(day.seconds) : ''
+                }}</span>
+                <span class="stats__track">
+                    <span
+                        class="stats__fill"
+                        [style.height.px]="barHeight(day.seconds)"
+                    ></span>
+                </span>
+                <small>{{ dayNames[i] }}</small>
+            </div>
+        }
+    </div>
+    <h3>{{ 'MIMET_HOME.STATS_TOP' | translate }}</h3>
+    @if (week.top.length) {
+        <ol class="stats__top">
+            @for (entry of week.top; track entry.title) {
+                <li>
+                    {{ entry.title }}
+                    <small
+                        >· {{ kindLabel(entry.kind) | translate }} ·
+                        {{ duration(entry.seconds) }}</small
+                    >
+                </li>
+            }
+        </ol>
+    } @else {
+        <p class="stats__note">{{ 'MIMET_HOME.STATS_EMPTY' | translate }}</p>
+    }
+    <h3>{{ 'MIMET_HOME.STATS_EARLIER' | translate }}</h3>
+    @for (w of earlier; track w.start) {
+        <p class="stats__week">
+            {{
+                'MIMET_HOME.STATS_WEEK_OF'
+                    | translate: { date: weekDate(w.start) }
+            }}:
+            <strong>{{ duration(w.total) }}</strong>
+        </p>
+    }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button type="button" class="stats__close" mat-dialog-close>
+        {{ 'MIMET_HOME.CLOSE' | translate }}
+    </button>
+</mat-dialog-actions>

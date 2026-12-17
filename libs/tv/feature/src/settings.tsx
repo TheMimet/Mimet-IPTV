@@ -15,6 +15,8 @@ import { About, type TvBuildInfo } from './about';
 import { Diagnostics } from './diagnostics';
 import { HiddenSettings } from './hidden-settings';
 import { ReminderSettings } from './reminder-settings';
+import { SourceHealthSettings } from './source-health';
+import { WatchStatsSettings } from './watch-stats';
 
 export function Settings({
     tv,
@@ -123,6 +125,14 @@ export function Settings({
                             navigation.category === id ? (
                                 <ReminderSettings tv={tv} />
                             ) : null
+                        ) : id === 'health' ? (
+                            navigation.category === id ? (
+                                <SourceHealthSettings tv={tv} />
+                            ) : null
+                        ) : id === 'stats' ? (
+                            navigation.category === id ? (
+                                <WatchStatsSettings />
+                            ) : null
                         ) : id === 'about' ? (
                             <About build={buildInfo} />
                         ) : id === 'diagnostics' ? (
@@ -145,7 +155,9 @@ export function Settings({
                                 <p class="muted">
                                     Live: first OK starts preview; OK again
                                     opens fullscreen. Playback: Play / Pause,
-                                    Rewind and Fast Forward are supported.
+                                    Rewind and Fast Forward are supported. Live
+                                    TV: type a channel number, 0 returns to the
+                                    last channel, CH+ / CH- step.
                                 </p>
                                 <p class="muted">
                                     Favorites can stay on this TV or sync with

@@ -144,6 +144,7 @@ export type {
 export * from './lib/phone-link';
 export * from './lib/watch-sync';
 export * from './lib/program-reminders';
+export * from './lib/watch-stats';
 export * from './lib/hidden-content';
 export * from './lib/trailer';
 export * from './lib/mimet-lists-events';

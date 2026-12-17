@@ -3002,7 +3002,21 @@
         "SERIES_ONE": "Dizi",
         "NEXT_EPISODE": "Sıradaki: {{episode}}",
         "SUGGESTIONS": "Sana özel öneriler",
-        "SUGGESTIONS_BECAUSE": "Bunu sevdiysen: {{title}}"
+        "SUGGESTIONS_BECAUSE": "Bunu sevdiysen: {{title}}",
+        "HEALTH_EXPIRED": "IPTV aboneliğinin süresi dolmuş. Yenileyene kadar yayınlar açılmayabilir.",
+        "HEALTH_EXPIRING": "IPTV aboneliğinin bitmesine {{days}} gün kaldı ({{date}}).",
+        "HEALTH_OK": "Tamam",
+        "STATS": "İzleme istatistikleri",
+        "STATS_NOTE": "Bu cihazda oynayan filmler ve diziler. Haftalar pazartesi başlar.",
+        "STATS_WEEK_TOTAL": "Bu hafta",
+        "STATS_SERIES": "Dizi",
+        "STATS_MOVIES": "Film",
+        "STATS_LIVE": "Canlı TV",
+        "STATS_TOP": "Bu hafta en çok izlenenler",
+        "STATS_EMPTY": "Bu hafta henüz bir şey izlenmedi.",
+        "STATS_EARLIER": "Önceki haftalar",
+        "STATS_WEEK_OF": "{{date}} haftası",
+        "CLOSE": "Kapat"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",

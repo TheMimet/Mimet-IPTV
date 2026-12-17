@@ -100,3 +100,121 @@
 .hidden-list button.is-hidden:focus {
     opacity: 1;
 }
+
+/* Mimet: channel number typed with the remote (Live TV screen and fullscreen). */
+.channel-entry {
+    position: fixed;
+    z-index: 60;
+    letter-spacing: 4px;
+}
+.channel-entry-cursor {
+    opacity: 0.5;
+}
+.channel-entry-notice {
+    font-size: 34px;
+    letter-spacing: 0;
+    max-width: 760px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Mimet: source health warnings on Home. */
+.source-health-banner {
+    margin: 8px 0 18px;
+}
+.source-health-line {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px 6px 18px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: rgba(229, 9, 20, 0.16);
+    border: 2px solid rgba(229, 9, 20, 0.55);
+}
+.source-health-line.is-expiring {
+    background: rgba(245, 166, 35, 0.14);
+    border-color: rgba(245, 166, 35, 0.6);
+}
+.source-health-line > span {
+    font-size: 26px;
+    margin-right: 14px;
+}
+.source-health-line p {
+    flex: 1;
+    margin: 0 18px 0 0;
+    font-size: 22px;
+}
+.source-health-line button {
+    font-size: 20px;
+    padding: 8px 22px;
+}
+.health-facts p {
+    font-size: 24px;
+    margin: 8px 0;
+}
+
+/* Mimet: Settings › İzleme istatistikleri. */
+.stats-summary {
+    display: flex;
+    margin: 18px 0;
+}
+.stats-summary > div {
+    flex: 1;
+    margin-right: 14px;
+    padding: 16px 18px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.07);
+}
+.stats-summary strong {
+    display: block;
+    font-size: 34px;
+}
+.stats-summary small {
+    font-size: 18px;
+    opacity: 0.75;
+}
+.stats-kind.is-episode {
+    border-left: 6px solid #e50914;
+}
+.stats-kind.is-movie {
+    border-left: 6px solid #f5a623;
+}
+.stats-kind.is-live {
+    border-left: 6px solid #2ea0ff;
+}
+.stats-bars {
+    display: flex;
+    align-items: flex-end;
+    margin: 10px 0 22px;
+}
+.stats-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.stats-bar-value {
+    font-size: 16px;
+    min-height: 22px;
+    opacity: 0.8;
+}
+.stats-bar-track {
+    height: 170px;
+    width: 46px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+}
+.stats-bar-fill {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    background: #e50914;
+}
+.stats-bar small {
+    margin-top: 6px;
+    font-size: 18px;
+}

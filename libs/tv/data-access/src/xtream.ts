@@ -23,6 +23,7 @@ import { validList, type CatalogCache } from './catalog-cache';
 import { CatalogLists } from './catalog-lists';
 import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
+import { checkAccount } from './account-health';
 import { XtreamCatalogOrder } from './xtream-order';
 import { episodeExtension, slimXtreamRows } from './xtream-rows';
 import { TitleIndex, titleLines, withArtwork } from './xtream-titles';
@@ -86,7 +87,7 @@ export class XtreamProvider implements ProviderClient {
         );
     }
     async connect(signal: AbortSignal) {
-        await this.client.account(signal);
+        await checkAccount(this.source.id, () => this.client.account(signal));
         // Searches find their titles ready: gathered once Home has settled.
         this.titles.warmLater(
             (type) => !this.lists.peek(type) && this.lists.unstorable(type)

@@ -27,6 +27,7 @@ import {
 } from '@iptvnator/portal/xtream/data-access';
 import { DashboardDataService } from '@iptvnator/workspace/dashboard/data-access';
 import { positionEntries, positionFromEntry } from './mimet-watch-sync-map';
+import { MimetWatchStatsTracker, watchStatsTitle } from './mimet-watch-stats';
 import {
     applyFavorites,
     applySettings,
@@ -53,6 +54,8 @@ const LOOK_MS = 60_000;
 const TICK_MS = 10 * 60_000;
 /** No movement for this long after a change: paused or stopped. */
 const QUIET_MS = 90_000;
+/** The phone player's last position needs a moment to be saved. */
+const NATIVE_SETTLE_MS = 5_000;
 
 type Reason = 'start' | 'tick' | 'change' | 'flush';
 
@@ -80,6 +83,7 @@ export class MimetWatchSync {
     };
     private readonly schedule = new WatchSyncSchedule();
     private readonly clients = new Map<string, WatchSync>();
+    private readonly stats = new Map<string, MimetWatchStatsTracker>();
     private readonly logs = new Map<
         string,
         {
@@ -106,6 +110,15 @@ export class MimetWatchSync {
             'visibilitychange',
             () => void this.run(window.document.hidden ? 'flush' : 'tick')
         );
+        // Mimet: the phone's built-in player hands back where it stopped
+        // only when it closes; send that at once instead of minutes later.
+        const handedBack = () =>
+            window.setTimeout(() => void this.run('flush'), NATIVE_SETTLE_MS);
+        for (const name of ['result', 'checkpoint'])
+            window.addEventListener(
+                `iptvnator:android-playback-${name}`,
+                handedBack
+            );
         window.addEventListener('pagehide', () => {
             this.leaving = true;
             void this.run('flush');
@@ -206,7 +219,9 @@ export class MimetWatchSync {
             this.accounts = accounts;
             let extrasChanged = false;
             for (const group of groups) {
-                for (const entry of await this.local(group))
+                const local = await this.local(group);
+                await this.countWatched(group, local);
+                for (const entry of local)
                     parts.push(
                         `${entry.key}:${Math.floor(entry.seconds / 5)}:${entry.watched ? 1 : 0}`
                     );
@@ -271,6 +286,18 @@ export class MimetWatchSync {
             this.again = null;
             if (again) void this.run(again);
         }
+    }
+
+    /** Mimet watch statistics: what played since the last look. */
+    private async countWatched(group: Group, local: WatchSyncEntry[]) {
+        const tracker =
+            this.stats.get(group.account.id) ??
+            new MimetWatchStatsTracker(window.localStorage);
+        this.stats.set(group.account.id, tracker);
+        const playlistId = group.playlists[0]._id;
+        await tracker.record(local, (key) =>
+            watchStatsTitle(this.dataSource, playlistId, key)
+        );
     }
 
     /** Titles and artwork for what goes up, so the TV can show it. */
@@ -367,7 +394,9 @@ export class MimetWatchSync {
         const current = this.store.currentPlaylist()?.id;
         if (reload && group.playlists.some((p) => p._id === current))
             await this.store
-                .reloadCategories(() => this.store.currentPlaylist()?.id === current)
+                .reloadCategories(
+                    () => this.store.currentPlaylist()?.id === current
+                )
                 .catch(() => undefined);
     }
 

@@ -146,7 +146,8 @@ export function useWatchSync(
     data: UserData,
     storageReady: boolean,
     playing: Media | undefined,
-    update: (change: (d: UserData) => UserData) => Promise<void>
+    update: (change: (d: UserData) => UserData) => Promise<void>,
+    view = ''
 ) {
     const latest = useRef(data);
     latest.current = data;
@@ -276,11 +277,21 @@ export function useWatchSync(
         }, TICK_MS);
         const visibility = () => void run(document.hidden ? 'flush' : 'tick');
         document.addEventListener('visibilitychange', visibility);
+        // webOS brings a running app back with a relaunch, not always as visible.
+        const relaunch = () => void run('tick');
+        document.addEventListener('webOSRelaunch', relaunch);
         return () => {
             clearInterval(timer);
             document.removeEventListener('visibilitychange', visibility);
+            document.removeEventListener('webOSRelaunch', relaunch);
         };
     }, [storageReady]);
+
+    // Mimet: back on Home, read what the phone or PC played meanwhile
+    // (at most once a minute, see WATCH_SYNC_PULL_GAP_MS).
+    useEffect(() => {
+        if (storageReady && view === 'home') void run('tick');
+    }, [view, storageReady]);
 
     // A source added or edited: exchange with its account right away.
     const accounts = tvWatchSyncGroups(data)

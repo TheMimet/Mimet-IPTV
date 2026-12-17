@@ -12,6 +12,8 @@ export const settingsCategories = [
     ['metadata', 'Metadata · TMDB', 'Artwork & descriptions'],
     ['hidden', 'Gizlenenler', 'Kategori ve kanal gizle'],
     ['reminders', 'Hatırlatıcılar', 'Maç ve program bildirimleri'],
+    ['health', 'Kaynak durumu', 'Abonelik ve kanal sağlığı'],
+    ['stats', 'İzleme istatistikleri', 'Haftalık izleme süresi'],
     ['remote', 'Your remote', 'Buttons & navigation'],
     ['diagnostics', 'Diagnostics', 'Activity log'],
     ['about', 'About', 'Version & device information'],

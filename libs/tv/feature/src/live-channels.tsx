@@ -80,12 +80,12 @@ export function LiveChannels({
                             ? 'OK: kategoriyi gizle · Geri almak: Ayarlar › Gizlenenler'
                             : 'OK: kanalı gizle · Geri almak: Ayarlar › Gizlenenler'
                         : order.editing
-                        ? 'OK: kanalı seç · ▲▼: taşı · OK: bırak'
-                        : browse.categoriesOpen
-                          ? 'Choose a category'
-                          : overlay
-                            ? 'OK: switch channel · Back: close'
-                            : 'OK: preview · OK again: fullscreen'}
+                          ? 'OK: kanalı seç · ▲▼: taşı · OK: bırak'
+                          : browse.categoriesOpen
+                            ? 'Choose a category'
+                            : overlay
+                              ? 'OK: switch channel · Back: close'
+                              : 'OK: preview · OK again: fullscreen · 0-9: channel number'}
                 </span>
             </div>
             <div
@@ -144,7 +144,8 @@ export function LiveChannels({
                                 onKeyDown={(event) => order.key(event, item)}
                                 onClick={() => {
                                     if (order.editing) return order.pick(item);
-                                    if (hiding) return hide(hideChannel(item, true));
+                                    if (hiding)
+                                        return hide(hideChannel(item, true));
                                     tv.setSelected(item);
                                     void tv.play(item);
                                 }}
