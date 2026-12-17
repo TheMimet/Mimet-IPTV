@@ -52,6 +52,16 @@
                     (blur)="closeSearch(searchInput)"
                 />
             </form>
+            <button
+                type="button"
+                class="cinema__search-toggle"
+                data-test-id="mimet-stats-open"
+                [attr.aria-label]="'MIMET_HOME.STATS' | translate"
+                [title]="'MIMET_HOME.STATS' | translate"
+                (click)="openStats()"
+            >
+                <mat-icon aria-hidden="true">insights</mat-icon>
+            </button>
             @if (sources().length > 1) {
                 <div class="cinema__sources" role="radiogroup">
                     @for (source of sources(); track source._id) {
@@ -77,6 +87,7 @@
 
     @if (activeSource()) {
         <lib-cinema-billboard [fallbackSlides]="fallbackSlides()" />
+        <app-mimet-source-alert [source]="activeSource()" />
 
         <div class="cinema__rows">
             @if (showBrowseTiles()) {

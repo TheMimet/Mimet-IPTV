@@ -1,0 +1,85 @@
+.stats__note {
+    opacity: 0.75;
+    margin: 0 0 12px;
+}
+.stats__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.stats__box {
+    flex: 1 1 110px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    border-left: 4px solid transparent;
+
+    strong {
+        display: block;
+        font-size: 1.4rem;
+    }
+    small {
+        opacity: 0.75;
+    }
+    &[data-kind='episode'] {
+        border-left-color: #e50914;
+    }
+    &[data-kind='movie'] {
+        border-left-color: #f5a623;
+    }
+    &[data-kind='live'] {
+        border-left-color: #2ea0ff;
+    }
+}
+.stats__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.stats__bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8rem;
+}
+.stats__value {
+    min-height: 18px;
+    opacity: 0.8;
+}
+.stats__track {
+    display: flex;
+    align-items: flex-end;
+    width: 32px;
+    height: 160px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+}
+.stats__fill {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+    background: #e50914;
+}
+.stats__top {
+    margin: 0 0 12px;
+    padding-left: 22px;
+
+    small {
+        opacity: 0.7;
+    }
+}
+.stats__week {
+    margin: 4px 0;
+}
+.stats__close {
+    border: 0;
+    border-radius: 4px;
+    padding: 8px 18px;
+    background: #e50914;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}

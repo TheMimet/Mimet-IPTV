@@ -10,6 +10,9 @@ import {
     untracked,
 } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
+import { MimetSourceAlertComponent } from './mimet-source-alert.component';
+import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -126,6 +129,7 @@ const ROW_ITEM_LIMIT = 24;
         TranslatePipe,
         CinemaBillboardComponent,
         CinemaRowComponent,
+        MimetSourceAlertComponent,
     ],
     templateUrl: './mimet-home.component.html',
     styleUrl: './mimet-home.component.scss',
@@ -138,6 +142,7 @@ const ROW_ITEM_LIMIT = 24;
 })
 export class MimetHomeComponent implements OnInit {
     private readonly router = inject(Router);
+    private readonly dialog = inject(MatDialog);
     private readonly store = inject(Store);
     private readonly translate = inject(TranslateService);
     private readonly languageTick = injectTranslationTick();
@@ -151,6 +156,15 @@ export class MimetHomeComponent implements OnInit {
     );
 
     readonly cards = CARDS;
+
+    /** Mimet: weekly watch time on this device. */
+    openStats() {
+        this.dialog.open(MimetWatchStatsComponent, {
+            width: '640px',
+            maxWidth: '95vw',
+            autoFocus: false,
+        });
+    }
     readonly sources = computed(() => sortHomeSources(this.playlists()));
     private readonly pickedId = signal<string | null>(null);
     readonly activeSource = computed(() => {

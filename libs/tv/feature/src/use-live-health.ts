@@ -41,6 +41,40 @@ function writeDead(change: (dead: Record<string, number>) => void) {
     }
 }
 
+const NAMES_KEY = 'mimet:dead-names';
+
+/** Mimet source health: names of the channels marked dead, for Settings. */
+function rememberName(item: Media) {
+    try {
+        const names = JSON.parse(localStorage.getItem(NAMES_KEY) ?? '{}');
+        const dead = readDead();
+        const kept: Record<string, string> = {};
+        Object.keys(names || {}).forEach((id) => {
+            if (dead[id]) kept[id] = names[id];
+        });
+        kept[item.id] = item.title;
+        localStorage.setItem(NAMES_KEY, JSON.stringify(kept));
+    } catch {
+        // Without names Settings shows the count only.
+    }
+}
+
+/** Channels that failed in the last six hours, newest first. */
+export function deadChannels(): { id: string; title: string; at: number }[] {
+    const dead = readDead();
+    let names: Record<string, string> = {};
+    try {
+        names = JSON.parse(localStorage.getItem(NAMES_KEY) ?? '{}') || {};
+    } catch {
+        names = {};
+    }
+    const now = Date.now();
+    return Object.keys(dead)
+        .filter((id) => now - dead[id] < DEAD_MS)
+        .map((id) => ({ id, title: names[id] || '', at: dead[id] }))
+        .sort((a, b) => b.at - a.at);
+}
+
 export function isDeadChannel(id: string) {
     const at = readDead()[id];
     return !!at && Date.now() - at < DEAD_MS;
@@ -91,6 +125,7 @@ export function useLiveHealth(tv: TvModel) {
         if (!playing || confirmed || busy.current) return;
         if (!tv.error || !isStreamFailure(tv.error)) return;
         writeDead((dead) => (dead[playing.id] = Date.now()));
+        rememberName(playing);
         if (tried.current.length >= MAX_TRIES) return;
         tried.current.push(playing.id);
         busy.current = true;

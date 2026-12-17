@@ -3002,7 +3002,21 @@
         "SERIES_ONE": "Series",
         "NEXT_EPISODE": "Up next: {{episode}}",
         "SUGGESTIONS": "Picked for you",
-        "SUGGESTIONS_BECAUSE": "Because you liked {{title}}"
+        "SUGGESTIONS_BECAUSE": "Because you liked {{title}}",
+        "HEALTH_EXPIRED": "Your IPTV subscription has expired. Streams may not open until you renew it.",
+        "HEALTH_EXPIRING": "Your IPTV subscription ends in {{days}} day(s) ({{date}}).",
+        "HEALTH_OK": "OK",
+        "STATS": "Watch statistics",
+        "STATS_NOTE": "Films and series that played on this device. Weeks start on Monday.",
+        "STATS_WEEK_TOTAL": "This week",
+        "STATS_SERIES": "Series",
+        "STATS_MOVIES": "Films",
+        "STATS_LIVE": "Live TV",
+        "STATS_TOP": "Most watched this week",
+        "STATS_EMPTY": "Nothing watched this week yet.",
+        "STATS_EARLIER": "Earlier weeks",
+        "STATS_WEEK_OF": "Week of {{date}}",
+        "CLOSE": "Close"
     },
     "MIMET_SUBTITLES": {
         "TITLE": "Subtitle appearance",

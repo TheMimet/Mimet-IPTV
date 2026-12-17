@@ -1,3 +1,4 @@
+import { SourceHealthBanner } from './source-health';
 import { RecentChannels } from './recent-channels';
 import type { HomeFeature } from './use-home-feature';
 import { storedMediaPoster } from '@iptvnator/tv/data-access';
@@ -104,6 +105,7 @@ export function Home({
                 compact
                 surprise={surprise}
             />
+            <SourceHealthBanner tv={tv} />
             {history.length ? (
                 <section>
                     <h2>Continue watching</h2>
