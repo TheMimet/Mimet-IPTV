@@ -1,5 +1,6 @@
 import { resolveXtreamPortalExpiration } from '@iptvnator/shared/interfaces';
 import { XtreamAccountError } from '@iptvnator/portal/xtream/client';
+import { tvLog } from './tv-log';
 
 /**
  * Mimet source health: what the Xtream panel said about the account the
@@ -68,7 +69,7 @@ export function accountFacts(sourceId: string): AccountFacts | undefined {
 }
 
 /** Reads the account, keeping its facts; an expired account is noted too. */
-export async function checkAccount(
+export async function readAccount(
     sourceId: string,
     read: () => Promise<unknown>
 ) {
@@ -79,4 +80,58 @@ export async function checkAccount(
             markAccountExpired(sourceId);
         throw error;
     }
+}
+
+/**
+ * Mimet: how long the TV waits for the account answer before it opens the
+ * lists anyway. On 2026-12-18 the owner's panel left get_account_info
+ * unanswered (504 after 35 s); the client then tried two more account
+ * actions, and the TV showed "could not connect" after 119 s, while the
+ * same account streamed fine on the phone.
+ */
+export const ACCOUNT_WAIT_MS = 10_000;
+
+/**
+ * Reads the account like {@link readAccount}, but an answer that does not
+ * come within `waitMs` no longer holds the app: connecting goes on and the
+ * check finishes in the background, keeping its facts (or "expired") for
+ * the source health banner. A refusal that arrives in time still fails the
+ * connection, so a wrong password is reported at once.
+ */
+export function checkAccount(
+    sourceId: string,
+    read: () => Promise<unknown>,
+    waitMs = ACCOUNT_WAIT_MS,
+    onLate: (error?: unknown) => void = logLate
+): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            settled = true;
+            onLate();
+            resolve();
+        }, waitMs);
+        readAccount(sourceId, read).then(
+            () => {
+                clearTimeout(timer);
+                if (!settled) resolve();
+                settled = true;
+            },
+            (error: unknown) => {
+                clearTimeout(timer);
+                if (!settled) reject(error);
+                else onLate(error);
+                settled = true;
+            }
+        );
+    });
+}
+
+function logLate(error?: unknown) {
+    tvLog().warn(
+        'source',
+        error
+            ? `Account check failed later: ${error instanceof Error ? error.message : 'error'}`
+            : 'Account check is slow; opening the lists without waiting'
+    );
 }
