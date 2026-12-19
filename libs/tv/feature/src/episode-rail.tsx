@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { HorizontalRail } from '@iptvnator/tv/ui';
+import { HorizontalRail, revealInRow } from '@iptvnator/tv/ui';
 import { episodeCode, type Media } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import { EpisodeCard } from './episode-card';
@@ -144,10 +144,13 @@ export function EpisodeRail({
                 }}
             />
         );
-    const focusSelected = () =>
-        row.current
-            ?.querySelector<HTMLElement>(`[data-episode-index="${index}"]`)
-            ?.focus();
+    const focusSelected = () => {
+        const tile = row.current?.querySelector<HTMLElement>(
+            `[data-episode-index="${index}"]`
+        );
+        tile?.focus();
+        revealInRow(tile);
+    };
     return (
         <>
             <HorizontalRail label="Episodes">
