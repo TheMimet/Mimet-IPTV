@@ -2,6 +2,7 @@
 export const TR_EXTRA: Record<string, string> = {
     'What this TV did recently, newest first. It stays after the app closes, and never records addresses, sign-in details or source names.':
         'TV’nin son yaptıkları, en yenisi üstte. Uygulama kapansa da kalır; adres, giriş bilgisi veya kaynak adı kaydetmez.',
+    '⋯ Episode options': '⋯ Bölüm seçenekleri',
     'Not saved on this TV': 'Bu TV’ye kaydedilmedi',
     'Not downloaded yet': 'Henüz indirilmedi',
     'New list ready': 'Yeni liste hazır',

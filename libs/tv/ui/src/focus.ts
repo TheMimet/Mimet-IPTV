@@ -4,6 +4,7 @@ import {
     type TvMediaAction,
 } from '@iptvnator/tv/util';
 import { registerTvKeys } from './platform';
+import { reveal, revealInRow } from './reveal';
 
 const selectors =
     'button:not(:disabled):not([data-tv-pointer-only]),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[data-tv-scroll]';
@@ -56,12 +57,12 @@ export function restoreFocus(
             elements.find((e) => e.dataset.focus === fallback) ??
             elements[0];
         target?.focus();
+        revealInRow(target);
         if (scroll !== undefined) {
             const main = document.querySelector('main');
             if (main) main.scrollTop = scroll;
             // Virtual spacers are measured after this frame; retain their saved offset.
-            if (!target?.hasAttribute('data-virtual-index'))
-                target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            if (!target?.hasAttribute('data-virtual-index')) reveal(target);
         }
     });
 }
@@ -127,7 +128,7 @@ export function installRemote(
             const index = items.indexOf(from);
             const target = items[index + (direction === 'ArrowRight' ? 1 : -1)];
             target?.focus();
-            target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            reveal(target);
             return;
         }
         const root =
@@ -166,7 +167,7 @@ export function installRemote(
             }
         }
         target?.focus();
-        target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        reveal(target);
     };
     // Match the handled keydown even if focus or fullscreen changed meanwhile.
     const keyup = (event: KeyboardEvent) => {
