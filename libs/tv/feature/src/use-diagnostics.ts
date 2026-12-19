@@ -59,6 +59,10 @@ export function logTime(at: number, now = Date.now()) {
         : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
 }
 
+/** Newest entries drawn on screen; uploads still send the whole log. */
+export const DIAGNOSTICS_SHOWN = 80;
+const DIAGNOSTICS_REDRAW_MS = 4000;
+
 /** The TV log, with the TV service's own log when that service carries requests. */
 export function useDiagnostics(
     data: Pick<UserData, 'backend' | 'backendToken'>
@@ -72,7 +76,24 @@ export function useDiagnostics(
         entries: TvLogEntry[];
         note: string;
     }>({ entries: [], note: '' });
-    useEffect(() => log.watch(() => changed((value) => value + 1)), [log]);
+    // Mimet: at most one redraw every few seconds. Redrawing the whole list
+    // for each new entry took 2.4 s on the owner's TV, which logged a
+    // "Screen did not respond" entry, which redrew the list again (a loop
+    // that froze Settings › Diagnostics on 2026-12-19).
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const stop = log.watch(() => {
+            if (timer) return;
+            timer = setTimeout(() => {
+                timer = undefined;
+                changed((value) => value + 1);
+            }, DIAGNOSTICS_REDRAW_MS);
+        });
+        return () => {
+            if (timer) clearTimeout(timer);
+            stop();
+        };
+    }, [log]);
     useEffect(() => {
         const abort = new AbortController();
         void storageUse().then((text) => {
@@ -108,7 +129,7 @@ export function useDiagnostics(
         entries: newestFirst(
             log.list(),
             service.entries.filter((entry) => entry.at > log.cleared)
-        ),
+        ).slice(0, DIAGNOSTICS_SHOWN),
         refresh: () => setRevision((value) => value + 1),
         clear: () => {
             log.clear();

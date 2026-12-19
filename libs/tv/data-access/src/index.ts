@@ -34,6 +34,7 @@ export {
     type TvLogLevel,
 } from './tv-log';
 export { LoggedGateway } from './logged-gateway';
+export { RetryingGateway, passingFailure } from './retry-gateway';
 export { readDeviceServiceLog } from './device-log';
 export { XtreamAccountError } from '@iptvnator/portal/xtream/client';
 export {
@@ -140,3 +141,4 @@ export {
 export { titleLines, WORKER_SOURCE } from './title-lines';
 export { UNPLAYABLE } from './live-format';
 export * from './account-health';
+export { pauseTitleWarm } from './xtream-titles';

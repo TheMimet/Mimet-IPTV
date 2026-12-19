@@ -10,6 +10,7 @@ import {
     type ProviderGateway,
     type ProviderRoute,
 } from './gateway';
+import { RetryingGateway } from './retry-gateway';
 import { LoggedGateway } from './logged-gateway';
 import { hasLunaBus } from './luna';
 import { ProviderTransport } from './transport';
@@ -41,7 +42,8 @@ export function serviceRuntimeTooOld(
  * Another shell (for example Android TV) adds its locator here.
  */
 export function deviceServiceLocator(): DeviceServiceLocator | undefined {
-    if (hasLunaBus() && !serviceRuntimeTooOld()) return (webOs ??= new WebOsDeviceService());
+    if (hasLunaBus() && !serviceRuntimeTooOld())
+        return (webOs ??= new WebOsDeviceService());
     return undefined;
 }
 
@@ -147,8 +149,11 @@ export class DeviceOrDirectGateway implements ProviderGateway {
 
 /** {@link createProviderGateway} with every request recorded in the TV log. */
 export function loggedProviderGateway(settings: GatewaySettings) {
-    return new LoggedGateway(
-        createProviderGateway(settings),
-        providerGatewayMode(settings)
+    // Each attempt is logged; a quick provider drop is asked once more.
+    return new RetryingGateway(
+        new LoggedGateway(
+            createProviderGateway(settings),
+            providerGatewayMode(settings)
+        )
     );
 }
