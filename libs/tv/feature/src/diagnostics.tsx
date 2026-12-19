@@ -61,7 +61,10 @@ export function Diagnostics({ tv }: { tv: TvModel }) {
             {diagnostics.entries.length ? (
                 <ol class="log-entries" aria-label="Log entries">
                     {diagnostics.entries.map((entry) => (
-                        <li class={`log-entry log-${entry.level}`}>
+                        <li
+                            key={`${entry.at}:${entry.area}:${entry.text}`}
+                            class={`log-entry log-${entry.level}`}
+                        >
                             <span class="log-time">{logTime(entry.at)}</span>
                             <span class="log-area">
                                 {entry.level === 'info'

@@ -9,6 +9,7 @@ import {
     type WatchWeek,
 } from '@iptvnator/shared/interfaces';
 import type { Media } from '@iptvnator/tv/util';
+import { pauseTitleWarm } from '@iptvnator/tv/data-access';
 import type { TvModel } from './use-tv';
 
 /** Playback is counted in steps this long. */
@@ -27,6 +28,9 @@ function statsTitle(item: Media): [WatchStatsKind, string] | undefined {
  * picture moving) into the watch statistics, every 30 seconds.
  */
 export function useWatchStats(tv: TvModel, video: RefObject<HTMLVideoElement>) {
+    // Search titles are gathered while nothing plays (see pauseTitleWarm).
+    const active = !!tv.playing;
+    useEffect(() => pauseTitleWarm(active), [active]);
     const latest = useRef(tv);
     latest.current = tv;
     useEffect(() => {

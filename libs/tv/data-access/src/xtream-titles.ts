@@ -25,6 +25,13 @@ const MAX_KEPT_CHARS = 2500000;
 const PREFIX = 'mimet:titles:';
 /** Search titles are gathered this long after connecting. */
 export const WARM_AFTER_MS = 15000;
+/** How often a paused warm-up looks again. */
+const WARM_RETRY_MS = 30000;
+let titleWarmPaused = false;
+/** Mimet: true while something plays; search titles are gathered after. */
+export function pauseTitleWarm(paused: boolean) {
+    titleWarmPaused = paused;
+}
 /** Titles per stored piece. */
 const PART_SIZE = 4000;
 /** A signal that never aborts, for work no viewer waits on. */
@@ -280,6 +287,12 @@ export class TitleIndex {
     warmLater(wanted: (type: string) => boolean, after = WARM_AFTER_MS) {
         this.stop();
         this.warming = setTimeout(async () => {
+            // Gathering 32,000 films froze the owner's TV for up to 4 s at a
+            // time while an episode had just started: wait for the player.
+            if (titleWarmPaused) {
+                this.warmLater(wanted, WARM_RETRY_MS);
+                return;
+            }
             for (const type of ['vod', 'series'])
                 if (wanted(type)) await this.warm(type);
         }, after);

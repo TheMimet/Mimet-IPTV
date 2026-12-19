@@ -78,7 +78,11 @@ async function handle(request) {
         if (!takeWrite(doc, now))
             return answer(200, reply(doc, now, { limited: true }));
         try {
-            await save(pathname, doc, etag);
+            // Mimet: the last try writes without the etag check. Some blobs
+            // refused every conditional write (409 "busy" on each push from
+            // the owner's TV, 2026-12-19); the merge above is on the newest
+            // read, so at worst a write made in the same second is lost.
+            await save(pathname, doc, attempt < 2 ? etag : undefined);
             return answer(200, reply(doc, Date.now()));
         } catch (error) {
             // Another device wrote in between: merge again on top of it.
