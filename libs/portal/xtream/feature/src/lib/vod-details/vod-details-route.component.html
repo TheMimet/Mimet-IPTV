@@ -324,6 +324,12 @@
                     >★ {{ info.rating_imdb }}</app-meta-chip
                 >
             }
+            <app-critic-scores-chips
+                kind="movie"
+                [title]="info.name || item?.movie_data?.name"
+                [year]="info.releasedate"
+                [tmdbId]="info.tmdb_id || tmdbMatch()?.tmdbId"
+            />
             @if (isDownloaded()) {
                 <app-meta-chip variant="status">
                     {{ 'DOWNLOADS.OFFLINE' | translate }}
@@ -378,6 +384,12 @@
                     >★ {{ fallback.rating }}</app-meta-chip
                 >
             }
+            <app-critic-scores-chips
+                kind="movie"
+                [title]="fallback.title"
+                [year]="fallback.year"
+                [tmdbId]="tmdbMatch()?.tmdbId"
+            />
             @if (fallback.added) {
                 <app-meta-chip>{{ fallback.added }}</app-meta-chip>
             }

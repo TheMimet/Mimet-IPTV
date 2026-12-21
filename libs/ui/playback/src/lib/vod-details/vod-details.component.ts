@@ -14,6 +14,7 @@ import {
 } from '@iptvnator/portal/shared/util';
 import {
     AgeRatingChipComponent,
+    CriticScoresChipsComponent,
     CastCrewRowComponent,
     DetailActionButtonComponent,
     DetailActionsTemplateDirective,
@@ -93,6 +94,7 @@ import { createVodSimilarInPortals } from './vod-similar-in-portals.state';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         AgeRatingChipComponent,
+        CriticScoresChipsComponent,
         CastCrewRowComponent,
         DetailActionButtonComponent,
         DetailActionsTemplateDirective,

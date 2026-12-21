@@ -89,7 +89,10 @@ export function Detail({
                             {item.title}
                         </div>
                     ) : null}
-                    <MetadataChips item={item} />
+                    <MetadataChips
+                        item={item}
+                        metadataLoading={metadataLoading}
+                    />
                     <TvDescription
                         key={item.id}
                         text={

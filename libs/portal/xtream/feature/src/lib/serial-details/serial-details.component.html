@@ -97,6 +97,12 @@
                     >★ {{ info.rating }}</app-meta-chip
                 >
             }
+            <app-critic-scores-chips
+                kind="series"
+                [title]="info.name || hero.title()"
+                [year]="info.releaseDate"
+                [tmdbId]="info.tmdb_id"
+            />
         </ng-template>
 
         <ng-template appDetailMeta>
