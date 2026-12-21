@@ -143,6 +143,7 @@ export type {
 } from './lib/content-certification';
 export * from './lib/phone-link';
 export * from './lib/watch-sync';
+export * from './lib/trakt-watched';
 export * from './lib/program-reminders';
 export * from './lib/watch-stats';
 export * from './lib/hidden-content';

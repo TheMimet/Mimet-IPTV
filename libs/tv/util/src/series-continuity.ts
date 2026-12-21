@@ -1,5 +1,6 @@
 import type { Media, Progress, UserData } from './index';
 import { watchState } from './watch-state';
+import { positionOf } from './trakt-overlay';
 
 /** Sort only supplied entries; gaps in episode numbers never imply new identities. */
 export function orderedEpisodes(parent: Media, episodes: Media[]): Media[] {
@@ -44,7 +45,7 @@ export function seriesAction(
         .map((item, order) => ({
             item,
             order,
-            progress: data.positions[item.id],
+            progress: positionOf(data, item),
         }))
         .filter((e) => e.progress && !e.progress.reset)
         .sort(
@@ -56,19 +57,19 @@ export function seriesAction(
         return {
             kind: 'start',
             item: run[0],
-            progress: data.positions[run[0].id],
+            progress: positionOf(data, run[0]),
         };
     if (watchState(latest.progress) !== 'watched')
         return { kind: 'resume', ...latest };
     const next = run
         .slice(latest.order + 1)
-        .find((item) => watchState(data.positions[item.id]) !== 'watched');
+        .find((item) => watchState(positionOf(data, item)) !== 'watched');
     return next
-        ? { kind: 'next', item: next, progress: data.positions[next.id] }
+        ? { kind: 'next', item: next, progress: positionOf(data, next) }
         : {
               kind: 'caught-up',
               item: run[0],
-              progress: data.positions[run[0].id],
+              progress: positionOf(data, run[0]),
           };
 }
 export function nextEpisode(

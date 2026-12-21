@@ -20,6 +20,8 @@ function watchSyncFunction(): Plugin {
                     resolve(root, 'api/subs.js'),
                     // Mimet: ratings.js reads Rotten Tomatoes scores.
                     resolve(root, 'api/ratings.js'),
+                    // Mimet: trakt.js holds the one Trakt connection.
+                    resolve(root, 'api/trakt.js'),
                 ],
                 outdir: resolve(root, 'site/api'),
                 bundle: true,

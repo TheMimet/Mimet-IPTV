@@ -26,6 +26,8 @@ const LIST_FIELDS = [
     'releaseDate',
     'releasedate',
     'tmdb_id',
+    // Mimet: some panels name it tmdb (Trakt matching)
+    'tmdb',
     // Artwork and detail chips before details arrive
     'stream_icon',
     'cover',

@@ -13,6 +13,8 @@ import { MatIcon } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MimetSourceAlertComponent } from './mimet-source-alert.component';
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
+import { MimetTraktComponent } from './mimet-trakt.component';
+import { sortHomeSources, xtreamFromM3uSource } from './mimet-home-sources';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -41,12 +43,15 @@ import { DashboardPortalLiveEpgPresenter } from '../rails/dashboard-portal-live-
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import {
     createRandomId,
-    extractXtreamCredentialsFromUrl,
-    normalizeXtreamServerUrl,
     XTREAM_CONTENT_TYPES,
     type Playlist,
-    type PlaylistMeta,
 } from '@iptvnator/shared/interfaces';
+
+export {
+    isXtreamSource,
+    sortHomeSources,
+    xtreamFromM3uSource,
+} from './mimet-home-sources';
 
 export type MimetHomeSection = 'live' | 'series' | 'vod';
 
@@ -61,51 +66,6 @@ const CARDS: readonly MimetHomeCard[] = [
     { section: 'series', icon: 'video_library', labelKey: 'MIMET_HOME.SERIES' },
     { section: 'vod', icon: 'movie', labelKey: 'MIMET_HOME.MOVIES' },
 ];
-
-/** Xtream sources expose live, movie and series catalogs. */
-export function isXtreamSource(playlist: PlaylistMeta): boolean {
-    return Boolean(playlist.serverUrl) && !playlist.macAddress;
-}
-
-/** Xtream sources in the user's source-list order. */
-export function sortHomeSources(playlists: PlaylistMeta[]): PlaylistMeta[] {
-    return playlists
-        .filter(isXtreamSource)
-        .sort(
-            (a, b) =>
-                (a.position ?? Number.MAX_SAFE_INTEGER) -
-                (b.position ?? Number.MAX_SAFE_INTEGER)
-        );
-}
-
-/**
- * An M3U source whose link is an Xtream download URL
- * (`.../get.php?username=..&password=..`) can be added as an Xtream source.
- */
-export function xtreamFromM3uSource(
-    playlist: PlaylistMeta
-): Pick<Playlist, 'serverUrl' | 'username' | 'password'> | null {
-    if (playlist.serverUrl || playlist.macAddress || !playlist.url) {
-        return null;
-    }
-    try {
-        const url = new URL(playlist.url.trim());
-        if (!/\/(?:get|player_api|panel_api)\.php\/?$/i.test(url.pathname)) {
-            return null;
-        }
-        const credentials = extractXtreamCredentialsFromUrl(playlist.url);
-        if (!credentials) {
-            return null;
-        }
-        return {
-            serverUrl: normalizeXtreamServerUrl(playlist.url),
-            username: credentials.username,
-            password: credentials.password,
-        };
-    } catch {
-        return null;
-    }
-}
 
 export function mimetHomeSectionLink(
     playlistId: string,
@@ -163,6 +123,14 @@ export class MimetHomeComponent implements OnInit {
             width: '640px',
             maxWidth: '95vw',
             autoFocus: false,
+        });
+    }
+    openTrakt() {
+        this.dialog.open(MimetTraktComponent, {
+            width: '560px',
+            maxWidth: '95vw',
+            autoFocus: false,
+            data: this.activeSource(),
         });
     }
     readonly sources = computed(() => sortHomeSources(this.playlists()));

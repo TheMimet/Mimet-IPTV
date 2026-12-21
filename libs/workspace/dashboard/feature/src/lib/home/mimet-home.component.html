@@ -62,6 +62,16 @@
             >
                 <mat-icon aria-hidden="true">insights</mat-icon>
             </button>
+            <button
+                type="button"
+                class="cinema__search-toggle"
+                data-test-id="mimet-trakt-open"
+                [attr.aria-label]="'MIMET_HOME.TRAKT' | translate"
+                [title]="'MIMET_HOME.TRAKT' | translate"
+                (click)="openTrakt()"
+            >
+                <mat-icon aria-hidden="true">task_alt</mat-icon>
+            </button>
             @if (sources().length > 1) {
                 <div class="cinema__sources" role="radiogroup">
                     @for (source of sources(); track source._id) {

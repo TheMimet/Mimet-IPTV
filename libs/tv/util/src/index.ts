@@ -376,6 +376,7 @@ export * from './confirmed-live-channels';
 export * from './platform';
 export * from './backend-unavailable';
 export * from './watch-sync-map';
+export * from './trakt-overlay';
 export * from './watch-sync-extras';
 export * from './live-tools';
 export * from './new-episodes';
