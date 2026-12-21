@@ -34,7 +34,7 @@ function memoryStorage(seed: Record<string, string> = {}) {
 test('service reads both scores from the scorecard JSON', () => {
     const html = `<html><script id="media-scorecard-json" data-json="reviewsData" type="application/json">${JSON.stringify(
         {
-            audienceScore: { score: '91', scorePercent: '91%' },
+            audienceScore: { scorePercent: '91%' },
             criticsScore: { score: '87', certified: true },
         }
     )}</script></html>`;
@@ -61,7 +61,7 @@ test('service falls back to score-board attributes and JSON-LD', () => {
 
 test('service matches the search page by title and year', () => {
     const row = (path: string, name: string, year: number) =>
-        `<search-page-media-row releaseyear="${year}" tomatometerscore="80"><a href="${RT}/${path}" class="unset" data-qa="info-name" slot="title">${name}</a></search-page-media-row>`;
+        `<search-page-media-row release-year="${year}" tomatometer-score="80"><a href="${RT}/${path}" class="unset" data-qa="info-name" slot="title">\n    ${name}\n</a></search-page-media-row>`;
     const html =
         `<search-page-result type="tvSeries">${row('tv/example_show', 'Example Film', 2019)}</search-page-result>` +
         `<search-page-result type="movie">${row('m/example_film_1990', 'Example Film', 1990)}${row('m/example_film', 'The Example Film', 2019)}</search-page-result>`;

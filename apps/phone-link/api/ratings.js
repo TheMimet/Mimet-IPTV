@@ -106,8 +106,13 @@ export function parseTitlePage(html) {
     if (card) {
         try {
             const data = JSON.parse(card[1]);
-            scores.critics = percent(data.criticsScore?.score);
-            scores.audience = percent(data.audienceScore?.score);
+            // Newer pages carry only scorePercent ("86%").
+            scores.critics = percent(
+                data.criticsScore?.score ?? data.criticsScore?.scorePercent
+            );
+            scores.audience = percent(
+                data.audienceScore?.score ?? data.audienceScore?.scorePercent
+            );
             if (scores.critics !== undefined)
                 scores.certified = data.criticsScore?.certified === true;
         } catch {
@@ -150,6 +155,7 @@ export const normalTitle = (title) =>
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
+        .trim()
         .replace(/&/g, ' and ')
         .replace(/^the\s+|,\s*the$/g, '')
         .replace(/[^a-z0-9]+/g, ' ')
@@ -174,7 +180,7 @@ export function pickSearchResult(html, type, title, year) {
         );
         if (!link) continue;
         const rowYear = Number(
-            (row[1].match(/(?:releaseyear|startyear)="(\d{4})"/) ?? [])[1]
+            (row[1].match(/(?:release-?year|start-?year)="(\d{4})"/) ?? [])[1]
         );
         rows.push({
             path: link[1],
