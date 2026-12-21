@@ -10,6 +10,7 @@ export const settingsCategories = [
     ['epg', 'Programme guide', 'Provider schedules'],
     ['playback', 'Playback', 'Autoplay next episode'],
     ['metadata', 'Metadata · TMDB', 'Artwork & descriptions'],
+    ['trakt', 'Trakt', 'İzlediklerini eşleştir'],
     ['hidden', 'Gizlenenler', 'Kategori ve kanal gizle'],
     ['reminders', 'Hatırlatıcılar', 'Maç ve program bildirimleri'],
     ['health', 'Kaynak durumu', 'Abonelik ve kanal sağlığı'],

@@ -18,6 +18,8 @@ function watchSyncFunction(): Plugin {
                 entryPoints: [
                     resolve(root, 'api/sync.js'),
                     resolve(root, 'api/subs.js'),
+                    // Mimet: trakt.js holds the one Trakt connection.
+                    resolve(root, 'api/trakt.js'),
                 ],
                 outdir: resolve(root, 'site/api'),
                 bundle: true,

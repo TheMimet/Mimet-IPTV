@@ -38,6 +38,14 @@ export function provideMimetWatchSync() {
                     )
                 )
                 .catch(() => undefined);
+            // Mimet: titles watched on Trakt become watched here too.
+            import('./mimet-trakt')
+                .then(({ MimetTrakt }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetTrakt().start(window)
+                    )
+                )
+                .catch(() => undefined);
         }, START_DELAY_MS);
     });
 }

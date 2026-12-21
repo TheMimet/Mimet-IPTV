@@ -16,6 +16,7 @@ import { Diagnostics } from './diagnostics';
 import { HiddenSettings } from './hidden-settings';
 import { ReminderSettings } from './reminder-settings';
 import { SourceHealthSettings } from './source-health';
+import { TraktSettings } from './trakt-settings';
 import { WatchStatsSettings } from './watch-stats';
 
 export function Settings({
@@ -117,6 +118,10 @@ export function Settings({
                                 key={`tmdb:${phoneRevision}`}
                                 tv={tv}
                             />
+                        ) : id === 'trakt' ? (
+                            navigation.category === id ? (
+                                <TraktSettings tv={tv} />
+                            ) : null
                         ) : id === 'hidden' ? (
                             navigation.category === id ? (
                                 <HiddenSettings tv={tv} />

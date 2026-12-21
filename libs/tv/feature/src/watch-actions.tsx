@@ -6,6 +6,7 @@ import {
     watchState,
     watchPercent,
     type Media,
+    positionOf,
     type Progress,
 } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
@@ -92,7 +93,7 @@ export function WatchOptions({
     returnFocus: string;
     startOver?: boolean;
 }) {
-    const state = watchState(tv.data.positions[item.id]);
+    const state = watchState(positionOf(tv.data, item));
     return (
         <>
             <button
