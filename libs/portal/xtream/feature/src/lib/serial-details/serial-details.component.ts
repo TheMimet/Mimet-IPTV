@@ -17,6 +17,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     AgeRatingChipComponent,
+    CriticScoresChipsComponent,
     CastCrewRowComponent,
     DetailActionButtonComponent,
     DetailActionsTemplateDirective,
@@ -100,6 +101,7 @@ import { SerialDetailsDownloadAdapterService } from './serial-details-download-a
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         AgeRatingChipComponent,
+        CriticScoresChipsComponent,
         CastCrewRowComponent,
         DetailActionButtonComponent,
         DetailActionsTemplateDirective,

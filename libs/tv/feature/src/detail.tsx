@@ -11,6 +11,7 @@ import {
     watchState,
     resumeLabel,
     seriesAction,
+    positionOf,
     episodeCode,
 } from '@iptvnator/tv/util';
 import { MetadataCredits } from './metadata-credits';
@@ -67,7 +68,7 @@ export function Detail({
     );
     const action = primary;
     const saved = tv.isFavorite(item);
-    const position = tv.data.positions[item.id];
+    const position = positionOf(tv.data, item);
     // Rare actions live in ⋯: the title itself, or a series' next episode.
     const options = item.kind === 'series' ? action?.item : item;
     return (
@@ -89,7 +90,10 @@ export function Detail({
                             {item.title}
                         </div>
                     ) : null}
-                    <MetadataChips item={item} />
+                    <MetadataChips
+                        item={item}
+                        metadataLoading={metadataLoading}
+                    />
                     <TvDescription
                         key={item.id}
                         text={

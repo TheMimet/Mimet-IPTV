@@ -18,6 +18,7 @@ import {
     upNextRingShare,
     UpNextCollapseBudget,
     autoplayNextReady,
+    positionOf,
     type UpNextCard as Card,
 } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
@@ -76,7 +77,7 @@ export function useUpNext(
         hidden: hidden || !!tv.error || vod.activating,
         autoplay,
         enabled: tv.data.playerUpNextCard !== false,
-        nextProgress: next ? tv.data.positions[next.id] : undefined,
+        nextProgress: next ? positionOf(tv.data, next) : undefined,
     });
     const progressWarning = useRef(false);
     progressWarning.current = !!tv.progressSaveNotice.message;

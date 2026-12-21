@@ -1,8 +1,16 @@
 import { detailChips, type Media } from '@iptvnator/tv/util';
+import { criticScoreChips, useCriticScores } from './critic-scores';
 
-export function MetadataChips({ item }: { item: Media }) {
+export function MetadataChips({
+    item,
+    metadataLoading = false,
+}: {
+    item: Media;
+    metadataLoading?: boolean;
+}) {
     const chips = detailChips(item);
-    if (!chips.length) return null;
+    const scores = criticScoreChips(useCriticScores(item, metadataLoading));
+    if (!chips.length && !scores.length) return null;
     return (
         <ul class="metadata-chips" aria-label="Title information">
             {chips.map(({ label, value }) => (
@@ -10,6 +18,7 @@ export function MetadataChips({ item }: { item: Media }) {
                     {value}
                 </li>
             ))}
+            {scores}
         </ul>
     );
 }

@@ -15,6 +15,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
     AgeRatingChipComponent,
+    CriticScoresChipsComponent,
     CastCrewRowComponent,
     DetailActionButtonComponent,
     DetailActionsTemplateDirective,
@@ -94,6 +95,7 @@ import { VodMultiSourceHostService } from './vod-multi-source-host.service';
         TranslateModule,
         PortalInlinePlayerComponent,
         AgeRatingChipComponent,
+        CriticScoresChipsComponent,
         CastCrewRowComponent,
         DetailActionButtonComponent,
         DetailCreditsComponent,

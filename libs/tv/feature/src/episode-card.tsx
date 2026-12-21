@@ -1,6 +1,7 @@
 import {
     progressLabel,
     watchPercent,
+    positionOf,
     watchState,
     type Media,
 } from '@iptvnator/tv/util';
@@ -18,7 +19,7 @@ export function EpisodeCard({
     index: number;
     onFocus: () => void;
 }) {
-    const progress = tv.data.positions[e.id];
+    const progress = positionOf(tv.data, e);
     const state = watchState(progress);
     return (
         <button

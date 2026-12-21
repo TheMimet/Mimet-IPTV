@@ -74,6 +74,14 @@
                 >★ {{ meta.ratingImdb }}</app-meta-chip
             >
         }
+        <app-critic-scores-chips
+            [kind]="
+                tmdbMatch()?.identity?.mediaType === 'tv' ? 'series' : 'movie'
+            "
+            [title]="meta.title"
+            [year]="meta.year"
+            [tmdbId]="tmdbMatch()?.tmdbId"
+        />
         @if (isDownloaded()) {
             <app-meta-chip variant="status">
                 {{ 'DOWNLOADS.OFFLINE' | translate }}

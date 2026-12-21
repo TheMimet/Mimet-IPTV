@@ -218,3 +218,11 @@
     margin-top: 6px;
     font-size: 18px;
 }
+
+/* Mimet: Trakt connect code (Settings › Trakt). */
+.trakt-code-value {
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    margin: 16px 0;
+}
