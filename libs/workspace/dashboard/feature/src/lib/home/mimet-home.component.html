@@ -72,6 +72,18 @@
             >
                 <mat-icon aria-hidden="true">task_alt</mat-icon>
             </button>
+            @if (nightDownloads) {
+                <button
+                    type="button"
+                    class="cinema__search-toggle"
+                    data-test-id="mimet-night-open"
+                    [attr.aria-label]="'MIMET_HOME.NIGHT' | translate"
+                    [title]="'MIMET_HOME.NIGHT' | translate"
+                    (click)="openNightDownloads()"
+                >
+                    <mat-icon aria-hidden="true">download_for_offline</mat-icon>
+                </button>
+            }
             @if (sources().length > 1) {
                 <div class="cinema__sources" role="radiogroup">
                     @for (source of sources(); track source._id) {

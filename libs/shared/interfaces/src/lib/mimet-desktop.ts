@@ -23,3 +23,38 @@ export const MIMET_RECORDING_CANCEL = 'MIMET_RECORDING_CANCEL';
 export const MIMET_RECORDING_LIST = 'MIMET_RECORDING_LIST';
 export const MIMET_MINI_PLAYER = 'MIMET_MINI_PLAYER';
 export const MIMET_NIGHT_MODE = 'MIMET_NIGHT_MODE';
+export const MIMET_PICTURE_BOOST = 'MIMET_PICTURE_BOOST';
+export const MIMET_TASKBAR = 'MIMET_TASKBAR';
+export const MIMET_TASKBAR_ACTION = 'MIMET_TASKBAR_ACTION';
+export const MIMET_OPEN = 'MIMET_OPEN';
+export const MIMET_OPEN_PENDING = 'MIMET_OPEN_PENDING';
+
+/** What the Windows taskbar buttons show; null hides them. */
+export interface MimetTaskbarState {
+    live: boolean;
+    playing: boolean;
+}
+
+export type MimetTaskbarAction = 'toggle' | 'back' | 'forward';
+
+/** Pages the taskbar shortcuts open. */
+export const MIMET_OPEN_ROUTES = {
+    favorites: '/workspace/global-favorites',
+    recent: '/workspace/global-recent',
+    search: '/workspace/search',
+    downloads: '/workspace/downloads',
+} as const;
+
+export type MimetOpenTarget = keyof typeof MIMET_OPEN_ROUTES;
+
+export function mimetOpenTarget(
+    argv: readonly string[]
+): MimetOpenTarget | null {
+    const prefix = '--mimet-open=';
+    const value = argv
+        .find((argument) => argument.startsWith(prefix))
+        ?.slice(prefix.length);
+    return value && Object.keys(MIMET_OPEN_ROUTES).includes(value)
+        ? (value as MimetOpenTarget)
+        : null;
+}

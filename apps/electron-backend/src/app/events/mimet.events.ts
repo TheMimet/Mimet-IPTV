@@ -2,6 +2,7 @@ import { ipcMain, screen } from 'electron';
 import {
     MIMET_MINI_PLAYER,
     MIMET_NIGHT_MODE,
+    MIMET_PICTURE_BOOST,
     MIMET_RECORDING_CANCEL,
     MIMET_RECORDING_LIST,
     MIMET_RECORDING_SCHEDULE,
@@ -9,8 +10,11 @@ import {
 } from '@iptvnator/shared/interfaces';
 import App from '../app';
 import { mimetScheduledRecordings } from '../services/mimet-scheduled-recordings';
+import { detectPictureBoost } from '../services/mimet-picture-boost';
+import { bootstrapMimetTaskbar } from '../services/mimet-taskbar';
 import {
     MIMET_NIGHT_MODE as NIGHT_MODE_KEY,
+    MIMET_PICTURE_BOOST as PICTURE_BOOST_KEY,
     store,
 } from '../services/store.service';
 
@@ -73,20 +77,29 @@ function setMiniPlayer(on: boolean): boolean {
 }
 
 export function bootstrapMimetEvents() {
-    ipcMain.handle(MIMET_RECORDING_SCHEDULE, (_e, item: MimetScheduledRecording) =>
-        mimetScheduledRecordings.add(item)
+    bootstrapMimetTaskbar();
+    ipcMain.handle(
+        MIMET_RECORDING_SCHEDULE,
+        (_e, item: MimetScheduledRecording) =>
+            mimetScheduledRecordings.add(item)
     );
     ipcMain.handle(MIMET_RECORDING_CANCEL, (_e, id: string) =>
         mimetScheduledRecordings.cancel(String(id))
     );
     ipcMain.handle(MIMET_RECORDING_LIST, () => mimetScheduledRecordings.list());
-    ipcMain.handle(MIMET_MINI_PLAYER, (_e, on: boolean) =>
-        setMiniPlayer(!!on)
-    );
+    ipcMain.handle(MIMET_MINI_PLAYER, (_e, on: boolean) => setMiniPlayer(!!on));
     ipcMain.handle(MIMET_NIGHT_MODE, (_e, on?: boolean) => {
         if (typeof on === 'boolean') store.set(NIGHT_MODE_KEY, on);
         return store.get(NIGHT_MODE_KEY, false) === true;
     });
+    ipcMain.handle(MIMET_PICTURE_BOOST, async (_e, on?: boolean) => {
+        if (typeof on === 'boolean') {
+            if (on) await detectPictureBoost();
+            store.set(PICTURE_BOOST_KEY, on);
+        }
+        return store.get(PICTURE_BOOST_KEY, false) === true;
+    });
+    if (store.get(PICTURE_BOOST_KEY, false) === true) void detectPictureBoost();
     // Recordings due while the app was closed start once it runs again.
     setTimeout(() => mimetScheduledRecordings.start(), 15_000);
 }

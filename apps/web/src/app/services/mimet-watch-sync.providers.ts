@@ -2,13 +2,37 @@ import {
     DOCUMENT,
     EnvironmentInjector,
     inject,
+    NgZone,
     provideAppInitializer,
     runInInjectionContext,
 } from '@angular/core';
-import { watchSyncEndpoint } from '@iptvnator/shared/interfaces';
+import { Router } from '@angular/router';
+import {
+    MIMET_OPEN_ROUTES,
+    watchSyncEndpoint,
+    type MimetOpenTarget,
+} from '@iptvnator/shared/interfaces';
 
 /** Let the first screen settle before the first exchange. */
 const START_DELAY_MS = 4000;
+
+/** Mimet: pages opened from the Windows taskbar menu. */
+function openTaskbarShortcuts(window: Window, router: Router, zone: NgZone) {
+    const open = (target: MimetOpenTarget | null) => {
+        const url = target && MIMET_OPEN_ROUTES[target];
+        if (url) zone.run(() => void router.navigateByUrl(url));
+    };
+    window.electron?.onMimetOpen?.((target) => {
+        void window.electron.mimetPendingOpen?.().catch(() => null);
+        open(target);
+    });
+    window.setTimeout(() => {
+        window.electron
+            ?.mimetPendingOpen?.()
+            .then(open)
+            .catch(() => undefined);
+    }, 1500);
+}
 
 /**
  * Mimet: continue on the TV or phone where the desktop stopped, and the
@@ -19,12 +43,23 @@ export function provideMimetWatchSync() {
         const window = inject(DOCUMENT).defaultView;
         if (!window) return;
         const injector = inject(EnvironmentInjector);
+        openTaskbarShortcuts(window, inject(Router), inject(NgZone));
         // Programme reminders work without the sync service too.
         window.setTimeout(() => {
             import('./mimet-reminder-alerts')
                 .then(({ MimetReminderAlerts }) =>
                     runInInjectionContext(injector, () =>
                         new MimetReminderAlerts().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }, START_DELAY_MS);
+        window.setTimeout(() => {
+            if (!window.electron?.mimetTrashDownload) return;
+            import('./mimet-night-downloads')
+                .then(({ MimetNightDownloads }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetNightDownloads().start(window)
                     )
                 )
                 .catch(() => undefined);

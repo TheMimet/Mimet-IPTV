@@ -1,4 +1,11 @@
-import type { HostedServerCommand, HostedServerStatus, HostedCloudflareCommand, HostedCloudflareStatus, HostedDeviceCommand, HostedDeviceResults } from './hosted-server.interface';
+import type {
+    HostedServerCommand,
+    HostedServerStatus,
+    HostedCloudflareCommand,
+    HostedCloudflareStatus,
+    HostedDeviceCommand,
+    HostedDeviceResults,
+} from './hosted-server.interface';
 export type ElectronBridgeAppMenuAction = 'settings' | 'check-for-updates';
 import type { AppUpdateChannel } from './app-update-channel.util';
 import type { SourceProbeContext, SourceHealthResult } from './source-health';
@@ -15,7 +22,12 @@ import type {
     DownloadRecoveryResult,
     DownloadContentType,
 } from './catchup-download.interface';
-import type { MimetScheduledRecording } from './mimet-desktop';
+import type {
+    MimetOpenTarget,
+    MimetScheduledRecording,
+    MimetTaskbarAction,
+    MimetTaskbarState,
+} from './mimet-desktop';
 import {
     EmbeddedMpvBounds,
     EmbeddedMpvRecordingStartOptions,
@@ -801,8 +813,12 @@ export interface ElectronBridgeApi {
             tokenPersisted: boolean;
         }
     >;
-    hostedCloudflareControl?: (command: HostedCloudflareCommand) => Promise<HostedCloudflareStatus>;
-    hostedServerControl?: (command: HostedServerCommand) => Promise<HostedServerStatus>;
+    hostedCloudflareControl?: (
+        command: HostedCloudflareCommand
+    ) => Promise<HostedCloudflareStatus>;
+    hostedServerControl?: (
+        command: HostedServerCommand
+    ) => Promise<HostedServerStatus>;
     hostedServerAccessCode?: () => Promise<string>;
     hostedDeviceControl?: <Command extends HostedDeviceCommand>(
         command: Command
@@ -1505,6 +1521,18 @@ export interface ElectronBridgeApi {
     mimetSetMiniPlayer?: (on: boolean) => Promise<boolean>;
     /** Mimet: night mode for embedded MPV; reads it when `on` is left out. */
     mimetNightMode?: (on?: boolean) => Promise<boolean>;
+    /** Mimet: picture enhancement for embedded MPV; reads it when `on` is left out. */
+    mimetPictureBoost?: (on?: boolean) => Promise<boolean>;
+    /** Mimet: Windows taskbar buttons; null takes them away. */
+    mimetTaskbar?: (state: MimetTaskbarState | null) => Promise<void>;
+    onMimetTaskbarAction?: (
+        callback: (action: MimetTaskbarAction) => void
+    ) => () => void;
+    /** Mimet: moves a finished episode to the recycle bin and off the list. */
+    mimetTrashDownload?: (downloadId: number) => Promise<boolean>;
+    /** Mimet: the page a taskbar shortcut asked for before the app was ready. */
+    mimetPendingOpen?: () => Promise<MimetOpenTarget | null>;
+    onMimetOpen?: (callback: (target: MimetOpenTarget) => void) => () => void;
     /** Mimet: loads subtitle text (SRT/VTT) found online, via a temp file. */
     addEmbeddedMpvSubtitleText?: (
         sessionId: string,

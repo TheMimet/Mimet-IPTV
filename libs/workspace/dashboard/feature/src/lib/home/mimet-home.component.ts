@@ -12,6 +12,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MimetSourceAlertComponent } from './mimet-source-alert.component';
+import { MimetNightDownloadsComponent } from './mimet-night-downloads.component';
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
 import { sortHomeSources, xtreamFromM3uSource } from './mimet-home-sources';
@@ -127,6 +128,19 @@ export class MimetHomeComponent implements OnInit {
             autoFocus: false,
         });
     }
+    /** New episodes at night: the PC app only. */
+    readonly nightDownloads =
+        typeof window !== 'undefined' &&
+        typeof window.electron?.mimetTrashDownload === 'function';
+
+    openNightDownloads() {
+        this.dialog.open(MimetNightDownloadsComponent, {
+            width: '520px',
+            maxWidth: '95vw',
+            autoFocus: false,
+        });
+    }
+
     openTrakt() {
         this.dialog.open(MimetTraktComponent, {
             width: '560px',
