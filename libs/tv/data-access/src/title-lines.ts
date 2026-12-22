@@ -4,8 +4,8 @@ import type { ProviderGateway } from './gateway';
 import { tvLog } from './tv-log';
 
 /**
- * Mimet: a whole film or series list as one line per title
- * (`id \t category \t name \t extension \t artwork \t added`), read away
+ * Mimet: a whole list as one line per title (`id \t category \t name \t
+ * extension \t artwork \t added \t archive \t archive days`), read away
  * from the screen. On the owner's TV the app parsing the 32,000 films froze
  * the screen for 18 s, and gathering 80 categories one by one took 31 s.
  *
@@ -37,24 +37,32 @@ export const WORKER_SOURCE = [
     '      var name = clean(row.name !== undefined && row.name !== null ? row.name : row.title);',
     '      if (!id || !name) continue;',
     '      var added = clean(series ? row.last_modified : row.added);',
-    "      lines.push({ at: Number(added) || 0, n: lines.length, text: [id, clean(row.category_id), name, series ? '' : clean(row.container_extension), clean(series ? row.cover : row.stream_icon), added].join('\\t') });",
+    "      lines.push({ at: Number(added) || 0, n: lines.length, text: [id, clean(row.category_id), name, series ? '' : clean(row.container_extension), clean(series ? row.cover : row.stream_icon), added].concat(data.live ? [clean(row.tv_archive), clean(row.tv_archive_duration)] : []).join('\\t') });",
     '    }',
     // Newest first, as search results show them: sorting thousands of
     // results on the screen's thread stalled the owner's TV at every key.
-    '    lines.sort(function (a, b) { return b.at - a.at || a.n - b.n; });',
+    // Channels keep the provider's order.
+    '    if (!data.live) lines.sort(function (a, b) { return b.at - a.at || a.n - b.n; });',
     "    self.postMessage({ text: lines.map(function (l) { return l.text; }).join('\\n') });",
     '  }).catch(function (error) {',
     "    self.postMessage({ error: error && error.name ? error.name : 'failed' });",
     '  });',
     '};',
 ].join('\n');
+const ACTIONS = {
+    vod: 'get_vod_streams',
+    series: 'get_series',
+    live: 'get_live_streams',
+};
+export type TitleType = keyof typeof ACTIONS;
 /** A list taking longer than this is gathered by category instead. */
 const WORKER_MS = 120000;
 
 /** Lines from a background worker; undefined where workers cannot run or fail. */
 export function workerTitleLines(
     url: string,
-    series: boolean,
+    type: TitleType,
+    signal?: AbortSignal,
     timeoutMs = WORKER_MS
 ): Promise<string | undefined> {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined')
@@ -76,6 +84,7 @@ export function workerTitleLines(
         }
         const finish = (text: string | undefined, problem?: string) => {
             clearTimeout(timer);
+            signal?.removeEventListener('abort', stop);
             worker.terminate();
             URL.revokeObjectURL(address);
             if (problem)
@@ -85,6 +94,8 @@ export function workerTitleLines(
                 );
             done(text || undefined);
         };
+        const stop = () => finish(undefined);
+        signal?.addEventListener('abort', stop);
         const timer = setTimeout(
             () => finish(undefined, 'too slow'),
             timeoutMs
@@ -100,11 +111,15 @@ export function workerTitleLines(
             event.preventDefault?.();
             finish(undefined, 'worker error');
         };
-        worker.postMessage({ url, series });
+        worker.postMessage({
+            url,
+            series: type === 'series',
+            live: type === 'live',
+        });
     });
 }
 
-/** A whole film or series list as title lines: the TV service, else a worker. */
+/** A whole list as title lines: the TV service, else a worker. */
 export const titleLines =
     (
         source: Source,
@@ -112,14 +127,17 @@ export const titleLines =
         fromWorker: typeof workerTitleLines = workerTitleLines
     ) =>
     async (type: string, signal: AbortSignal) => {
-        if (type !== 'vod' && type !== 'series') return undefined;
+        if (!(type in ACTIONS)) return undefined;
+        const list = type as TitleType;
         const query = {
             username: source.username?.trim() ?? '',
             password: source.password?.trim() ?? '',
-            action: type === 'vod' ? 'get_vod_streams' : 'get_series',
+            action: ACTIONS[list],
         };
         try {
-            return await gateway.request(source, 'titles', query, signal);
+            // The TV service does not know channels: always read here.
+            if (list !== 'live')
+                return await gateway.request(source, 'titles', query, signal);
         } catch {
             // No TV service: the app reads the list itself, off the screen.
         }
@@ -131,5 +149,5 @@ export const titleLines =
         Object.keys(request.params ?? {}).forEach((key) =>
             url.searchParams.set(key, String(request.params?.[key]))
         );
-        return fromWorker(url.href, type === 'series');
+        return fromWorker(url.href, list, signal);
     };

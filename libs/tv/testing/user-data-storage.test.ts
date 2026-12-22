@@ -98,7 +98,10 @@ test('a TV with no room left keeps the change in the backup store and reads it b
     await saving;
     assert.equal(savedActiveId(db), undefined, 'the database stayed full');
     assert.equal((await storage.read()).activeId, 'backup');
-    // The next saves skip the full database for a while.
+    // The next saves skip the full database, also much later the same day.
+    const now = Date.now;
+    Date.now = () => now() + 6 * 60 * 60 * 1000;
+    t.after(() => (Date.now = now));
     await storage.write({ ...initialData(), activeId: 'later' });
     assert.equal(db.held.length, 0);
     assert.equal((await storage.read()).activeId, 'later');

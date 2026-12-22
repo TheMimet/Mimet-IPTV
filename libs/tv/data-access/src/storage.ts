@@ -9,8 +9,6 @@ import { tvLog } from './tv-log';
  */
 const FALLBACK_KEY = 'mimet:user-data-fallback';
 import { dropSearchTitles } from './xtream-titles';
-/** After the database was full, try it again only this much later. */
-const FULL_RETRY_MS = 10 * 60 * 1000;
 const spaceText = (e?: { usage: number; quota: number }) =>
     e
         ? `Space used ${(e.usage / 1048576).toFixed(1)} MB of ${(e.quota / 1048576).toFixed(1)} MB`
@@ -59,8 +57,8 @@ const saveFailed = () =>
     );
 export class UserDataStorage {
     private db?: IDBDatabase;
-    /** When the database was last found full. */
-    private fullAt = 0;
+    /** The database was full; it is asked again at the next start. */
+    private full = false;
     private measured = false;
     /**
      * `makeRoom` frees space that can be filled again, the stored lists, when a
@@ -120,13 +118,12 @@ export class UserDataStorage {
         });
     }
     async write(data: UserData): Promise<void> {
-        // A full database is not asked again every ten seconds.
-        if (Date.now() - this.fullAt < FULL_RETRY_MS && writeFallback(data))
-            return;
+        // Each try at a full database costs the owner's TV seconds.
+        if (this.full && writeFallback(data)) return;
         try {
             await this.put(data);
-            if (this.fullAt) {
-                this.fullAt = 0;
+            if (this.full) {
+                this.full = false;
                 dropFallback();
             }
         } catch (error) {
@@ -143,7 +140,7 @@ export class UserDataStorage {
                 );
                 if (saved) return;
             }
-            this.fullAt = Date.now();
+            this.full = true;
             if (writeFallback(data)) {
                 tvLog().warn(
                     'storage',

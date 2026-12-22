@@ -1,4 +1,5 @@
 import { Media, Playback, Progress } from '@iptvnator/tv/util';
+import { playbackState } from './playback-state';
 import { tvLog } from './tv-log';
 import * as live from './live-format';
 import { LIVE_START_MS, seekReady } from './video-start';
@@ -29,6 +30,7 @@ export class NativePlayer {
         attempted: boolean;
         failed: boolean;
     };
+    private newState: (restoring: boolean) => boolean;
     private restoreTimer?: ReturnType<typeof setInterval>;
     private generation = 0;
     private reconnects: number[] = [];
@@ -46,6 +48,7 @@ export class NativePlayer {
         ) => void = failure,
         private onPlaying: (item: Media) => void = () => undefined
     ) {
+        this.newState = playbackState(video);
         this.handlers = {
             playing: () => {
                 const source = this.video.getAttribute('src')
@@ -113,7 +116,7 @@ export class NativePlayer {
             },
             timeupdate: () => {
                 this.tryRestore(true);
-                this.changed();
+                if (this.newState(!!this.restore)) this.changed();
             },
         };
         Object.keys(this.handlers).forEach((name) =>

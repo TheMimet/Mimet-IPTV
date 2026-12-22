@@ -15,6 +15,7 @@ import { useNowNextFeed } from './use-now-next';
 import { useLiveHealth } from './use-live-health';
 import { HealthNotice, LiveNowNext } from './live-now-next';
 import { SubtitleSearchDialog, useSubtitleSearch } from './subtitle-search';
+import { PlaybackSeek, PlaybackTime } from './playback-clock';
 import type { usePlayerControls } from './player-controls';
 import {
     isProgressSaveNoticeFocused,
@@ -86,12 +87,10 @@ export function NativePlayerView({
     const sourceName =
         tv.data.sources.find((source) => source.id === current?.sourceId)
             ?.name ?? 'Source unavailable';
-    const time = (seconds: number) =>
-        Number.isFinite(seconds)
-            ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
-            : current?.kind === 'live'
-              ? 'LIVE'
-              : '0:00';
+    // Behind hidden controls the time is not drawn.
+    const controlsShown =
+        (controls.visible || !!tv.error || hasProgressWarning) &&
+        !overlay.panel;
     // Same action as the Play/Pause button: an ended title starts over.
     const togglePlayback = () =>
         element?.ended && current && current.kind !== 'live'
@@ -261,12 +260,10 @@ export function NativePlayerView({
                                     </button>
                                 ) : null}
                                 {current?.kind !== 'live' ? (
-                                    <>
-                                        <span>
-                                            {time(element?.currentTime ?? 0)} /{' '}
-                                            {time(element?.duration ?? 0)}
-                                        </span>
-                                    </>
+                                    <PlaybackTime
+                                        video={video}
+                                        active={controlsShown}
+                                    />
                                 ) : null}
                                 {current?.kind !== 'live' ? (
                                     <>
@@ -332,25 +329,13 @@ export function NativePlayerView({
                                 </button>
                             </div>
                             {current?.kind !== 'live' ? (
-                                <label class="seek">
-                                    Playback position
-                                    <input
-                                        aria-label="Playback position"
-                                        type="range"
-                                        min="0"
-                                        max={
-                                            Number.isFinite(element?.duration)
-                                                ? (element?.duration ?? 0)
-                                                : 0
-                                        }
-                                        value={element?.currentTime ?? 0}
-                                        onInput={(e) => {
-                                            tv.player.current?.seekTo(
-                                                Number(e.currentTarget.value)
-                                            );
-                                        }}
-                                    />
-                                </label>
+                                <PlaybackSeek
+                                    video={video}
+                                    active={controlsShown}
+                                    seekTo={(seconds) =>
+                                        tv.player.current?.seekTo(seconds)
+                                    }
+                                />
                             ) : null}
                             {tv.player.current?.restoringPosition ? (
                                 <p role="status">Restoring saved position…</p>

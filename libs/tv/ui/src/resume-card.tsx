@@ -1,4 +1,9 @@
-import { Progress, mediaTitle, progressLabel } from '@iptvnator/tv/util';
+import {
+    Progress,
+    mediaTitle,
+    progressLabel,
+    sizedArtwork,
+} from '@iptvnator/tv/util';
 import { TvIcon } from './icon';
 
 export function ResumeCard({
@@ -43,7 +48,7 @@ export function ResumeCard({
                     {poster ? (
                         <img
                             key={poster}
-                            src={poster}
+                            src={sizedArtwork(poster, 185)}
                             alt=""
                             loading="lazy"
                             onError={(event) => {

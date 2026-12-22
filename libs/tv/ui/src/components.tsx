@@ -1,5 +1,5 @@
 import { ChannelCard } from './channel-card';
-import { Media } from '@iptvnator/tv/util';
+import { Media, sizedArtwork } from '@iptvnator/tv/util';
 export * from './focus';
 export function Poster({
     item,
@@ -52,7 +52,7 @@ export function Poster({
                 {badge ? <span class="poster-badge">{badge}</span> : null}
                 {item.poster ? (
                     <img
-                        src={item.poster}
+                        src={sizedArtwork(item.poster, 185)}
                         loading="lazy"
                         alt=""
                         onError={(e) => {

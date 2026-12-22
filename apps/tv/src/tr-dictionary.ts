@@ -368,6 +368,8 @@ export const TR_PATTERNS: Array<[RegExp, string]> = [
     [/^(\d+) episodes?$/, '$1 bölüm'],
     [/^(\d+) seasons?$/, '$1 sezon'],
     [/^(\d+) min$/, '$1 dk'],
+    [/^in (\d+) s$/, '$1 sn'],
+    [/^in (\d+) min$/, '$1 dk'],
     [/^(\d+) h (\d+) min$/, '$1 sa $2 dk'],
     [/^(\d+) min left$/, '$1 dk kaldı'],
     [/^(\d+) titles?$/, '$1 içerik'],

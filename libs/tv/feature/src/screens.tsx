@@ -14,6 +14,7 @@ import {
 import { mediaTitle, Media } from '@iptvnator/tv/util';
 import { TvModel } from './use-tv';
 import { ViewingCard } from './viewing-card';
+import { HomeRowStages } from './home-row-stages';
 import type { HomeRow } from './home-rows';
 export function Home({
     tv,
@@ -124,12 +125,15 @@ export function Home({
                 </section>
             ) : null}
             <RecentChannels data={tv.data} play={actions.play} />
-            {rows.map((row) => (
-                <section key={row.id} class={row.ranked ? 'ranked-row' : ''}>
-                    <h2>{row.title}</h2>
-                    <HorizontalRail label={row.title}>
-                        <div class="rail" data-tv-horizontal>
-                            {row.items.map((item, n) => (
+            <HomeRowStages
+                restoreKey={tv.restoreKey}
+                rows={[
+                    ...rows.map((row) => ({
+                        id: row.id,
+                        title: row.title,
+                        ranked: row.ranked,
+                        cards: () =>
+                            row.items.map((item, n) => (
                                 <Poster
                                     key={item.id}
                                     focusKey={JSON.stringify([
@@ -143,24 +147,20 @@ export function Home({
                                     rank={row.ranked ? n + 1 : undefined}
                                     badge={badge?.(item)}
                                 />
-                            ))}
-                        </div>
-                    </HorizontalRail>
-                </section>
-            ))}
-            {rails
-                .filter(([, , list]) => list.length)
-                .map(([railId, title, list]) => (
-                    <section key={railId}>
-                        <h2>{title}</h2>
-                        <HorizontalRail label={title}>
-                            <div class="rail" data-tv-horizontal>
-                                {list.map((item) => (
+                            )),
+                    })),
+                    ...rails
+                        .filter(([, , list]) => list.length)
+                        .map(([id, title, list]) => ({
+                            id,
+                            title,
+                            cards: () =>
+                                list.map((item) => (
                                     <Poster
                                         key={item.id}
                                         focusKey={JSON.stringify([
                                             'home',
-                                            railId,
+                                            id,
                                             item.id,
                                         ])}
                                         item={{
@@ -183,11 +183,10 @@ export function Home({
                                         focus={preview}
                                         badge={badge?.(item)}
                                     />
-                                ))}
-                            </div>
-                        </HorizontalRail>
-                    </section>
-                ))}
+                                )),
+                        })),
+                ]}
+            />
             {!history.length &&
             !tv.favoriteItems().length &&
             !tv.home.length &&

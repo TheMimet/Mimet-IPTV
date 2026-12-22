@@ -141,4 +141,6 @@ export {
 export { titleLines, WORKER_SOURCE } from './title-lines';
 export { UNPLAYABLE } from './live-format';
 export * from './account-health';
-export { pauseTitleWarm } from './xtream-titles';
+export { pauseTitleWarm, TitleIndex } from './xtream-titles';
+export { playbackState } from './playback-state';
+export { artworkReader, artworkWriter } from './title-artwork';

@@ -72,6 +72,20 @@ export function upNextCard(input: UpNextInput): UpNextCard | undefined {
     };
 }
 
+/**
+ * What the card shows at this point of playback, as one comparable value:
+ * the same until the lead begins, then new at each second left.
+ */
+export function upNextMoment(video: {
+    duration: number;
+    currentTime: number;
+    ended: boolean;
+}): string {
+    const lead = upNextLeadSeconds({ durationSeconds: video.duration });
+    const left = Math.ceil(video.duration - video.currentTime);
+    return `${video.ended}:${lead !== null && left <= lead + 1 ? left : ''}`;
+}
+
 /** Whole seconds under a minute, otherwise whole minutes, like desktop. */
 export function upNextCountdownLabel(remainingSeconds: number): string {
     const seconds = Math.max(0, Math.ceil(remainingSeconds));

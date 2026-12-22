@@ -40,6 +40,10 @@ export function channelTarget(
 /** Survives title changes: the timer counts for the whole evening. */
 let sleepEndsAt = 0;
 let sleepMinutes = 0;
+const sleepMinutesLeft = () =>
+    sleepEndsAt
+        ? Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))
+        : 0;
 
 /**
  * Player extras for the TV: an intro skip button and a sleep timer.
@@ -55,6 +59,18 @@ export function usePlayerExtras(
     const element = video.current;
     const current = tv.fullscreen ? tv.playing : undefined;
 
+    const latest = useRef((): string => '');
+    const shown = useRef('');
+    latest.current = () =>
+        [
+            showSkipIntro(
+                current,
+                video.current?.currentTime ?? 0,
+                video.current?.duration ?? 0
+            ),
+            sleepMinutesLeft(),
+        ].join();
+
     useEffect(() => {
         const id = setInterval(() => {
             if (sleepEndsAt && Date.now() >= sleepEndsAt) {
@@ -63,6 +79,10 @@ export function usePlayerExtras(
                 tv.player.current?.pause();
                 tv.stop();
             }
+            // Drawn again only when the button or the label changes.
+            const state = latest.current();
+            if (state === shown.current) return;
+            shown.current = state;
             setTick((n) => n + 1);
         }, 1000);
         return () => clearInterval(id);
@@ -90,9 +110,7 @@ export function usePlayerExtras(
         skipShown.current = skip;
     }, [skip]);
 
-    const remaining = sleepEndsAt
-        ? Math.max(1, Math.ceil((sleepEndsAt - Date.now()) / 60000))
-        : 0;
+    const remaining = sleepMinutesLeft();
     return {
         skipIntro: skip
             ? () => {

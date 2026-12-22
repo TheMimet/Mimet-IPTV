@@ -13,6 +13,7 @@ import {
     seriesAction,
     positionOf,
     episodeCode,
+    sizedArtwork,
 } from '@iptvnator/tv/util';
 import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
@@ -76,7 +77,7 @@ export function Detail({
             <section class="detail-hero">
                 <div class="detail-poster">
                     {item.poster ? (
-                        <img src={item.poster} alt="" />
+                        <img src={sizedArtwork(item.poster, 342)} alt="" />
                     ) : (
                         <span>{item.title}</span>
                     )}

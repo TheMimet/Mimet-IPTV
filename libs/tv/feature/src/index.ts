@@ -23,3 +23,5 @@ export {
     launchTmdbKey,
 } from './launch-source';
 export { pickSurprise } from './home-surprise';
+export { HomeRowStages } from './home-row-stages';
+export { PlaybackTime } from './playback-clock';
