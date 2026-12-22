@@ -1,11 +1,12 @@
 /**
  * Mimet subtitle search: finds subtitles on OpenSubtitles through the
- * project's own service (mimet-baglan.vercel.app/api/subs), which keeps
+ * project's own service (baglan.mimet.uk/api/subs), which keeps
  * the OpenSubtitles key off the devices. Used by the TV, PC and phone.
  * No DOM types here: web-backend compiles this lib without them.
  */
-export const SUBTITLE_SEARCH_ENDPOINT =
-    'https://mimet-baglan.vercel.app/api/subs';
+import { PHONE_LINK_PAGE } from './phone-link';
+
+export const SUBTITLE_SEARCH_ENDPOINT = `${PHONE_LINK_PAGE}/api/subs`;
 
 export interface SubtitleHost {
     localStorage?: { getItem(key: string): string | null };

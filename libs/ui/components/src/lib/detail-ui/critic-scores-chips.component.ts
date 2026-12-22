@@ -24,7 +24,7 @@ function storage() {
 
 /**
  * Mimet: Rotten Tomatoes Tomatometer and Popcornmeter chips for film and
- * series detail heroes, read through mimet-baglan.vercel.app/api/ratings.
+ * series detail heroes, read through baglan.mimet.uk/api/ratings.
  * Renders nothing until (and unless) the title has a score.
  */
 @Component({

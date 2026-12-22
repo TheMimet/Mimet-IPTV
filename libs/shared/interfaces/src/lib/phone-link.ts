@@ -8,7 +8,9 @@
  * Angular app and in the standalone phone page.
  */
 
-export const PHONE_LINK_PAGE = 'https://mimet-baglan.vercel.app';
+// Mehmet's own domain: Turkish mobile operators reset connections to
+// *.vercel.app (2026-12-22). mimet-baglan.vercel.app still serves the same.
+export const PHONE_LINK_PAGE = 'https://baglan.mimet.uk';
 export const PHONE_LINK_RELAY = 'https://ntfy.sh';
 /** How long a code stays valid on the receiving screen. */
 export const PHONE_LINK_TTL_MS = 15 * 60 * 1000;

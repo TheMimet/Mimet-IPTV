@@ -1,11 +1,12 @@
 /**
  * Mimet critic scores: Rotten Tomatoes Tomatometer (critics) and
  * Popcornmeter (audience) for film and series detail pages, read through the
- * project's own service (mimet-baglan.vercel.app/api/ratings). Used by the
+ * project's own service (baglan.mimet.uk/api/ratings). Used by the
  * TV, PC and phone. No DOM types here: web-backend compiles this lib.
  */
-export const CRITIC_SCORES_ENDPOINT =
-    'https://mimet-baglan.vercel.app/api/ratings';
+import { PHONE_LINK_PAGE } from './phone-link';
+
+export const CRITIC_SCORES_ENDPOINT = `${PHONE_LINK_PAGE}/api/ratings`;
 
 /** Answers are kept on the device for a week (scores move slowly). */
 export const CRITIC_SCORES_TTL_MS = 7 * 24 * 3600 * 1000;
