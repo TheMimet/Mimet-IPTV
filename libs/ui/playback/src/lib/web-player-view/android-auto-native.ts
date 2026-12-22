@@ -1,5 +1,11 @@
-import { effect, untracked, type Signal } from '@angular/core';
+import {
+    effect,
+    untracked,
+    type OutputEmitterRef,
+    type Signal,
+} from '@angular/core';
 import type { ResolvedPortalPlayback } from '@iptvnator/shared/interfaces';
+import type { SeriesPlaybackNavigation } from '../portal-inline-player/series-playback-navigation';
 import type { AndroidTvPlayback } from './android-tv-playback';
 
 /**
@@ -14,7 +20,17 @@ export function bindAndroidAutoNative(options: {
     playback: Signal<ResolvedPortalPlayback>;
     live: Signal<boolean>;
     open: () => void;
+    navigation: Signal<SeriesPlaybackNavigation | null>;
+    /** Also names the next season's first episode. */
+    upNext: Signal<unknown>;
+    nextEpisodeRequested: OutputEmitterRef<void>;
 }): void {
+    // "Next episode" inside the built-in player.
+    options.native.nextEpisode = {
+        available: () =>
+            options.navigation()?.canNext === true || !!options.upNext(),
+        play: () => options.nextEpisodeRequested.emit(),
+    };
     const opened = new Set<string>();
     effect(() => {
         const playback = options.playback();

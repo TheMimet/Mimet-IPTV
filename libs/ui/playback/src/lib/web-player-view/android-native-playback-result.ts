@@ -43,6 +43,8 @@ export type AndroidPlaybackResult = {
     readonly started?: boolean;
     readonly ended?: boolean;
     readonly failed?: boolean;
+    /** Mimet: "next episode" was pressed in the built-in player. */
+    readonly next?: boolean;
 };
 
 export function readAndroidPlaybackResult(
@@ -131,7 +133,7 @@ export function createAndroidPlaybackResultListener(
     current: () => AndroidPlaybackSession | null,
     update: (session: AndroidPlaybackSession) => void,
     unavailable: () => void,
-    events: AndroidPlaybackEvents
+    events: AndroidPlaybackEvents & { onNext?: () => void }
 ): (event: Event) => void {
     return (event) => {
         const session = current();
@@ -147,5 +149,7 @@ export function createAndroidPlaybackResultListener(
             ...events,
             isCurrent: () => current()?.id === session.id,
         });
+        if (data.next === true && current()?.id === session.id)
+            events.onNext?.();
     };
 }

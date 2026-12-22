@@ -152,4 +152,18 @@
         <item>16:9</item>
         <item>4:3</item>
     </string-array>
+    <string name="native_playback_pip">Small window</string>
+    <string name="native_playback_lock">Lock the screen</string>
+    <string name="native_playback_unlock">Unlock</string>
+    <string name="native_playback_skip_intro">Skip intro »</string>
+    <string name="native_playback_next">Next episode</string>
+    <string name="native_playback_jump">%1$s s</string>
+    <string name="native_playback_brightness">Brightness %1$d%%</string>
+    <string name="native_playback_volume">Volume %1$d%%</string>
+    <string name="update_title">Version %1$s is ready</string>
+    <string name="update_message">The app downloads the update and Android asks you to confirm the installation. Your sources and progress stay.</string>
+    <string name="update_install">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_progress">Downloading… %1$d%%</string>
+    <string name="update_failed">The update could not be downloaded. Try again later.</string>
 </resources>

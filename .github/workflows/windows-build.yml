@@ -200,6 +200,29 @@ jobs:
                   mkdir -p ../../dist/mimet-android
                   cp app/build/outputs/apk/release/app-release.apk "../../dist/mimet-android/Mimet-IPTV-Android-${VERSION}.apk"
 
+            # Yerleşik oynatıcı her pull request'te gerçek bir Android'de denenir.
+            - name: Oynatıcı deneme paketlerini derle
+              if: github.event_name == 'pull_request'
+              working-directory: tv-shell/android
+              run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+
+            - name: Emülatör hızlandırmasını aç
+              if: github.event_name == 'pull_request'
+              run: |
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --name-match=kvm
+
+            - name: Oynatıcıyı emülatörde dene
+              if: github.event_name == 'pull_request'
+              uses: reactivecircus/android-emulator-runner@v2
+              with:
+                  api-level: 34
+                  arch: x86_64
+                  target: google_apis
+                  disable-animations: true
+                  script: tv-shell/scripts/smoke-android.sh
+
             - uses: actions/upload-artifact@v4
               with:
                   name: Mimet-IPTV-android

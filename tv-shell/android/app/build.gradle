@@ -17,7 +17,8 @@ android {
         // CI derives this from the commit time (minutes since the epoch) so every published
         // APK upgrades the previous one, whichever repository built it. Local builds: 1.
         versionCode = Integer.parseInt(System.getenv('TVSHELL_VERSION_CODE') ?: '1')
-        versionName '1.0.0'
+        // Mimet: the release's own version, which the in-app update compares.
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -126,8 +127,8 @@ dependencies {
 // Pure-Java origin and redirect rules run without an emulator or Android stubs.
 def hostedTestClasses = layout.buildDirectory.dir('hostedConnectionTests')
 tasks.register('compileHostedConnectionTests', JavaCompile) {
-    source fileTree('src/main/java') { include '**/LayoutPolicy.java', '**/HostedOrigin.java', '**/HostedAccessRedirect.java', '**/HostedServerDiscovery.java', '**/PairingLink.java', '**/PairingTransport.java', '**/PairingAttempts.java', '**/QrImageDecoder.java', '**/NativeCheckpointMetadata.java' }
-    source fileTree('src/test/java') { include '**/LayoutPolicyTest.java', '**/HostedOriginTest.java', '**/HostedAccessRedirectTest.java', '**/HostedServerDiscoveryTest.java', '**/PairingLinkTest.java', '**/PairingTransportTest.java', '**/PairingAttemptsTest.java', '**/PairingQrTest.java', '**/NativeCheckpointMetadataTest.java' }
+    source fileTree('src/main/java') { include '**/LayoutPolicy.java', '**/HostedOrigin.java', '**/HostedAccessRedirect.java', '**/HostedServerDiscovery.java', '**/PairingLink.java', '**/PairingTransport.java', '**/PairingAttempts.java', '**/QrImageDecoder.java', '**/NativeCheckpointMetadata.java', '**/EpisodeMoments.java', '**/AppVersion.java' }
+    source fileTree('src/test/java') { include '**/LayoutPolicyTest.java', '**/HostedOriginTest.java', '**/HostedAccessRedirectTest.java', '**/HostedServerDiscoveryTest.java', '**/PairingLinkTest.java', '**/PairingTransportTest.java', '**/PairingAttemptsTest.java', '**/PairingQrTest.java', '**/NativeCheckpointMetadataTest.java', '**/MimetRulesTest.java' }
     classpath = configurations.hostedTestRuntime
     destinationDirectory = hostedTestClasses
     sourceCompatibility = '11'

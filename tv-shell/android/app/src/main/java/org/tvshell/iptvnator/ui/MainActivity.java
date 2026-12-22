@@ -110,6 +110,9 @@ public class MainActivity extends ComponentActivity {
     private NativePlaybackCheckpoints nativePlaybackCheckpoints;
     private boolean nativePlaybackDocumentCurrent;
     private Runnable pendingNativePlaybackResult;
+    private Runnable queuedNativePlayback;
+    private String queuedNativePlaybackId;
+    private AppUpdater updater;
     private final WebFileChooser fileChooser = new WebFileChooser(this);
     private HostedPairingFlow pairing;
     private LibraryQrScanner libraryQrScanner;
@@ -944,6 +947,7 @@ public class MainActivity extends ComponentActivity {
         deliverNativePlaybackCheckpoint();
         loadRetried = false;
         setKeepScreenOn(false); // from here the page says when something plays
+        checkForUpdate();
         handler.removeCallbacks(readyWatchdog);
         handler.removeCallbacks(loadRetry);
         splash.setVisibility(View.GONE);
@@ -969,7 +973,26 @@ public class MainActivity extends ComponentActivity {
             + ";window.iptvnatorAndroidScopedCheckpoints=true;window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
     }
 
+    private void checkForUpdate() {
+        if (!canInterrupt()) return;
+        if (updater == null) updater = new AppUpdater(this, versionName());
+        updater.check();
+    }
+
+    /** A question fits: the app's own screen is in front and nothing plays over it. */
+    boolean canInterrupt() {
+        return resumed && pageReady && nativePlaybackId == null && customView == null;
+    }
+
     void playNative(String id, Object payload) {
+        queuedNativePlayback = null;
+        if (nativePlaybackId != null && !id.equals(nativePlaybackId)) {
+            // Another title is still playing in the small window: it closes first.
+            queuedNativePlaybackId = id;
+            queuedNativePlayback = () -> playNative(id, payload);
+            if (!NativePlayerActivity.finishRequest(nativePlaybackId)) finishActivity(NATIVE_PLAYBACK_REQUEST);
+            return;
+        }
         lastNativePlaybackRequestId = id;
         Intent intent = prefs.nativePlayback() && resumed && pageReady && nativePlaybackId == null
             ? NativePlaybackRequest.toIntent(this, payload) : null;
@@ -994,7 +1017,8 @@ public class MainActivity extends ComponentActivity {
             + ",savedAt:" + result.getLongExtra("savedAt", 0)
             + ",started:" + result.getBooleanExtra("started", false)
             + ",ended:" + result.getBooleanExtra("ended", false)
-            + ",failed:" + result.getBooleanExtra("failed", false) + "}";
+            + ",failed:" + result.getBooleanExtra("failed", false)
+            + ",next:" + result.getBooleanExtra("next", false) + "}";
         js("window.dispatchEvent(new CustomEvent('iptvnator:android-playback-result',{detail:{id:"
             + JSONObject.quote(id) + ",result:" + data + "}}))");
     }
@@ -1013,6 +1037,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     void stopNative(String id) {
+        if (id.equals(queuedNativePlaybackId)) queuedNativePlayback = null;
         if (!id.equals(nativePlaybackId)) return;
         nativePlaybackContent = null;
         NativePlayerActivity.revokeCheckpoint(id);
@@ -1383,6 +1408,7 @@ public class MainActivity extends ComponentActivity {
         } else if (server != null && prefs.hostedOrigin().isEmpty() && ShellApp.onFallbackPort() && ((ShellApp) getApplication()).ensureServer() != server) {
             load(); // the saved port is free again: back to the origin that holds the user's data
         }
+        checkForUpdate();
     }
 
     @Override
@@ -1449,6 +1475,9 @@ public class MainActivity extends ComponentActivity {
                 deliverNativePlaybackResult();
                 deliverNativePlaybackCheckpoint();
             }
+            Runnable queued = queuedNativePlayback;
+            queuedNativePlayback = null;
+            if (queued != null) handler.post(queued);
             return;
         }
         if (!fileChooser.onActivityResult(requestCode, resultCode, data)
@@ -1469,6 +1498,7 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         fileChooser.cancel();
         if (serverInspection != null) serverInspection.cancel();
+        if (updater != null) updater.close();
         if (isFinishing()) accessFlow.cancel();
         else accessFlow.detach();
         if (accessBridge != null) accessBridge.close();

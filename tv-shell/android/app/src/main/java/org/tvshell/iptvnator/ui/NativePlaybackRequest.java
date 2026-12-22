@@ -80,6 +80,8 @@ final class NativePlaybackRequest {
         return new Intent(context, NativePlayerActivity.class)
             .putExtra("url", stream.toString())
             .putExtra("title", title(request.get("title")))
+            .putExtra("episode", Boolean.TRUE.equals(request.get("episode")))
+            .putExtra("hasNext", Boolean.TRUE.equals(request.get("hasNext")))
             .putExtra("hls", hls)
             .putExtra("live", Boolean.TRUE.equals(request.get("live")))
             .putExtra("requiresFreshStreamUrl", Boolean.TRUE.equals(request.get("requiresFreshStreamUrl")))
