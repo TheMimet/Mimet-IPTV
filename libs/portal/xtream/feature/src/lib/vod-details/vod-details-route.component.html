@@ -68,7 +68,7 @@
             @if (isElectron() && !providerOnly() && playableItem) {
                 @if (isDownloaded()) {
                     <app-detail-icon-button
-                        [label]="'DOWNLOADS.DOWNLOADED_REVEAL' | translate"
+                        [label]="downloadedLabel | translate"
                         icon="check_circle"
                         tone="done"
                         testId="vod-download-done"

@@ -1991,7 +1991,13 @@
         },
         "DOWNLOAD_AGAIN": "Yeniden indir",
         "CATCHUP": "TV programı",
-        "ARCHIVE_RESTART_NOTE": "Kesintiden sonra arşiv indirmesi baştan başlar."
+        "ARCHIVE_RESTART_NOTE": "Kesintiden sonra arşiv indirmesi baştan başlar.",
+        "WIFI_ONLY": "Yalnızca Wi-Fi ile indir",
+        "REMOVE_PHONE_DIALOG": {
+            "TITLE": "İndirilen dosya silinsin mi?",
+            "MESSAGE": "Dosya telefondan silinir. İstersen sonra yeniden indirebilirsin."
+        },
+        "DOWNLOADED_OPEN_LIST": "İndirildi, listeyi aç"
     },
     "REMOTE_CONTROL": {
         "TITLE": "Uzaktan kontrol",

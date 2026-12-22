@@ -118,30 +118,36 @@
             }
 
             @if (offlineDetail.kind === 'movie') {
-                <button
-                    mat-icon-button
-                    type="button"
-                    data-testid="movie-overflow"
-                    [matMenuTriggerFor]="movieMenu"
-                    [disabled]="isPending(offlineDetail.item)"
-                    [attr.aria-label]="
-                        ('DOWNLOADS.MORE_ACTIONS' | translate) + ': ' + title()
-                    "
-                >
-                    <mat-icon aria-hidden="true">more_vert</mat-icon>
-                </button>
-                <mat-menu #movieMenu="matMenu">
+                @if (!onPhone) {
                     <button
-                        mat-menu-item
+                        mat-icon-button
                         type="button"
-                        data-testid="movie-reveal"
+                        data-testid="movie-overflow"
+                        [matMenuTriggerFor]="movieMenu"
                         [disabled]="isPending(offlineDetail.item)"
-                        (click)="runFileAction('reveal', offlineDetail.item)"
+                        [attr.aria-label]="
+                            ('DOWNLOADS.MORE_ACTIONS' | translate) +
+                            ': ' +
+                            title()
+                        "
                     >
-                        <mat-icon aria-hidden="true">folder_open</mat-icon>
-                        <span>{{ 'DOWNLOADS.REVEAL' | translate }}</span>
+                        <mat-icon aria-hidden="true">more_vert</mat-icon>
                     </button>
-                </mat-menu>
+                    <mat-menu #movieMenu="matMenu">
+                        <button
+                            mat-menu-item
+                            type="button"
+                            data-testid="movie-reveal"
+                            [disabled]="isPending(offlineDetail.item)"
+                            (click)="
+                                runFileAction('reveal', offlineDetail.item)
+                            "
+                        >
+                            <mat-icon aria-hidden="true">folder_open</mat-icon>
+                            <span>{{ 'DOWNLOADS.REVEAL' | translate }}</span>
+                        </button>
+                    </mat-menu>
+                }
             }
         </ng-template>
 
@@ -312,50 +318,20 @@
                                                 | translate
                                         }}
                                     </button>
-                                    <button
-                                        mat-icon-button
-                                        type="button"
-                                        [matMenuTriggerFor]="episodeMenu"
-                                        [disabled]="isPending(episode.item)"
-                                        [attr.data-testid]="
-                                            'episode-overflow-' +
-                                            episode.item.id
-                                        "
-                                        [attr.aria-label]="
-                                            ('DOWNLOADS.MORE_ACTIONS'
-                                                | translate) +
-                                            ': ' +
-                                            episodeTitle(
-                                                episode.item,
-                                                $safeNavigationMigration(
-                                                    episode.episodeMetadata
-                                                        ?.title
-                                                )
-                                            )
-                                        "
-                                    >
-                                        <mat-icon aria-hidden="true"
-                                            >more_vert</mat-icon
-                                        >
-                                    </button>
-                                    <mat-menu #episodeMenu="matMenu">
+                                    @if (!onPhone) {
                                         <button
-                                            mat-menu-item
+                                            mat-icon-button
                                             type="button"
+                                            [matMenuTriggerFor]="episodeMenu"
+                                            [disabled]="isPending(episode.item)"
                                             [attr.data-testid]="
-                                                'episode-reveal-' +
+                                                'episode-overflow-' +
                                                 episode.item.id
                                             "
-                                            [disabled]="isPending(episode.item)"
                                             [attr.aria-label]="
-                                                ('DOWNLOADS.REVEAL'
+                                                ('DOWNLOADS.MORE_ACTIONS'
                                                     | translate) +
                                                 ': ' +
-                                                episodeCoordinate(
-                                                    episode.seasonNumber,
-                                                    episode.episodeNumber
-                                                ) +
-                                                ' ' +
                                                 episodeTitle(
                                                     episode.item,
                                                     $safeNavigationMigration(
@@ -364,21 +340,57 @@
                                                     )
                                                 )
                                             "
-                                            (click)="
-                                                runFileAction(
-                                                    'reveal',
-                                                    episode.item
-                                                )
-                                            "
                                         >
-                                            <mat-icon aria-hidden="true">
-                                                folder_open
-                                            </mat-icon>
-                                            <span>{{
-                                                'DOWNLOADS.REVEAL' | translate
-                                            }}</span>
+                                            <mat-icon aria-hidden="true"
+                                                >more_vert</mat-icon
+                                            >
                                         </button>
-                                    </mat-menu>
+                                        <mat-menu #episodeMenu="matMenu">
+                                            <button
+                                                mat-menu-item
+                                                type="button"
+                                                [attr.data-testid]="
+                                                    'episode-reveal-' +
+                                                    episode.item.id
+                                                "
+                                                [disabled]="
+                                                    isPending(episode.item)
+                                                "
+                                                [attr.aria-label]="
+                                                    ('DOWNLOADS.REVEAL'
+                                                        | translate) +
+                                                    ': ' +
+                                                    episodeCoordinate(
+                                                        episode.seasonNumber,
+                                                        episode.episodeNumber
+                                                    ) +
+                                                    ' ' +
+                                                    episodeTitle(
+                                                        episode.item,
+                                                        $safeNavigationMigration(
+                                                            episode
+                                                                .episodeMetadata
+                                                                ?.title
+                                                        )
+                                                    )
+                                                "
+                                                (click)="
+                                                    runFileAction(
+                                                        'reveal',
+                                                        episode.item
+                                                    )
+                                                "
+                                            >
+                                                <mat-icon aria-hidden="true">
+                                                    folder_open
+                                                </mat-icon>
+                                                <span>{{
+                                                    'DOWNLOADS.REVEAL'
+                                                        | translate
+                                                }}</span>
+                                            </button>
+                                        </mat-menu>
+                                    }
                                 </div>
                             </article>
                         }

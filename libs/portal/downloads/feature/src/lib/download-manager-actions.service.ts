@@ -1,7 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { NotificationService } from '@iptvnator/services/notifications';
 import { TranslateService } from '@ngx-translate/core';
-import { type DownloadItem, DownloadsService } from '@iptvnator/services';
+import {
+    type DownloadItem,
+    DownloadsService,
+    isAndroidApp,
+} from '@iptvnator/services';
 import { copyTextToClipboard } from '@iptvnator/services/clipboard-copy';
 import { DialogService } from '@iptvnator/ui/components';
 import type {
@@ -79,7 +83,9 @@ export class DownloadManagerActionsService {
     private confirmRemove(item: DownloadItem): void {
         const dialogKey =
             item.status === 'completed'
-                ? 'DOWNLOADS.REMOVE_COMPLETED_DIALOG'
+                ? isAndroidApp()
+                    ? 'DOWNLOADS.REMOVE_PHONE_DIALOG'
+                    : 'DOWNLOADS.REMOVE_COMPLETED_DIALOG'
                 : 'DOWNLOADS.REMOVE_PARTIAL_DIALOG';
         this.dialogs.openConfirmDialog({
             title: this.translate.instant(`${dialogKey}.TITLE`),

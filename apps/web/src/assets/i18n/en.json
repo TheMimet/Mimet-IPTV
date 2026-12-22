@@ -1991,7 +1991,13 @@
         },
         "DOWNLOAD_AGAIN": "Download again",
         "CATCHUP": "TV programme",
-        "ARCHIVE_RESTART_NOTE": "Archive downloads restart from the beginning after an interruption."
+        "ARCHIVE_RESTART_NOTE": "Archive downloads restart from the beginning after an interruption.",
+        "WIFI_ONLY": "Download on Wi-Fi only",
+        "REMOVE_PHONE_DIALOG": {
+            "TITLE": "Delete the downloaded file?",
+            "MESSAGE": "The file is deleted from the phone. You can download it again later."
+        },
+        "DOWNLOADED_OPEN_LIST": "Downloaded, open the list"
     },
     "REMOTE_CONTROL": {
         "TITLE": "Remote control",

@@ -3,6 +3,7 @@ import {
     XTREAM_DATA_SOURCE,
     XtreamApiService,
 } from '@iptvnator/portal/xtream/data-access';
+import { isAndroidApp, postToAndroid } from '@iptvnator/services';
 import {
     countEpisodes,
     episodeCountsKey,
@@ -28,6 +29,13 @@ const wait = (ms: number, signal: AbortSignal) =>
             reject(signal.reason);
         });
     });
+
+/** A followed series and the page that shows it. */
+export interface FollowedSeries {
+    id: string;
+    name: string;
+    open: string;
+}
 
 /** Series ids due a check, oldest check first. */
 export function dueSeriesIds(
@@ -83,6 +91,40 @@ export class MimetNewEpisodesService {
         const run = new AbortController();
         this.run = run;
         void this.walk(playlistId, due, run.signal).catch(() => undefined);
+    }
+
+    /**
+     * The Android app looks for new episodes a few times a day while it is
+     * closed, and tells about them in a notification.
+     */
+    async follow(
+        playlistId: string | null,
+        series: readonly FollowedSeries[]
+    ): Promise<void> {
+        // Empty also means "not loaded yet": what was handed over stays.
+        if (!playlistId || series.length === 0 || !isAndroidApp()) return;
+        const playlist = await this.dataSource.getPlaylist(playlistId);
+        if (!playlist?.serverUrl) return;
+        const counts = readEpisodeCounts(
+            this.store,
+            episodeCountsKey(playlistId)
+        );
+        const base = playlist.serverUrl.replace(/\/+$/, '');
+        postToAndroid(
+            'series',
+            playlistId,
+            series.slice(0, MAX_SERIES).map((entry) => ({
+                ...entry,
+                url: `${base}/player_api.php?${new URLSearchParams({
+                    username: playlist.username ?? '',
+                    password: playlist.password ?? '',
+                    action: 'get_series_info',
+                    series_id: entry.id,
+                })}`,
+                userAgent: playlist.userAgent?.trim() || undefined,
+                count: counts[entry.id]?.n ?? 0,
+            }))
+        );
     }
 
     stop(): void {

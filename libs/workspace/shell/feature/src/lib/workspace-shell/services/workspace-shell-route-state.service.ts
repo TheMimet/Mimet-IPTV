@@ -20,6 +20,7 @@ import { selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import { APP_ICONS } from '@iptvnator/ui/components/app-icons';
 import {
     injectTranslationTick,
+    isAndroidApp,
     RuntimeCapabilitiesService,
 } from '@iptvnator/services';
 import {
@@ -110,6 +111,16 @@ export class WorkspaceShellRouteStateService {
             path: ['/workspace/global-recent'],
             exact: true,
         });
+
+        // Mimet: the phone has no header button for its downloads.
+        if (isAndroidApp()) {
+            links.push({
+                icon: 'download',
+                tooltip: this.translateText('DOWNLOADS.TITLE'),
+                path: ['/workspace/downloads'],
+                exact: true,
+            });
+        }
 
         // Mimet: steer the TV app from here (phone remote, "open on TV").
         links.push({

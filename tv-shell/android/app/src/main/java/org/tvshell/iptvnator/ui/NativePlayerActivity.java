@@ -3,6 +3,7 @@ package org.tvshell.iptvnator.ui;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,6 +31,8 @@ import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.Log;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -46,7 +49,9 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import org.tvshell.iptvnator.Prefs;
 import org.tvshell.iptvnator.R;
+import org.tvshell.iptvnator.mimet.MimetDownloads;
 
+import java.io.File;
 import java.util.UUID;
 import java.lang.ref.WeakReference;
 
@@ -74,6 +79,8 @@ public final class NativePlayerActivity extends Activity {
     private float audibleVolume;
     private PlaybackStatsListener stats;
     private HttpUrl stream;
+    /** Mimet: a downloaded film on this phone; the stream address is then only a name. */
+    private String file;
     private volatile boolean retryNeedsFreshLink;
     private OkHttpClient httpClient;
     private boolean live;
@@ -115,6 +122,7 @@ public final class NativePlayerActivity extends Activity {
         checkpointId = requestId;
         String url = getIntent().getStringExtra("url");
         stream = url == null ? null : HttpUrl.parse(url);
+        file = getIntent().getStringExtra("file");
         if (stream == null) {
             finish();
             return;
@@ -205,7 +213,8 @@ public final class NativePlayerActivity extends Activity {
                     getIntent().getBundleExtra("headers"), temporaryEntry);
             }
         }
-        OkHttpDataSource.Factory dataSource = new OkHttpDataSource.Factory(httpClient);
+        DataSource.Factory dataSource = file != null ? new DefaultDataSource.Factory(this) : new OkHttpDataSource.Factory(httpClient);
+        if (file == null) MimetDownloads.get(this).setStreaming("player", true);
         DefaultMediaSourceFactory mediaSources = new DefaultMediaSourceFactory(dataSource);
         NativePlaybackRequest.TemporaryEntry entry = temporaryEntry;
         if (entry != null) {
@@ -407,7 +416,8 @@ public final class NativePlayerActivity extends Activity {
     private void prepareStream(HttpUrl url) {
         canSnapshotCurrentPlayer = false;
         preserveSavedPosition = false;
-        MediaItem.Builder media = new MediaItem.Builder().setUri(url.toString());
+        MediaItem.Builder media = new MediaItem.Builder()
+            .setUri(file != null ? Uri.fromFile(new File(file)) : Uri.parse(url.toString()));
         if (hls) media.setMimeType(MimeTypes.APPLICATION_M3U8);
         initialSeek = live ? 0 : position;
         player.setMediaItem(media.build());
@@ -638,6 +648,8 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        // A newer player on screen keeps the connection.
+        if (current.get() == this || current.get() == null) MimetDownloads.get(this).setStreaming("player", false);
         if (current.get() == this) current.clear();
         super.onDestroy();
     }

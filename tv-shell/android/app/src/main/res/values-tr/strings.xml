@@ -166,4 +166,20 @@
     <string name="update_later">Sonra</string>
     <string name="update_progress">İndiriliyor… %%%1$d</string>
     <string name="update_failed">Güncelleme indirilemedi. Daha sonra tekrar dene.</string>
+    <string name="download_not_possible">Bu içerik indirilemiyor.</string>
+    <string name="download_starting">İndirme hazırlanıyor</string>
+    <string name="download_wait_playing">Bekliyor: şu an bir şey izleniyor</string>
+    <string name="download_wait_account">Bekliyor: hesabın başka bir cihazda kullanılıyor</string>
+    <string name="download_wait_network">İnternet bekleniyor</string>
+    <string name="download_wait_wifi">Wi-Fi bekleniyor</string>
+    <string name="download_wait_retry">Bağlantı koptu, yeniden denenecek</string>
+    <string name="download_failed_network">Yayıncı dosyayı göndermedi. Daha sonra tekrar dene.</string>
+    <string name="download_failed_gone">Bu dosya yayıncıda artık yok.</string>
+    <string name="download_failed_space">Telefonda yeterli yer yok.</string>
+    <string name="download_done">İndirme bitti</string>
+    <string name="download_failed">İndirilemedi</string>
+    <string name="channel_downloads">İndirmeler</string>
+    <string name="channel_reminders">Program hatırlatmaları</string>
+    <string name="channel_episodes">Yeni bölümler</string>
+    <string name="new_episode">Yeni bölüm geldi</string>
 </resources>

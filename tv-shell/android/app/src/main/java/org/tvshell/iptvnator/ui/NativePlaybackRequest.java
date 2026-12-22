@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.util.Util;
 
 import org.tvshell.iptvnator.backend.Json;
+import org.tvshell.iptvnator.mimet.MimetDownloads;
 
 import java.io.IOException;
 import java.net.ProtocolException;
@@ -62,6 +63,13 @@ final class NativePlaybackRequest {
         String url = text(request.get("url"));
         HttpUrl stream = HttpUrl.parse(url);
         if (stream == null || !stream.username().isEmpty() || !stream.password().isEmpty()) return null;
+        // Mimet: a finished download is named by its number; the page never sends a file path.
+        String file = null;
+        if (request.get("download") != null) {
+            file = request.get("download") instanceof Number
+                ? MimetDownloads.get(context).playableFile(((Number) request.get("download")).longValue()) : null;
+            if (file == null) return null;
+        }
         boolean hls = Boolean.TRUE.equals(request.get("hls"));
         int sourceType = Util.inferContentType(Uri.parse(stream.toString()));
         if (sourceType != C.CONTENT_TYPE_HLS && sourceType != C.CONTENT_TYPE_OTHER
@@ -79,6 +87,7 @@ final class NativePlaybackRequest {
         }
         return new Intent(context, NativePlayerActivity.class)
             .putExtra("url", stream.toString())
+            .putExtra("file", file)
             .putExtra("title", title(request.get("title")))
             .putExtra("episode", Boolean.TRUE.equals(request.get("episode")))
             .putExtra("hasNext", Boolean.TRUE.equals(request.get("hasNext")))

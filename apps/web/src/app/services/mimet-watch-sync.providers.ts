@@ -7,6 +7,7 @@ import {
     runInInjectionContext,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { isAndroidApp } from '@iptvnator/services';
 import {
     MIMET_OPEN_ROUTES,
     watchSyncEndpoint,
@@ -64,6 +65,22 @@ export function provideMimetWatchSync() {
                 )
                 .catch(() => undefined);
         }, START_DELAY_MS);
+        // Registered early: the app hands over a tapped notification at once.
+        if (isAndroidApp()) {
+            Promise.all([
+                import('./mimet-android-alerts'),
+                import('./mimet-reminder-alerts'),
+            ])
+                .then(([{ MimetAndroidAlerts }, { MimetReminderAlerts }]) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetAndroidAlerts().start(
+                            window,
+                            new MimetReminderAlerts()
+                        )
+                    )
+                )
+                .catch(() => undefined);
+        }
         if (!watchSyncEndpoint(window)) return;
         window.setTimeout(() => {
             import('./mimet-watch-sync')

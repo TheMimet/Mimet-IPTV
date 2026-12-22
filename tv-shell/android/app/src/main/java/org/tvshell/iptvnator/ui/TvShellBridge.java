@@ -16,7 +16,7 @@ final class TvShellBridge {
     }
 
     void receive(String message) {
-        if (message == null || message.length() > 64 * 1024) return;
+        if (message == null || message.length() > (message.startsWith("[\"mimet.") ? 512 : 64) * 1024) return;
         Object parsed;
         try {
             parsed = Json.parse(message);
@@ -27,6 +27,10 @@ final class TvShellBridge {
         List<?> args = (List<?>) parsed;
         String command = stringAt(args, 0);
         if (command == null) return;
+        if (command.startsWith("mimet.")) {
+            activity.onMimetRequest(command.substring(6), message);
+            return;
+        }
         switch (command) {
             case "onReady":
                 Log.i(ShellApp.TAG, "web app ready");

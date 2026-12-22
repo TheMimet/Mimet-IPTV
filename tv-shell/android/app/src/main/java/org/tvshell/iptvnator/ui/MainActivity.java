@@ -44,12 +44,17 @@ import java.io.IOException;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.tvshell.iptvnator.Prefs;
 import org.tvshell.iptvnator.R;
 import org.tvshell.iptvnator.ShellApp;
 import org.tvshell.iptvnator.backend.DiagnosticRedactor;
 import org.tvshell.iptvnator.backend.ShellSite;
+import org.tvshell.iptvnator.mimet.MimetAlerts;
+import org.tvshell.iptvnator.mimet.MimetDownloads;
+import org.tvshell.iptvnator.mimet.MimetNotices;
 import org.tvshell.iptvnator.server.TvShellServer;
 
 import java.util.Collections;
@@ -113,6 +118,8 @@ public class MainActivity extends ComponentActivity {
     private Runnable queuedNativePlayback;
     private String queuedNativePlaybackId;
     private AppUpdater updater;
+    /** Mimet: the page a tapped notification asks for. */
+    private String mimetOpen;
     private final WebFileChooser fileChooser = new WebFileChooser(this);
     private HostedPairingFlow pairing;
     private LibraryQrScanner libraryQrScanner;
@@ -192,6 +199,7 @@ public class MainActivity extends ComponentActivity {
                 }
             }
         }
+        if (savedInstanceState == null) mimetOpen = MimetNotices.takeOpen(getIntent());
         setContentView(R.layout.activity_main);
         accessFlow = new HostedAccessFlow(this);
         if (Intent.ACTION_VIEW.equals(getIntent().getAction())) acceptAccessCallback(getIntent());
@@ -702,6 +710,12 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String open = MimetNotices.takeOpen(intent);
+        if (open != null) {
+            mimetOpen = open;
+            deliverMimetOpen();
+            return;
+        }
         if (Intent.ACTION_VIEW.equals(intent.getAction())) acceptAccessCallback(intent);
         else acceptSettingsPairing(intent);
     }
@@ -736,6 +750,8 @@ public class MainActivity extends ComponentActivity {
 
     /** The screen stays on only while the page plays something (and during the start-up splash). */
     void setKeepScreenOn(boolean on) {
+        // Mimet: the page plays something, so a download gives way.
+        if (pageReady) MimetDownloads.get(this).setStreaming("page", on);
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
@@ -945,6 +961,9 @@ public class MainActivity extends ComponentActivity {
         pageReady = true;
         updateNativePlaybackAvailability();
         deliverNativePlaybackCheckpoint();
+        deliverMimetOpen();
+        MimetDownloads.get(this).setListener(() -> js("window.dispatchEvent(new Event('iptvnator:android-downloads-changed'))"));
+        MimetDownloads.get(this).resume();
         loadRetried = false;
         setKeepScreenOn(false); // from here the page says when something plays
         checkForUpdate();
@@ -973,6 +992,45 @@ public class MainActivity extends ComponentActivity {
             + ";window.iptvnatorAndroidScopedCheckpoints=true;window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
     }
 
+    /** Mimet: downloads, reminders and followed series of the page. */
+    void onMimetRequest(String command, String message) {
+        // Only the app's own page: a server page has no business with files on the phone.
+        if (loadsRemotePage()) return;
+        try {
+            JSONArray args = new JSONArray(message);
+            switch (command) {
+                case "downloads":
+                    JSONArray rest = new JSONArray();
+                    for (int i = 3; i < args.length(); i++) rest.put(args.get(i));
+                    String method = args.getString(2);
+                    if ("start".equals(method)) MimetNotices.askOnce(this);
+                    JSONObject answer = MimetDownloads.get(this).handle(method, rest);
+                    js("window.dispatchEvent(new CustomEvent('iptvnator:android-downloads-answer',{detail:{id:"
+                        + JSONObject.quote(args.getString(1)) + ",result:JSON.parse(" + JSONObject.quote(answer.toString())
+                        + ")}}))");
+                    break;
+                case "reminders":
+                    MimetAlerts.setReminders(this, args.getJSONArray(1));
+                    if (args.getJSONArray(1).length() > 0) MimetNotices.askOnce(this);
+                    break;
+                case "series":
+                    MimetAlerts.setSeries(this, args.getString(1), args.getJSONArray(2));
+                    if (args.getJSONArray(2).length() > 0) MimetNotices.askOnce(this);
+                    break;
+            }
+        } catch (JSONException | RuntimeException e) {
+            Log.w(ShellApp.TAG, "request ignored: " + command + " " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** A tapped notification opens its page once the web app runs. */
+    private void deliverMimetOpen() {
+        if (mimetOpen == null || !pageReady || webView == null) return;
+        String page = JSONObject.quote(mimetOpen);
+        js("window.iptvnatorAndroidOpen=" + page + ";window.dispatchEvent(new CustomEvent('iptvnator:android-open',{detail:" + page + "}))");
+        mimetOpen = null;
+    }
+
     private void checkForUpdate() {
         if (!canInterrupt()) return;
         if (updater == null) updater = new AppUpdater(this, versionName());
@@ -994,7 +1052,8 @@ public class MainActivity extends ComponentActivity {
             return;
         }
         lastNativePlaybackRequestId = id;
-        Intent intent = prefs.nativePlayback() && resumed && pageReady && nativePlaybackId == null
+        boolean download = payload instanceof java.util.Map<?, ?> && ((java.util.Map<?, ?>) payload).get("download") != null;
+        Intent intent = (download || prefs.nativePlayback()) && resumed && pageReady && nativePlaybackId == null
             ? NativePlaybackRequest.toIntent(this, payload) : null;
         if (intent == null) {
             replyToNativePlayback(id, null);
@@ -1375,6 +1434,7 @@ public class MainActivity extends ComponentActivity {
         super.onResume();
         acceptSettingsPairing(getIntent());
         resumed = true;
+        MimetAlerts.setAppVisible(true);
         updatePresentation();
         if (webView == null) {
             if (!webViewUnavailable) recreate(); // the renderer died while we were in the background
@@ -1414,6 +1474,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onPause() {
         resumed = false;
+        MimetAlerts.setAppVisible(false);
         if (serverInspection != null) serverInspection.cancel();
         handler.removeCallbacks(readyWatchdog); // startup time in the background does not count
         if (webView != null) {
@@ -1499,6 +1560,8 @@ public class MainActivity extends ComponentActivity {
         fileChooser.cancel();
         if (serverInspection != null) serverInspection.cancel();
         if (updater != null) updater.close();
+        MimetDownloads.get(this).setListener(null);
+        MimetDownloads.get(this).setStreaming("page", false);
         if (isFinishing()) accessFlow.cancel();
         else accessFlow.detach();
         if (accessBridge != null) accessBridge.close();

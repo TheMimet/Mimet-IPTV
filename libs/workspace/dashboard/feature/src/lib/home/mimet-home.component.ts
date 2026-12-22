@@ -15,6 +15,7 @@ import { MimetSourceAlertComponent } from './mimet-source-alert.component';
 import { MimetNightDownloadsComponent } from './mimet-night-downloads.component';
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
+import { followedSeries, pickSeriesOnce } from './mimet-followed-series';
 import { sortHomeSources, xtreamFromM3uSource } from './mimet-home-sources';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -236,16 +237,7 @@ export class MimetHomeComponent implements OnInit {
 
     /** "New episodes": followed series with episodes not seen yet. */
     readonly newEpisodesRow = computed(() => {
-        const seen = new Set<string>();
-        const pick = <T extends { type: string; xtream_id: string | number }>(
-            items: readonly T[]
-        ) =>
-            items.filter((item) => {
-                const key = String(item.xtream_id);
-                if (item.type !== 'series' || seen.has(key)) return false;
-                seen.add(key);
-                return this.newSeries().has(key);
-            });
+        const pick = pickSeriesOnce((id) => this.newSeries().has(id));
         const fromContinue = pick(this.continueItems());
         const fromFavorites = pick(this.favoriteItems());
         return [
@@ -363,7 +355,14 @@ export class MimetHomeComponent implements OnInit {
             const key = `${id}|${series.join(',')}`;
             if (key === this.episodeCheckKey) return;
             this.episodeCheckKey = key;
-            untracked(() => this.newEpisodes.check(id, series));
+            untracked(() => {
+                this.newEpisodes.check(id, series);
+                const pages = followedSeries(this.router, [
+                    [this.continueItems(), this.continueRow()],
+                    [this.favoriteItems(), this.favoritesRow()],
+                ]);
+                void this.newEpisodes.follow(id, pages).catch(() => undefined);
+            });
         });
         inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());
     }

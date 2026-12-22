@@ -43,6 +43,7 @@ import {
 } from '@iptvnator/ui/playback';
 import {
     DownloadsService,
+    isAndroidApp,
     MimetRemoteLinkService,
     SettingsStore,
     type TmdbMatchContext,
@@ -108,6 +109,10 @@ import { VodMultiSourceHostService } from './vod-multi-source-host.service';
 export class VodDetailsRouteComponent implements OnInit, OnDestroy {
     /** Filled heart when favourited, outline when not (UI-46). */
     protected readonly favoriteIcon = favoriteIcon;
+    /** Mimet: the Android app has a list of downloads, not a folder. */
+    protected readonly downloadedLabel = isAndroidApp()
+        ? 'DOWNLOADS.DOWNLOADED_OPEN_LIST'
+        : 'DOWNLOADS.DOWNLOADED_REVEAL';
     private readonly settingsStore = inject(SettingsStore);
     private readonly route = inject(ActivatedRoute);
     private readonly navigation = injectXtreamDetailNavigation('movie');

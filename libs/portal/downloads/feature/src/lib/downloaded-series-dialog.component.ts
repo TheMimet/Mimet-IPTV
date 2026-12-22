@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import type { DownloadItem } from '@iptvnator/services';
+import { isAndroidApp, type DownloadItem } from '@iptvnator/services';
 import { TranslatePipe } from '@ngx-translate/core';
 import type {
     DownloadItemAction,
@@ -41,6 +41,8 @@ const EMPTY_PENDING_IDS: ReadonlySet<number> = new Set();
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DownloadedSeriesDialogComponent {
+    /** Mimet: files live inside the Android app; there is no folder to show. */
+    protected readonly onPhone = isAndroidApp();
     readonly group = inject<DownloadSeriesCardViewModel>(MAT_DIALOG_DATA);
     readonly members = input<() => readonly DownloadItem[]>(
         () => this.group.members

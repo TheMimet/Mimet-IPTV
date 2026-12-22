@@ -3,6 +3,7 @@ import {
     Component,
     DestroyRef,
     computed,
+    signal,
     effect,
     inject,
     untracked,
@@ -11,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -20,7 +22,9 @@ import {
     PlaylistsService,
     type RecordingItem,
     RecordingsService,
+    androidDownloads,
     injectTranslationTick,
+    isAndroidApp,
 } from '@iptvnator/services';
 import {
     PORTAL_SHELL_ACTIONS,
@@ -84,6 +88,7 @@ const ACTIVE_RECORDING_REFRESH_MS = 15_000;
         MatButtonModule,
         MatDialogModule,
         MatIcon,
+        MatSlideToggle,
         MatTooltip,
         RecordingLibraryComponent,
         RecordingQueueComponent,
@@ -104,6 +109,10 @@ export class DownloadsComponent {
     readonly downloadsService = inject(DownloadsService);
     readonly recordingsService = inject(RecordingsService);
     private readonly recordingActions = inject(RecordingManagerActionsService);
+
+    /** Mimet: the Android app keeps the files itself. */
+    readonly onPhone = isAndroidApp();
+    readonly wifiOnly = signal(true);
 
     readonly pendingIds = this.actions.pendingIds;
     readonly isClearing = this.actions.isClearing;
@@ -209,6 +218,7 @@ export class DownloadsComponent {
     readonly skeletonCards = Array.from({ length: 5 }, (_, index) => index);
 
     constructor() {
+        if (this.onPhone) void this.setWifiOnly();
         void this.downloadsService.loadDownloads();
         if (this.recordingsAvailable()) {
             void this.recordingsService.loadRecordings();
@@ -245,6 +255,12 @@ export class DownloadsComponent {
                 replaceUrl: true,
             });
         });
+    }
+
+    async setWifiOnly(value?: boolean): Promise<void> {
+        this.wifiOnly.set(
+            await androidDownloads.wifiOnly(value).catch(() => this.wifiOnly())
+        );
     }
 
     setFilter(filter: string): void {

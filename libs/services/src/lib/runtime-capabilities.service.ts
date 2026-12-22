@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ElectronBridgeApi } from '@iptvnator/shared/interfaces';
+import { isAndroidApp } from './android-downloads';
 
 export type RuntimeEnvironment = 'electron' | 'pwa';
 
@@ -24,8 +25,10 @@ const playbackPositionStorageMethods = [
 @Injectable({ providedIn: 'root' })
 export class RuntimeCapabilitiesService {
     get supportsHostedServer(): boolean {
-        return this.hasElectronMethod('hostedServerControl') &&
-            this.hasElectronMethod('hostedServerAccessCode');
+        return (
+            this.hasElectronMethod('hostedServerControl') &&
+            this.hasElectronMethod('hostedServerAccessCode')
+        );
     }
 
     get supportsHistoryStorage(): boolean {
@@ -298,6 +301,8 @@ export class RuntimeCapabilitiesService {
     }
 
     get supportsDownloads(): boolean {
+        // Mimet: the Android app has its own download service.
+        if (isAndroidApp()) return true;
         return [
             'downloadsStart',
             'downloadsCancel',
