@@ -6,6 +6,7 @@ import {
     MIMET_RECORDING_CANCEL,
     MIMET_RECORDING_LIST,
     MIMET_RECORDING_SCHEDULE,
+    MIMET_RECORDING_WEEKLY,
     type MimetScheduledRecording,
 } from '@iptvnator/shared/interfaces';
 import App from '../app';
@@ -85,6 +86,9 @@ export function bootstrapMimetEvents() {
     );
     ipcMain.handle(MIMET_RECORDING_CANCEL, (_e, id: string) =>
         mimetScheduledRecordings.cancel(String(id))
+    );
+    ipcMain.handle(MIMET_RECORDING_WEEKLY, (_e, id: string, weekly: boolean) =>
+        mimetScheduledRecordings.setWeekly(String(id), !!weekly)
     );
     ipcMain.handle(MIMET_RECORDING_LIST, () => mimetScheduledRecordings.list());
     ipcMain.handle(MIMET_MINI_PLAYER, (_e, on: boolean) => setMiniPlayer(!!on));

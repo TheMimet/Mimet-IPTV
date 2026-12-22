@@ -3132,7 +3132,12 @@
             "CANCEL": "Cancel recording",
             "ADDED": "Recording scheduled. It runs while the computer and the app stay on.",
             "REMOVED": "Scheduled recording cancelled.",
-            "FAILED": "The recording could not be scheduled."
+            "FAILED": "The recording could not be scheduled.",
+            "PLANNED": "Planned recordings",
+            "PLANNED_HINT": "The computer and the app must be on to record.",
+            "WEEKLY": "Record every week",
+            "WEEKLY_ON": "It will be recorded every week at this day and hour. You can turn it off on the Downloads page.",
+            "RUNNING": "recording"
         }
     }
 }

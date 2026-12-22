@@ -16,10 +16,34 @@ export interface MimetScheduledRecording {
     channelId?: string;
     /** Set in list answers while the recording runs. */
     running?: boolean;
+    /** Recorded again every week at the same day and hour. */
+    weekly?: boolean;
+}
+
+/**
+ * The same broadcast in the first week that has not ended yet. By the wall
+ * clock, so a change to or from summer time keeps the hour.
+ */
+export function nextWeeklyRecording(
+    item: MimetScheduledRecording,
+    now: number
+): MimetScheduledRecording {
+    const start = new Date(item.start);
+    const length = item.end - item.start;
+    do start.setDate(start.getDate() + 7);
+    while (start.getTime() + length <= now);
+    return {
+        ...item,
+        id: item.id.replace(/[^:]*$/, String(start.getTime())),
+        start: start.getTime(),
+        end: start.getTime() + length,
+        running: false,
+    };
 }
 
 export const MIMET_RECORDING_SCHEDULE = 'MIMET_RECORDING_SCHEDULE';
 export const MIMET_RECORDING_CANCEL = 'MIMET_RECORDING_CANCEL';
+export const MIMET_RECORDING_WEEKLY = 'MIMET_RECORDING_WEEKLY';
 export const MIMET_RECORDING_LIST = 'MIMET_RECORDING_LIST';
 export const MIMET_MINI_PLAYER = 'MIMET_MINI_PLAYER';
 export const MIMET_NIGHT_MODE = 'MIMET_NIGHT_MODE';

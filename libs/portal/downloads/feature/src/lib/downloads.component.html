@@ -136,6 +136,9 @@
     }
 
     <main class="downloads__content" data-test-id="downloads-content">
+        @if (isAvailable() && !onPhone) {
+            <app-mimet-planned-recordings />
+        }
         @if (!isAvailable()) {
             <app-state-view
                 class="downloads__message"

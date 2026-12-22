@@ -3132,7 +3132,12 @@
             "CANCEL": "Kaydı iptal et",
             "ADDED": "Kayıt planlandı. Bilgisayar ve uygulama açık kaldıkça program kaydedilecek.",
             "REMOVED": "Planlı kayıt iptal edildi.",
-            "FAILED": "Kayıt planlanamadı."
+            "FAILED": "Kayıt planlanamadı.",
+            "PLANNED": "Planlı kayıtlar",
+            "PLANNED_HINT": "Kayıt için bilgisayar ve uygulama açık olmalı.",
+            "WEEKLY": "Her hafta kaydet",
+            "WEEKLY_ON": "Her hafta aynı gün ve saatte kaydedilecek. İndirilenler sayfasından kapatabilirsin.",
+            "RUNNING": "kaydediliyor"
         }
     }
 }

@@ -1516,6 +1516,10 @@ export interface ElectronBridgeApi {
         item: MimetScheduledRecording
     ) => Promise<MimetScheduledRecording[]>;
     mimetCancelRecording?: (id: string) => Promise<MimetScheduledRecording[]>;
+    mimetSetWeeklyRecording?: (
+        id: string,
+        weekly: boolean
+    ) => Promise<MimetScheduledRecording[]>;
     mimetListScheduledRecordings?: () => Promise<MimetScheduledRecording[]>;
     /** Mimet: small always-on-top window in the corner (picture in picture). */
     mimetSetMiniPlayer?: (on: boolean) => Promise<boolean>;

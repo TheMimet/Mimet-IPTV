@@ -727,6 +727,8 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('MIMET_RECORDING_SCHEDULE', item),
     mimetCancelRecording: (id: string) =>
         ipcRenderer.invoke('MIMET_RECORDING_CANCEL', id),
+    mimetSetWeeklyRecording: (id: string, weekly: boolean) =>
+        ipcRenderer.invoke('MIMET_RECORDING_WEEKLY', id, weekly),
     mimetListScheduledRecordings: () =>
         ipcRenderer.invoke('MIMET_RECORDING_LIST'),
     mimetSetMiniPlayer: (on: boolean) =>

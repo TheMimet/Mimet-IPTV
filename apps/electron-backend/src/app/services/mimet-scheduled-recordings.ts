@@ -1,9 +1,17 @@
 import { app } from 'electron';
-import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    createWriteStream,
+    mkdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { and, eq } from 'drizzle-orm';
-import type { MimetScheduledRecording } from '@iptvnator/shared/interfaces';
+import {
+    nextWeeklyRecording,
+    type MimetScheduledRecording,
+} from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../database/connection';
 import * as schema from '../database/schema';
 import { broadcastRecordingsUpdate } from '../events/database/recording-broadcast';
@@ -14,10 +22,14 @@ import { broadcastRecordingsUpdate } from '../events/database/recording-broadcas
  * straight from the provider into a .ts file from a minute before the start
  * to two minutes after the end. MPEG-TS streams are piped as they come;
  * HLS playlists are followed segment by segment. Each run appears in the
- * Recordings manager like a recording started from the player.
+ * Recordings manager like a recording started from the player. A weekly
+ * recording plans itself again for the next week and gets wider margins,
+ * because next week's start is not read from the guide.
  */
 const LEAD_MS = 60_000;
 const TAIL_MS = 120_000;
+const WEEKLY_LEAD_MS = 5 * 60_000;
+const WEEKLY_TAIL_MS = 15 * 60_000;
 const CHECK_MS = 20_000;
 const RETRY_MS = 4_000;
 const USER_AGENT = 'VLC/3.0.20 LibVLC/3.0.20';
@@ -45,6 +57,11 @@ function stamp(ms: number) {
     const two = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}`;
 }
+
+const startsAt = (item: MimetScheduledRecording) =>
+    item.start - (item.weekly ? WEEKLY_LEAD_MS : LEAD_MS);
+const stopsAt = (item: MimetScheduledRecording) =>
+    item.end + (item.weekly ? WEEKLY_TAIL_MS : TAIL_MS);
 
 export class MimetScheduledRecordings {
     private items: MimetScheduledRecording[] = [];
@@ -118,6 +135,26 @@ export class MimetScheduledRecordings {
         return this.list();
     }
 
+    setWeekly(id: string, weekly: boolean): MimetScheduledRecording[] {
+        this.load();
+        this.items = this.items.map((i) =>
+            i.id === id ? { ...i, weekly } : i
+        );
+        this.save();
+        return this.list();
+    }
+
+    /** Over: gone, or planned for next week. A cancelled one stays gone. */
+    private done(id: string) {
+        this.items = this.items.flatMap((i) =>
+            i.id !== id
+                ? [i]
+                : i.weekly
+                  ? [nextWeeklyRecording(i, Date.now())]
+                  : []
+        );
+    }
+
     shutdown() {
         if (this.timer) clearInterval(this.timer);
         this.active.forEach((run) => run.abort.abort());
@@ -127,16 +164,16 @@ export class MimetScheduledRecordings {
         const now = Date.now();
         let changed = false;
         for (const item of this.items.slice()) {
-            const stopAt = item.end + TAIL_MS;
+            const stopAt = stopsAt(item);
             if (now >= stopAt) {
                 // Done (or missed while the PC was off).
                 if (!this.active.has(item.id)) {
-                    this.items = this.items.filter((i) => i !== item);
+                    this.done(item.id);
                     changed = true;
                 }
                 continue;
             }
-            if (now >= item.start - LEAD_MS && !this.active.has(item.id))
+            if (now >= startsAt(item) && !this.active.has(item.id))
                 this.begin(item);
         }
         if (changed) this.save();
@@ -153,7 +190,7 @@ export class MimetScheduledRecordings {
         const rowId = this.insertRow(item, path);
         const run: Active = { abort, rowId, path, failures: 0 };
         this.active.set(item.id, run);
-        const stopAt = item.end + TAIL_MS;
+        const stopAt = stopsAt(item);
         const timer = setTimeout(
             () => abort.abort(),
             Math.max(0, stopAt - Date.now())
@@ -163,7 +200,7 @@ export class MimetScheduledRecordings {
             .finally(async () => {
                 clearTimeout(timer);
                 this.active.delete(item.id);
-                this.items = this.items.filter((i) => i.id !== item.id);
+                this.done(item.id);
                 this.save();
                 await this.finish(run, Date.now() >= stopAt - 5000);
             });

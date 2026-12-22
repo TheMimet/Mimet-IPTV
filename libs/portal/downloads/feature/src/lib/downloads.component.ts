@@ -53,6 +53,7 @@ import type {
     RecordingActionResult,
     RecordingItemAction,
 } from './recording-actions';
+import { MimetPlannedRecordingsComponent } from './mimet-planned-recordings.component';
 import { RecordingLibraryComponent } from './recording-library.component';
 import { RecordingManagerActionsService } from './recording-manager-actions.service';
 import { buildRecordingManagerViewModel } from './recording-manager.viewmodel';
@@ -90,6 +91,7 @@ const ACTIVE_RECORDING_REFRESH_MS = 15_000;
         MatIcon,
         MatSlideToggle,
         MatTooltip,
+        MimetPlannedRecordingsComponent,
         RecordingLibraryComponent,
         RecordingQueueComponent,
         TranslatePipe,
