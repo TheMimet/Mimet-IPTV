@@ -943,7 +943,8 @@ export class UnifiedFavoritesDataService {
         return meta;
     }
 
-    private async getSavedOrder(): Promise<string[]> {
+    /** The order of all favorites, as this device keeps it. */
+    async getSavedOrder(): Promise<string[]> {
         const electron = window.electron;
         try {
             const raw =
@@ -956,7 +957,7 @@ export class UnifiedFavoritesDataService {
         }
     }
 
-    private async saveOrder(uidOrder: string[]): Promise<void> {
+    async saveOrder(uidOrder: string[]): Promise<void> {
         const electron = window.electron;
         try {
             if (this.runtime.supportsAppStateStorage && electron)

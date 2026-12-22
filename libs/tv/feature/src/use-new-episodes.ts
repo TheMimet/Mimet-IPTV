@@ -38,7 +38,21 @@ function write(sourceId: string, counts: EpisodeCounts) {
     } catch {
         // A full TV forgets counts; the next check starts again.
     }
+    listeners.slice().forEach((listener) => listener());
 }
+
+const listeners: (() => void)[] = [];
+
+export function onEpisodeCounts(listener: () => void) {
+    listeners.push(listener);
+    return () => {
+        const index = listeners.indexOf(listener);
+        if (index >= 0) listeners.splice(index, 1);
+    };
+}
+
+export const episodeCountsOf = read;
+export const saveEpisodeCounts = write;
 
 export function useNewEpisodes(tv: TvModel) {
     const sourceId = tv.data.activeId;
@@ -50,7 +64,11 @@ export function useNewEpisodes(tv: TvModel) {
         write(sourceId, next);
         setCounts(next);
     };
-    useEffect(() => setCounts(read(sourceId)), [sourceId]);
+    useEffect(() => {
+        setCounts(read(sourceId));
+        // Another device may have seen episodes too (use-watch-sync).
+        return onEpisodeCounts(() => setCounts(read(sourceId)));
+    }, [sourceId]);
     // Opening a series (or playing its episode) clears its badge.
     const opened =
         tv.route.view === 'detail' && tv.route.item?.kind === 'series'

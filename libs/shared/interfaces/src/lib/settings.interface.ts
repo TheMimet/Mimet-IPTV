@@ -128,6 +128,31 @@ export function normalizeDashboardRailsSettings(
     return normalized;
 }
 
+const RAIL_KEYS = Object.keys(
+    DEFAULT_DASHBOARD_RAILS_SETTINGS
+) as (keyof DashboardRailsSettings)[];
+
+/** The dashboard rows as `1`/`0` in the order above, for the shared sync. */
+export function dashboardRailsTag(
+    settings?: DashboardRailsSettingsInput | null
+): string {
+    const rails = normalizeDashboardRailsSettings(settings);
+    return RAIL_KEYS.map((key) => (rails[key] ? '1' : '0')).join('');
+}
+
+/** Rows a newer version added keep what is set here. */
+export function dashboardRailsFromTag(
+    tag: string,
+    current?: DashboardRailsSettingsInput | null
+): DashboardRailsSettings {
+    const rails = normalizeDashboardRailsSettings(current);
+    RAIL_KEYS.forEach((key, index) => {
+        if (tag[index] === '1' || tag[index] === '0')
+            rails[key] = tag[index] === '1';
+    });
+    return rails;
+}
+
 /**
  * Describes all available settings options of the application
  */

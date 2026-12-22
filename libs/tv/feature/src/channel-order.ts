@@ -1,9 +1,12 @@
 import {
     FAVORITE_CHANNELS,
+    identity,
     moveChannel,
     orderChannels,
+    providerIdOf,
     type Media,
     type ProviderClient,
+    type Source,
 } from '@iptvnator/tv/util';
 
 /**
@@ -12,6 +15,25 @@ import {
  * so favorite sync and older versions are untouched.
  */
 const KEY = 'mimet:channel-order:';
+const listeners: (() => void)[] = [];
+
+export function onChannelOrder(listener: () => void) {
+    listeners.push(listener);
+    return () => {
+        const index = listeners.indexOf(listener);
+        if (index >= 0) listeners.splice(index, 1);
+    };
+}
+
+function write(sourceId: string, ids: string[]) {
+    try {
+        localStorage.setItem(KEY + sourceId, JSON.stringify(ids));
+    } catch {
+        return false;
+    }
+    listeners.slice().forEach((listener) => listener());
+    return true;
+}
 
 function read(sourceId: string): string[] {
     try {
@@ -41,12 +63,19 @@ export function moveFavoriteChannel(
     delta: number
 ) {
     const ids = moveChannel(favoriteChannels(favorites, sourceId), id, delta);
-    try {
-        localStorage.setItem(KEY + sourceId, JSON.stringify(ids));
-        return true;
-    } catch {
-        return false;
-    }
+    return write(sourceId, ids);
+}
+
+/** Provider ids in the viewer's order, for the shared sync. */
+export function savedChannelIds(source: Source): string[] {
+    return read(source.id).map((id) => providerIdOf(id));
+}
+
+export function saveChannelIds(source: Source, ids: string[]) {
+    return write(
+        source.id,
+        ids.map((id) => identity(source, 'live', id))
+    );
 }
 
 /**

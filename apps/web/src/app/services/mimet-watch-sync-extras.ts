@@ -13,6 +13,11 @@ import {
 } from '@iptvnator/shared/interfaces';
 import type { IXtreamDataSource } from '@iptvnator/portal/xtream/data-access';
 import {
+    applyHomeSettings,
+    homeSettings,
+    type HomeSettings,
+} from './mimet-sync-home';
+import {
     readSubtitleStyle,
     writeSubtitleStyle,
 } from '../settings/subtitle-style.util';
@@ -30,6 +35,7 @@ export const SUBTITLE_LANGUAGE_KEY = 'mimet.preferredSubtitleLanguage';
 export const SUBTITLE_SIZE_KEY = 'mimet.subtitleSize';
 
 export interface SettingsAccess {
+    home: HomeSettings;
     extraOptions(): string | undefined;
     saveExtraOptions(value: string): Promise<void>;
 }
@@ -101,6 +107,7 @@ export function settingEntries(
     // The default size writes no line: only a size someone picked travels.
     if (/^\s*sub-font-size\s*=/im.test(options ?? ''))
         present.push({ key: SYNC_SETTING_SUBSIZE, tag: String(size) });
+    present.push(...homeSettings(settings.home, log));
     return log.observe(present, false);
 }
 
@@ -119,9 +126,8 @@ export async function applyFavorites(
         const content = await dataSource
             .getContentByXtreamId(id, playlistId, parsed.kind)
             .catch(() => null);
-        const portable = await dataSource.supportsPortableFavorites?.(
-            playlistId
-        );
+        const portable =
+            await dataSource.supportsPortableFavorites?.(playlistId);
         const contentId = content?.id ?? (!sqlite || portable ? id : null);
         // The desktop has no row for a title its list does not hold.
         if (contentId == null) continue;
@@ -147,6 +153,7 @@ export async function applySettings(
     settings: SettingsAccess,
     entries: WatchSyncEntry[]
 ): Promise<void> {
+    await applyHomeSettings(settings.home, entries);
     for (const entry of entries) {
         const value = entry.tag || '';
         try {

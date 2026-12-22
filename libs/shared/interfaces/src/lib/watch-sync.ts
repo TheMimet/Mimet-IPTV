@@ -393,7 +393,11 @@ export class WatchSync {
                 watched: item.w === 1,
                 updated: received - finite(item.age),
             };
-            if (kind === 'setting') {
+            if (
+                kind === 'setting' ||
+                kind === 'order' ||
+                kind === 'episodes'
+            ) {
                 const value = item.m
                     ? parseSettingValue(openPhoneLink(this.account.key, item.m))
                     : undefined;
