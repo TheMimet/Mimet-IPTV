@@ -16,6 +16,7 @@ import { TvModel } from './use-tv';
 import { ViewingCard } from './viewing-card';
 import { HomeRowStages } from './home-row-stages';
 import type { HomeRow } from './home-rows';
+import { SMOOTH_ROWS } from './smooth-mode';
 export function Home({
     tv,
     feature,
@@ -25,7 +26,10 @@ export function Home({
     preview,
     surprise,
     badge,
+    smooth,
 }: {
+    /** Mimet "Akıcı mod": only the first rows. */
+    smooth?: boolean;
     /** Mimet: a corner label for a poster, such as "Yeni bölüm". */
     badge?: (item: Media) => string | undefined;
     tv: TvModel;
@@ -128,29 +132,38 @@ export function Home({
             <HomeRowStages
                 restoreKey={tv.restoreKey}
                 rows={[
-                    ...rows.map((row) => ({
-                        id: row.id,
-                        title: row.title,
-                        ranked: row.ranked,
-                        cards: () =>
-                            row.items.map((item, n) => (
-                                <Poster
-                                    key={item.id}
-                                    focusKey={JSON.stringify([
-                                        'home',
-                                        row.id,
-                                        item.id,
-                                    ])}
-                                    item={{ ...item, title: mediaTitle(item) }}
-                                    open={() => actions.open(item)}
-                                    focus={preview}
-                                    rank={row.ranked ? n + 1 : undefined}
-                                    badge={badge?.(item)}
-                                />
-                            )),
-                    })),
+                    ...(smooth ? rows.slice(0, SMOOTH_ROWS) : rows).map(
+                        (row) => ({
+                            id: row.id,
+                            title: row.title,
+                            ranked: row.ranked,
+                            cards: () =>
+                                row.items.map((item, n) => (
+                                    <Poster
+                                        key={item.id}
+                                        focusKey={JSON.stringify([
+                                            'home',
+                                            row.id,
+                                            item.id,
+                                        ])}
+                                        item={{
+                                            ...item,
+                                            title: mediaTitle(item),
+                                        }}
+                                        open={() => actions.open(item)}
+                                        focus={preview}
+                                        rank={row.ranked ? n + 1 : undefined}
+                                        badge={badge?.(item)}
+                                    />
+                                )),
+                        })
+                    ),
                     ...rails
-                        .filter(([, , list]) => list.length)
+                        .filter(
+                            ([id, , list]) =>
+                                list.length &&
+                                !(smooth && id.indexOf('catalog-') === 0)
+                        )
                         .map(([id, title, list]) => ({
                             id,
                             title,

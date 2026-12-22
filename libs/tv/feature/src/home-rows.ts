@@ -20,6 +20,7 @@ export interface HomeRow {
 }
 
 const ADULT = /x{3}|adult|\+ ?18|18 ?\+|yeti[sş]kin|erotik|porn|for adults/i;
+export const isAdultName = (name: string) => ADULT.test(name);
 /** Catch-all provider buckets that make poor rows. */
 const GENERIC = /^(all|t[uü]m[uü]?|hepsi|di[gğ]er|other|uncategori[sz]ed)\b/i;
 // Twelve posters a row and five rows keep image memory low on a 2019 TV.
