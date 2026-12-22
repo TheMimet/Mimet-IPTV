@@ -36,6 +36,7 @@ public class MimetDownloadSmokeTest extends TestCase {
     private NanoHTTPD provider;
     private Context context;
     private MimetDownloads downloads;
+    private android.app.Activity page;
 
     @Override
     protected void setUp() throws Exception {
@@ -84,7 +85,7 @@ public class MimetDownloadSmokeTest extends TestCase {
         downloads = MimetDownloads.get(context);
         downloads.handle("wifiOnly", new JSONArray().put(false));
         // The service may only start while the app is in front.
-        instrumentation.startActivitySync(new android.content.Intent(context, org.tvshell.iptvnator.ui.MainActivity.class)
+        page = instrumentation.startActivitySync(new android.content.Intent(context, org.tvshell.iptvnator.ui.MainActivity.class)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
@@ -137,6 +138,9 @@ public class MimetDownloadSmokeTest extends TestCase {
     }
 
     public void testReminderAndNewEpisode() throws Exception {
+        // The app is closed: an open page would hand over its own, empty lists.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(page::finish);
+        SystemClock.sleep(2500);
         MimetAlerts.setAppVisible(false);
         MimetAlerts.setReminders(context, new JSONArray().put(new JSONObject().put("id", "1.1")
             .put("start", System.currentTimeMillis() + 5 * 60_000L + 4000).put("title", "Deneme maçı")

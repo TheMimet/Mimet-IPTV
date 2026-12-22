@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { isAndroidApp } from '@iptvnator/services';
 import {
+    MIMET_BIG_SCREEN_EVENT,
     MIMET_OPEN_ROUTES,
     watchSyncEndpoint,
     type MimetOpenTarget,
@@ -35,6 +36,34 @@ function openTaskbarShortcuts(window: Window, router: Router, zone: NgZone) {
     }, 1500);
 }
 
+/** Mimet: the sofa mode, loaded when first asked for (or a gamepad shows up). */
+function offerBigScreen(window: Window, injector: EnvironmentInjector) {
+    let mode: Promise<{ toggle(): void } | null> | undefined;
+    const load = () =>
+        (mode ??= import('./mimet-big-screen')
+            .then(({ MimetBigScreen }) =>
+                runInInjectionContext(injector, () => {
+                    window.removeEventListener('keydown', onKey);
+                    return new MimetBigScreen(window);
+                })
+            )
+            .catch(() => {
+                mode = undefined;
+                return null;
+            }));
+    const toggle = () => void load().then((loaded) => loaded?.toggle());
+    const onKey = (event: KeyboardEvent) => {
+        if (event.key !== 'F10' || event.repeat) return;
+        event.preventDefault();
+        toggle();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener(MIMET_BIG_SCREEN_EVENT, toggle);
+    window.addEventListener('gamepadconnected', () => void load(), {
+        once: true,
+    });
+}
+
 /**
  * Mimet: continue on the TV or phone where the desktop stopped, and the
  * other way round. Loaded after start-up, outside the first bundle.
@@ -45,6 +74,7 @@ export function provideMimetWatchSync() {
         if (!window) return;
         const injector = inject(EnvironmentInjector);
         openTaskbarShortcuts(window, inject(Router), inject(NgZone));
+        if (!isAndroidApp()) offerBigScreen(window, injector);
         // Programme reminders work without the sync service too.
         window.setTimeout(() => {
             import('./mimet-reminder-alerts')

@@ -1516,6 +1516,8 @@ export interface ElectronBridgeApi {
         item: MimetScheduledRecording
     ) => Promise<MimetScheduledRecording[]>;
     mimetCancelRecording?: (id: string) => Promise<MimetScheduledRecording[]>;
+    /** Mimet: sofa mode; the window goes full screen and larger. */
+    mimetBigScreen?: (on: boolean) => Promise<void>;
     mimetSetWeeklyRecording?: (
         id: string,
         weekly: boolean

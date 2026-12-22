@@ -16,7 +16,12 @@ import { MimetNightDownloadsComponent } from './mimet-night-downloads.component'
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
 import { followedSeries, pickSeriesOnce } from './mimet-followed-series';
-import { sortHomeSources, xtreamFromM3uSource } from './mimet-home-sources';
+import {
+    MIMET_HOME_CARDS,
+    sortHomeSources,
+    xtreamFromM3uSource,
+    type MimetHomeSection,
+} from './mimet-home-sources';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -46,6 +51,7 @@ import { DashboardPortalLiveEpgPresenter } from '../rails/dashboard-portal-live-
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import {
     createRandomId,
+    MIMET_BIG_SCREEN_EVENT,
     XTREAM_CONTENT_TYPES,
     type Playlist,
 } from '@iptvnator/shared/interfaces';
@@ -54,21 +60,8 @@ export {
     isXtreamSource,
     sortHomeSources,
     xtreamFromM3uSource,
+    type MimetHomeSection,
 } from './mimet-home-sources';
-
-export type MimetHomeSection = 'live' | 'series' | 'vod';
-
-interface MimetHomeCard {
-    readonly section: MimetHomeSection;
-    readonly icon: string;
-    readonly labelKey: string;
-}
-
-const CARDS: readonly MimetHomeCard[] = [
-    { section: 'live', icon: 'live_tv', labelKey: 'MIMET_HOME.LIVE' },
-    { section: 'series', icon: 'video_library', labelKey: 'MIMET_HOME.SERIES' },
-    { section: 'vod', icon: 'movie', labelKey: 'MIMET_HOME.MOVIES' },
-];
 
 export function mimetHomeSectionLink(
     playlistId: string,
@@ -119,7 +112,7 @@ export class MimetHomeComponent implements OnInit {
         selectAllPlaylistsMeta
     );
 
-    readonly cards = CARDS;
+    readonly cards = MIMET_HOME_CARDS;
 
     /** Mimet: weekly watch time on this device. */
     openStats() {
@@ -140,6 +133,11 @@ export class MimetHomeComponent implements OnInit {
             maxWidth: '95vw',
             autoFocus: false,
         });
+    }
+
+    /** Mimet: sofa mode, handled by the web app (mimet-big-screen). */
+    toggleBigScreen() {
+        window.dispatchEvent(new Event(MIMET_BIG_SCREEN_EVENT));
     }
 
     openTrakt() {

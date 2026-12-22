@@ -3138,6 +3138,11 @@
             "WEEKLY": "Record every week",
             "WEEKLY_ON": "It will be recorded every week at this day and hour. You can turn it off on the Downloads page.",
             "RUNNING": "recording"
+        },
+        "BIG_SCREEN": {
+            "TITLE": "Big-screen mode (F10)",
+            "ON": "Big-screen mode is on. Move with the arrow keys or a gamepad; F10 turns it off.",
+            "OFF": "Big-screen mode is off."
         }
     }
 }

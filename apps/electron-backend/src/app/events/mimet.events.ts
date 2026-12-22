@@ -1,5 +1,6 @@
 import { ipcMain, screen } from 'electron';
 import {
+    MIMET_BIG_SCREEN,
     MIMET_MINI_PLAYER,
     MIMET_NIGHT_MODE,
     MIMET_PICTURE_BOOST,
@@ -12,6 +13,7 @@ import {
 import App from '../app';
 import { mimetScheduledRecordings } from '../services/mimet-scheduled-recordings';
 import { detectPictureBoost } from '../services/mimet-picture-boost';
+import { setBigScreenZoom } from '../services/window-zoom-level';
 import { bootstrapMimetTaskbar } from '../services/mimet-taskbar';
 import {
     MIMET_NIGHT_MODE as NIGHT_MODE_KEY,
@@ -91,6 +93,12 @@ export function bootstrapMimetEvents() {
         mimetScheduledRecordings.setWeekly(String(id), !!weekly)
     );
     ipcMain.handle(MIMET_RECORDING_LIST, () => mimetScheduledRecordings.list());
+    ipcMain.handle(MIMET_BIG_SCREEN, (_e, on: boolean) => {
+        const window = App.mainWindow;
+        if (!window || window.isDestroyed()) return 0;
+        if (window.isFullScreen() !== !!on) window.setFullScreen(!!on);
+        return setBigScreenZoom(!!on);
+    });
     ipcMain.handle(MIMET_MINI_PLAYER, (_e, on: boolean) => setMiniPlayer(!!on));
     ipcMain.handle(MIMET_NIGHT_MODE, (_e, on?: boolean) => {
         if (typeof on === 'boolean') store.set(NIGHT_MODE_KEY, on);

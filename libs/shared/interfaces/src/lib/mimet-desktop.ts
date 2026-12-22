@@ -41,6 +41,10 @@ export function nextWeeklyRecording(
     };
 }
 
+/** Full screen and larger, for the arrow keys and a gamepad. */
+export const MIMET_BIG_SCREEN = 'MIMET_BIG_SCREEN';
+/** Sent on the window by the start screen's button. */
+export const MIMET_BIG_SCREEN_EVENT = 'mimet:big-screen';
 export const MIMET_RECORDING_SCHEDULE = 'MIMET_RECORDING_SCHEDULE';
 export const MIMET_RECORDING_CANCEL = 'MIMET_RECORDING_CANCEL';
 export const MIMET_RECORDING_WEEKLY = 'MIMET_RECORDING_WEEKLY';

@@ -727,6 +727,10 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('MIMET_RECORDING_SCHEDULE', item),
     mimetCancelRecording: (id: string) =>
         ipcRenderer.invoke('MIMET_RECORDING_CANCEL', id),
+    mimetBigScreen: async (on: boolean): Promise<void> => {
+        const step = await ipcRenderer.invoke('MIMET_BIG_SCREEN', on);
+        if (step) webFrame.setZoomLevel(webFrame.getZoomLevel() + step);
+    },
     mimetSetWeeklyRecording: (id: string, weekly: boolean) =>
         ipcRenderer.invoke('MIMET_RECORDING_WEEKLY', id, weekly),
     mimetListScheduledRecordings: () =>

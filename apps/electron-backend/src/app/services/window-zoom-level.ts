@@ -29,6 +29,16 @@ import { store, ZOOM_LEVEL } from './store.service';
  */
 const zoomOwningContents = new WeakSet<Electron.WebContents>();
 
+/** Mimet: what the big-screen mode adds; never saved as the user's choice. */
+let bigScreenZoom = 0;
+
+/** Answers how far the live level has to move. */
+export function setBigScreenZoom(on: boolean): number {
+    const step = (on ? 1 : 0) - bigScreenZoom;
+    bigScreenZoom += step;
+    return step;
+}
+
 export function readPersistedZoomLevel(): number | null {
     const level = store.get(ZOOM_LEVEL);
     return typeof level === 'number' && Number.isFinite(level) ? level : null;
@@ -54,7 +64,7 @@ export function persistZoomLevel(win: Electron.BrowserWindow): void {
     const level = contents.getZoomLevel();
 
     if (Number.isFinite(level)) {
-        store.set(ZOOM_LEVEL, level);
+        store.set(ZOOM_LEVEL, level - bigScreenZoom);
     }
 }
 
@@ -76,5 +86,6 @@ export function attachZoomLevelPersistence(win: Electron.BrowserWindow): void {
 
         persistZoomLevel(win);
         zoomOwningContents.delete(contents);
+        bigScreenZoom = 0;
     });
 }

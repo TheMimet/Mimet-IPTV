@@ -3138,6 +3138,11 @@
             "WEEKLY": "Her hafta kaydet",
             "WEEKLY_ON": "Her hafta aynı gün ve saatte kaydedilecek. İndirilenler sayfasından kapatabilirsin.",
             "RUNNING": "kaydediliyor"
+        },
+        "BIG_SCREEN": {
+            "TITLE": "Büyük ekran modu (F10)",
+            "ON": "Büyük ekran modu açık. Ok tuşları veya oyun koluyla gez, F10 ile kapat.",
+            "OFF": "Büyük ekran modu kapandı."
         }
     }
 }

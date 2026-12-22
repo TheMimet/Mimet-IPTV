@@ -445,3 +445,12 @@ body.mimet-mini-player app-embedded-mpv-player {
     z-index: 2147483000;
     background: #000;
 }
+
+// ─── Mimet: big-screen mode ──────────────────────────────────────────────────
+// Seen from the sofa: the control the arrows are on must be unmistakable.
+body.mimet-big-screen
+    :is(a, button, input, select, textarea, [tabindex]):focus {
+    outline: 4px solid #fff !important;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
