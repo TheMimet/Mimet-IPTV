@@ -11,7 +11,10 @@ import {
 import {
     parseTitlePage,
     pickSearchResult,
+    pickWikidataSearch,
     readParams,
+    readWikidata,
+    searchTitles,
     // @ts-expect-error plain JS without type declarations
 } from '../../../apps/phone-link/api/ratings.js';
 
@@ -75,6 +78,73 @@ test('service matches the search page by title and year', () => {
     );
     assert.equal(pickSearchResult(html, 'movie', 'Other Film', '2019'), '');
     assert.equal(pickSearchResult(html, 'movie', 'Example Film', '2005'), '');
+});
+
+const rows = (bindings: Record<string, string>[]) =>
+    JSON.stringify({
+        results: {
+            bindings: bindings.map((row) =>
+                Object.fromEntries(
+                    Object.entries(row).map(([key, value]) => [key, { value }])
+                )
+            ),
+        },
+    });
+
+test('service reads the English title and year Wikidata knows', () => {
+    assert.deepEqual(
+        readWikidata(
+            'movie',
+            rows([
+                {
+                    rt: 'm/example_film',
+                    label: 'Example Film',
+                    date: '2026-04-30T00:00:00Z',
+                },
+                { rt: 'm/example_film', date: '2026-03-05T00:00:00Z' },
+            ])
+        ),
+        {
+            ok: true,
+            rt: 'm/example_film',
+            imdb: '',
+            label: 'Example Film',
+            year: '2026',
+        }
+    );
+    // An outage is not "no page": the answer must not be cached.
+    assert.equal(readWikidata('movie', '<html>busy</html>').ok, false);
+});
+
+test('service searches each half of a bilingual title', () => {
+    assert.deepEqual(
+        searchTitles('Example Letters', 'Örnek Zarflar - Beispiel Briefe'),
+        ['Example Letters', 'Örnek Zarflar - Beispiel Briefe', 'Örnek Zarflar']
+    );
+    assert.deepEqual(searchTitles('', 'Example'), ['Example']);
+});
+
+test('service takes a Wikidata search hit only when the year picks one title', () => {
+    const text = rows([
+        { item: 'Q1', rt: 'm/example_letters', date: '2026-03-05T00:00:00Z' },
+        { item: 'Q1', rt: 'm/example_letters', date: '2027-01-28T00:00:00Z' },
+        {
+            item: 'Q2',
+            rt: 'm/example_letters_1990',
+            date: '1990-01-01T00:00:00Z',
+        },
+        { item: 'Q3', rt: 'tv/example_letters', date: '2026-01-01T00:00:00Z' },
+    ]);
+    assert.deepEqual(pickWikidataSearch('movie', text, '2026'), {
+        ok: true,
+        rt: 'm/example_letters',
+    });
+    assert.equal(pickWikidataSearch('movie', text, '').rt, '');
+    assert.equal(
+        pickWikidataSearch('tv', text, '2026').rt,
+        'tv/example_letters'
+    );
+    assert.equal(pickWikidataSearch('movie', 'busy', '2026').ok, false);
 });
 
 test('service accepts only clean parameters', () => {

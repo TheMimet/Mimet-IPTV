@@ -23,14 +23,14 @@ const HEADERS = {
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
-function answer(status, body, cache) {
+function answer(status, body, cache, days = 7) {
     return new Response(JSON.stringify(body), {
         status,
         headers: {
             ...HEADERS,
             'Content-Type': 'application/json',
             'Cache-Control': cache
-                ? 'public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000'
+                ? `public, max-age=3600, s-maxage=${days * 86400}, stale-while-revalidate=86400`
                 : 'no-store',
         },
     });
@@ -54,29 +54,107 @@ async function getText(url, headers, ms = 6000) {
     }
 }
 
-/** Wikidata: TMDB id -> Rotten Tomatoes path ("m/inception") and IMDb id. */
+/**
+ * Wikidata: TMDB id -> Rotten Tomatoes path ("m/inception"), IMDb id, the
+ * English title and release year. ok=false when Wikidata did not answer.
+ */
 export async function wikidataIds(type, tmdb) {
     const property = type === 'tv' ? 'P4983' : 'P4947';
-    const query = `SELECT ?rt ?imdb WHERE { ?item wdt:${property} "${tmdb}" . OPTIONAL { ?item wdt:P1258 ?rt } OPTIONAL { ?item wdt:P345 ?imdb } } LIMIT 5`;
+    const query = `SELECT ?rt ?imdb ?label ?date WHERE { ?item wdt:${property} "${tmdb}" . OPTIONAL { ?item wdt:P1258 ?rt } OPTIONAL { ?item wdt:P345 ?imdb } OPTIONAL { ?item rdfs:label ?label FILTER(LANG(?label) = "en") } OPTIONAL { ?item wdt:P577 ?date } } LIMIT 20`;
     const { text } = await getText(
         `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
         { 'User-Agent': AGENT, Accept: 'application/sparql-results+json' },
         5000
     );
-    const ids = { rt: '', imdb: '' };
+    return readWikidata(type, text);
+}
+
+export function readWikidata(type, text) {
+    const ids = { ok: false, rt: '', imdb: '', label: '', year: '' };
     try {
-        for (const row of JSON.parse(text).results.bindings) {
+        const rows = JSON.parse(text).results.bindings;
+        ids.ok = true;
+        for (const row of rows) {
             const rt = row.rt?.value ?? '';
             const prefix = type === 'tv' ? 'tv/' : 'm/';
             if (!ids.rt && rt.startsWith(prefix) && /^[\w/-]+$/.test(rt))
                 ids.rt = rt.split('/').slice(0, 2).join('/');
             if (!ids.imdb && /^tt\d+$/.test(row.imdb?.value ?? ''))
                 ids.imdb = row.imdb.value;
+            if (!ids.label && row.label?.value)
+                ids.label = String(row.label.value).slice(0, 120);
+            const year = (String(row.date?.value ?? '').match(/^\+?(\d{4})/) ??
+                [])[1];
+            if (year && (!ids.year || year < ids.year)) ids.year = year;
         }
     } catch {
-        /* no answer: fall back to search */
+        /* no answer: the caller treats it as a temporary failure */
     }
     return ids;
+}
+
+/**
+ * Wikidata full-text search over titles in every language (finds "Yellow
+ * Letters" from "Sarı Zarflar" or "Gelbe Briefe"): the Rotten Tomatoes path
+ * of the one item released within a year of `year`, or of the only item
+ * found when there is no year.
+ */
+export async function wikidataSearch(type, name, year) {
+    const term = name.replace(/["\\]/g, ' ').trim();
+    if (!term) return { ok: true, rt: '' };
+    const query = `SELECT ?item ?rt ?date WHERE { SERVICE wikibase:mwapi { bd:serviceParam wikibase:api "Search"; wikibase:endpoint "www.wikidata.org"; mwapi:srsearch "${term} haswbstatement:P1258"; mwapi:srlimit "8" . ?item wikibase:apiOutputItem mwapi:title . } ?item wdt:P1258 ?rt . OPTIONAL { ?item wdt:P577 ?date } } LIMIT 40`;
+    const { text } = await getText(
+        `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+        { 'User-Agent': AGENT, Accept: 'application/sparql-results+json' },
+        5000
+    );
+    return pickWikidataSearch(type, text, year);
+}
+
+export function pickWikidataSearch(type, text, year) {
+    const prefix = type === 'tv' ? 'tv/' : 'm/';
+    const items = new Map();
+    try {
+        for (const row of JSON.parse(text).results.bindings) {
+            const rt = row.rt?.value ?? '';
+            if (!rt.startsWith(prefix) || !/^[\w/-]+$/.test(rt)) continue;
+            const item = items.get(row.item.value) ?? {
+                rt: rt.split('/').slice(0, 2).join('/'),
+                years: [],
+            };
+            const date = (String(row.date?.value ?? '').match(/^\+?(\d{4})/) ??
+                [])[1];
+            if (date) item.years.push(Number(date));
+            items.set(row.item.value, item);
+        }
+    } catch {
+        return { ok: false, rt: '' };
+    }
+    const all = Array.from(items.values());
+    const near = year
+        ? all.filter((item) =>
+              item.years.some((date) => Math.abs(date - Number(year)) <= 1)
+          )
+        : all;
+    return { ok: true, rt: near.length === 1 ? near[0].rt : '' };
+}
+
+/**
+ * Titles to search for, best first: Wikidata's English title, the IPTV
+ * title, then each half of a bilingual "Turkish - German" title.
+ */
+export function searchTitles(label, title) {
+    const titles = [label, title, ...String(title ?? '').split(/\s+[-–|/]\s+/)];
+    const seen = new Set();
+    return titles
+        .map((entry) => String(entry ?? '').trim())
+        .filter((entry) => {
+            const key = normalTitle(entry);
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        })
+        .slice(0, 3);
 }
 
 const percent = (value) => {
@@ -216,23 +294,39 @@ async function omdbCritics(imdb) {
 
 export async function lookup({ type, tmdb, title, year }) {
     const browser = { 'User-Agent': BROWSER, 'Accept-Language': 'en-US' };
-    const ids = tmdb ? await wikidataIds(type, tmdb) : { rt: '', imdb: '' };
+    const ids = tmdb
+        ? await wikidataIds(type, tmdb)
+        : { ok: true, rt: '', imdb: '', label: '', year: '' };
     let path = ids.rt;
-    let blocked = false;
-    if (!path && title) {
+    let via = path ? 'wikidata' : '';
+    // A Wikidata outage must not be cached as "no score".
+    let blocked = !ids.ok;
+    const searchYear = ids.year || year;
+    for (const name of path ? [] : searchTitles(ids.label, title)) {
+        const found = await wikidataSearch(type, name, searchYear);
+        if (!found.ok) blocked = true;
+        if (found.rt) {
+            path = found.rt;
+            via = 'wikidata-search';
+            break;
+        }
         const search = await getText(
-            `${RT}/search?search=${encodeURIComponent(title)}`,
+            `${RT}/search?search=${encodeURIComponent(name)}`,
             browser
         );
-        blocked = search.status !== 200;
-        path = pickSearchResult(search.text, type, title, year);
+        if (search.status !== 200) blocked = true;
+        path = pickSearchResult(search.text, type, name, searchYear);
+        if (path) {
+            via = 'search';
+            break;
+        }
     }
     if (path) {
         const page = await getText(`${RT}/${path}`, browser);
-        blocked = page.status !== 200;
+        if (page.status !== 200) blocked = true;
         const scores = parseTitlePage(page.text);
         if (scores.critics !== undefined || scores.audience !== undefined)
-            return { found: true, ...scores, url: `${RT}/${path}` };
+            return { found: true, ...scores, url: `${RT}/${path}`, via };
     }
     const critics = await omdbCritics(ids.imdb);
     if (critics !== undefined)
@@ -240,6 +334,7 @@ export async function lookup({ type, tmdb, title, year }) {
             found: true,
             critics,
             ...(path ? { url: `${RT}/${path}` } : {}),
+            via: 'omdb',
         };
     return { found: false, ...(blocked ? { blocked: true } : {}) };
 }
@@ -258,8 +353,21 @@ export async function GET(request) {
     if (!params.tmdb && !params.title)
         return answer(400, { error: 'tmdb or title required' }, false);
     const result = await lookup(params);
-    // A blocked fetch is retried later instead of being cached as "no score".
-    return answer(200, result, !result.blocked);
+    // One line per lookup, so Vercel's runtime logs show what the apps asked.
+    console.log(
+        JSON.stringify({
+            type: params.type,
+            tmdb: params.tmdb,
+            title: params.title,
+            year: params.year,
+            found: result.found,
+            via: result.via,
+            blocked: result.blocked,
+        })
+    );
+    // A blocked fetch is retried later instead of being cached as "no score";
+    // a miss is kept a day, since new titles get their page later.
+    return answer(200, result, !result.blocked, result.found ? 7 : 1);
 }
 
 export function OPTIONS() {
