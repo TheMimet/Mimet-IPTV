@@ -89,7 +89,7 @@ export class MimetRemoteComponent {
         );
         const source = playlists.find((p) => p.serverUrl && !p.macAddress);
         if (!source) return;
-        const rows = await this.dataSource.getFavorites(source._id);
+        const rows = await this.dataSource.getFavorites(source._id, false);
         this.channels.set(
             rows
                 .filter((row) => row.type === 'live')

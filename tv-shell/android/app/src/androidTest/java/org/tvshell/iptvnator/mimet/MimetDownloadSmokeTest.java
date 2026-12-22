@@ -5,7 +5,8 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
-import android.test.InstrumentationTestCase;
+
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -22,10 +23,10 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import fi.iki.elonen.NanoHTTPD;
+import junit.framework.TestCase;
 
 /** Downloads, reminders and new episodes against a provider inside the test. */
-@SuppressWarnings("deprecation")
-public class MimetDownloadSmokeTest extends InstrumentationTestCase {
+public class MimetDownloadSmokeTest extends TestCase {
     private static final int SIZE = 6 * 1024 * 1024;
     private final List<Integer> starts = new CopyOnWriteArrayList<>();
     private volatile int openStreams;
@@ -38,7 +39,7 @@ public class MimetDownloadSmokeTest extends InstrumentationTestCase {
 
     @Override
     protected void setUp() throws Exception {
-        Instrumentation instrumentation = getInstrumentation();
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         context = instrumentation.getTargetContext();
         if (android.os.Build.VERSION.SDK_INT >= 33)
             instrumentation.getUiAutomation().grantRuntimePermission(context.getPackageName(),
@@ -177,7 +178,7 @@ public class MimetDownloadSmokeTest extends InstrumentationTestCase {
     }
 
     private void picture(String name) throws IOException {
-        android.app.UiAutomation screen = getInstrumentation().getUiAutomation();
+        android.app.UiAutomation screen = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         screen.executeShellCommand("cmd statusbar expand-notifications").close();
         SystemClock.sleep(1500);
         android.graphics.Bitmap shot = screen.takeScreenshot();
