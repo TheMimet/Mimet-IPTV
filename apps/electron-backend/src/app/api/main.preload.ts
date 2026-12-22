@@ -15,6 +15,7 @@ import type {
 import type {
     MimetOpenTarget,
     MimetScheduledRecording,
+    MimetSubtitleSyncResult,
     MimetTaskbarAction,
     MimetTaskbarState,
     SourceProbeContext,
@@ -773,6 +774,11 @@ const electronApi: ElectronBridgeApi = {
             text,
             name
         ),
+    mimetSubtitleSync: (
+        sessionId: string,
+        on: boolean
+    ): Promise<MimetSubtitleSyncResult> =>
+        ipcRenderer.invoke('MIMET_SUBTITLE_SYNC', sessionId, on),
     setEmbeddedMpvSubtitleDelay: (
         sessionId: string,
         seconds: number

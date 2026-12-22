@@ -1,5 +1,8 @@
 import { signal } from '@angular/core';
-import type { PlayerSubtitleStyle } from '../player-controls/player-controls.model';
+import type {
+    PlayerSubtitleStyle,
+    PlayerSubtitleSync,
+} from '../player-controls/player-controls.model';
 import {
     clampSubtitleDelay,
     isDefaultSubtitleStyle,
@@ -21,6 +24,9 @@ export class EmbeddedMpvSubtitleSettings {
     readonly delaySeconds = signal(0);
     readonly style = signal<PlayerSubtitleStyle>(readStoredSubtitleStyle());
 
+    /** Mimet: undefined until the user adds a subtitle file. */
+    readonly sync = signal<PlayerSubtitleSync | undefined>(undefined);
+
     private appliedSessionId: string | null = null;
 
     constructor(private readonly controller: EmbeddedMpvSessionController) {}
@@ -32,6 +38,7 @@ export class EmbeddedMpvSubtitleSettings {
         }
         this.appliedSessionId = sessionId;
         this.delaySeconds.set(0);
+        this.sync.set(undefined);
         if (sessionId && !isDefaultSubtitleStyle(this.style())) {
             void this.controller.setSubtitleStyle(this.style());
         }
@@ -51,7 +58,31 @@ export class EmbeddedMpvSubtitleSettings {
     }
 
     addExternalSubtitle(): void {
-        void this.controller.addExternalSubtitle();
+        void this.controller.addExternalSubtitle().then((added) => {
+            if (added) this.sync.set('ready');
+        });
+    }
+
+    /** Mimet: finds the delay from the film's own sound; again stops it. */
+    async toggleSync(): Promise<void> {
+        const id = this.controller.sessionId();
+        const sync = window.electron?.mimetSubtitleSync;
+        if (!id || !sync || !this.sync()) return;
+        if (this.sync() === 'listening') {
+            this.sync.set('ready');
+            await sync(id, false);
+            return;
+        }
+        this.sync.set('listening');
+        const result = await sync(id, true).catch(
+            () => ({ status: 'unsure' }) as const
+        );
+        // Stopped, or another film came on meanwhile.
+        if (this.controller.sessionId() !== id || this.sync() !== 'listening')
+            return;
+        if (result.status === 'done')
+            this.delaySeconds.set(result.delaySeconds ?? 0);
+        this.sync.set(result.status === 'stopped' ? 'ready' : result.status);
     }
 
     /** Mimet: subtitle text found online, handed to mpv through a temp file. */
@@ -62,7 +93,8 @@ export class EmbeddedMpvSubtitleSettings {
         void add(id, text, name)
             .then(() => {
                 // A new file starts on time; the delay row then corrects it.
-                this.delaySeconds.set(0);
+                this.setDelay(0);
+                this.sync.set('ready');
             })
             .catch(() => undefined);
     }

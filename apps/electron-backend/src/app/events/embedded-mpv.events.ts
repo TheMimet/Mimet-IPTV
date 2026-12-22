@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 import {
     EMBEDDED_MPV_ADD_SUBTITLE,
     EMBEDDED_MPV_ADD_SUBTITLE_TEXT,
+    MIMET_SUBTITLE_SYNC,
     EMBEDDED_MPV_CREATE_SESSION,
     EMBEDDED_MPV_DISPOSE_SESSION,
     EMBEDDED_MPV_GET_FRAME_SOURCE,
@@ -34,6 +35,7 @@ import {
     embeddedMpvNativeService,
 } from '../services/embedded-mpv-native.service';
 import { readEmbeddedMpvSessionOptions } from '../services/embedded-mpv-session-options';
+import { MimetSubtitleSync } from '../services/mimet-subtitle-sync';
 import { writeSubtitleText } from './subtitle-text-file';
 import {
     waitForLoginShellPath,
@@ -182,6 +184,20 @@ handleEmbeddedMpv(
     (sessionId: string, text: string, name: string) =>
         getService().addSubtitle(sessionId, writeSubtitleText(text, name))
 );
+
+const subtitleSync = new MimetSubtitleSync({
+    subtitleFile: (sessionId) => getService().externalSubtitle(sessionId),
+    listen: (sessionId, filter) =>
+        getService().setListenFilter(sessionId, filter),
+    setDelay: (sessionId, seconds) =>
+        void getService().setSubtitleDelay(sessionId, seconds),
+});
+
+handleEmbeddedMpv(MIMET_SUBTITLE_SYNC, (sessionId: string, on: boolean) => {
+    if (on) return subtitleSync.start(sessionId);
+    subtitleSync.stop(sessionId);
+    return { status: 'stopped' };
+});
 
 handleEmbeddedMpv(
     EMBEDDED_MPV_SET_SUBTITLE_DELAY,

@@ -121,6 +121,8 @@ export interface PlayerControlsState {
     subtitlesEnabled: boolean;
     /** Current subtitle timing offset; positive shows subtitles later. */
     subtitleDelaySeconds: number;
+    /** Mimet: set only while an added subtitle file can be timed by ear. */
+    subtitleSync?: PlayerSubtitleSync;
     /** Current subtitle presentation preferences. */
     subtitleStyle: PlayerSubtitleStyle;
     /**
@@ -141,6 +143,10 @@ export interface PlayerControlsState {
     canNextEpisode: boolean;
 }
 
+/** Mimet: the automatic subtitle timing of the file the user added. */
+export type PlayerSubtitleSync =
+    'ready' | 'listening' | 'done' | 'unsure' | 'unreadable';
+
 /** Imperative command surface. All fire-and-forget (void). */
 export interface PlayerControlsCommands {
     togglePlay(): void;
@@ -154,6 +160,8 @@ export interface PlayerControlsCommands {
     /** Mimet: loads subtitle text found online (SRT/VTT) and selects it. */
     loadSubtitleText?(text: string, name: string): void;
     setSubtitleDelay(seconds: number): void;
+    /** Mimet: starts the automatic subtitle timing, or stops it. */
+    syncSubtitles?(): void;
     setSubtitleStyle(style: PlayerSubtitleStyle): void;
     setQualityLevel(id: number): void; // AUTO_QUALITY_LEVEL_ID (-1) = auto
     setPlaybackSpeed(speed: number): void;

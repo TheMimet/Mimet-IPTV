@@ -21,6 +21,8 @@ export interface EmbeddedMpvCapabilities {
     externalSubtitles?: boolean;
     /** Adjusting `sub-delay` at runtime (frame-copy engine). */
     subtitleDelay?: boolean;
+    /** Mimet: setting that delay from the sound of the film. */
+    subtitleSync?: boolean;
     /** Adjusting `sub-scale`/`sub-color` at runtime (frame-copy engine). */
     subtitleStyle?: boolean;
 }

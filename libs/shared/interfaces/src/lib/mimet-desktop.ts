@@ -63,6 +63,12 @@ export interface MimetTaskbarState {
     playing: boolean;
 }
 
+/** What listening to the film told about the subtitle's timing. */
+export interface MimetSubtitleSyncResult {
+    status: 'done' | 'unsure' | 'unreadable' | 'stopped';
+    delaySeconds?: number;
+}
+
 export type MimetTaskbarAction = 'toggle' | 'back' | 'forward';
 
 /** Pages the taskbar shortcuts open. */

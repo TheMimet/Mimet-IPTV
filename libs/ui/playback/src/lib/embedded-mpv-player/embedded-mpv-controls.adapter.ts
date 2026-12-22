@@ -212,6 +212,9 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
             ),
             subtitlesEnabled: (session?.selectedSubtitleTrackId ?? -1) >= 0,
             subtitleDelaySeconds: this.subtitleSettings.delaySeconds(),
+            subtitleSync: support?.capabilities?.subtitleSync
+                ? this.subtitleSettings.sync()
+                : undefined,
             subtitleStyle: this.subtitleSettings.style(),
             // MPV demuxes one program; no HLS/DASH rendition list is surfaced.
             qualityLevels: [],
@@ -262,6 +265,7 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
         loadSubtitleText: (text, name) =>
             this.subtitleSettings.addSubtitleText(text, name),
         setSubtitleDelay: (seconds) => this.subtitleSettings.setDelay(seconds),
+        syncSubtitles: () => void this.subtitleSettings.toggleSync(),
         setSubtitleStyle: (style) => this.subtitleSettings.setStyle(style),
         setQualityLevel: () => undefined,
         setPlaybackSpeed: (speed) => void this.controller.setSpeed(speed),
