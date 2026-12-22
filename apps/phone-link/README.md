@@ -37,3 +37,13 @@ user name and password (client and wire format:
   hidden; the service stops writing an account after 1,200 writes a month.
 - Testing: `localStorage['mimet:watch-sync-endpoint']` points an app at a local
   service; automated browsers stay off the real one without it.
+
+## Popular titles (`/api/popular`)
+
+`api/popular.js` reads the "popular" browse pages of Rotten Tomatoes (at home,
+in theaters, series) and adds Turkish and original names from Wikidata. The TV
+and PC home screens keep only the titles their source has. There is no official
+API behind it: when the page layout changes, `parseBrowsePage` returns nothing,
+the answer is a 502 and the clients show their last list for up to 14 days.
+Tests point clients at another address with localStorage
+`mimet:popular-endpoint`.

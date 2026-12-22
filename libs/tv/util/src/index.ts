@@ -138,6 +138,8 @@ export interface ProviderClient {
      * owner's TV a frozen screen). Callers then skip what needs all of it.
      */
     listReady?(kind: Kind): boolean;
+    /** Mimet: whether `eachTitle` can walk a kind without gathering its titles. */
+    titlesReady?(kind: Kind): boolean;
     /** The categories of a kind without its whole list. */
     categoryList?(
         kind: Kind,

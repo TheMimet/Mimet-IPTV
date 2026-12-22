@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'preact/hooks';
+import {
+    fetchPopularTitles,
+    isHiddenCategory,
+    PopularTitleMatcher,
+    popularTitlesOverride,
+    type HiddenContent,
+    type PopularTitles,
+} from '@iptvnator/shared/interfaces';
+import { tvLog } from '@iptvnator/tv/data-access';
+import type { Kind, Media, ProviderClient } from '@iptvnator/tv/util';
+import { hiddenOf } from './hidden-content';
+import type { HomeRow } from './home-rows';
+
+/**
+ * Mimet: what is popular on Rotten Tomatoes, one Home row of films and one
+ * of series, as far as the source has them. The titles are looked for in the
+ * list the TV gathers for its search, never in a download of their own, so
+ * the rows wait until that list is there. Kept for the session.
+ */
+const START_DELAY_MS = 9000;
+const RETRY_MS = 10000;
+const ATTEMPTS = 30;
+const ROW_SIZE = 10;
+const MIN_ROW = 3;
+const cache = new Map<string, HomeRow[]>();
+const NONE: HomeRow[] = [];
+
+export async function popularRows(
+    client: ProviderClient,
+    hidden: HiddenContent,
+    popular: PopularTitles,
+    signal: AbortSignal
+): Promise<HomeRow[]> {
+    const rows: HomeRow[] = [];
+    const kinds: [Kind, keyof PopularTitles, string][] = [
+        ['movie', 'movies', "Rotten Tomatoes'ta popüler filmler"],
+        ['series', 'series', "Rotten Tomatoes'ta popüler diziler"],
+    ];
+    for (const [kind, list, title] of kinds) {
+        if (!popular[list].length || !client.eachTitle) continue;
+        const matcher = new PopularTitleMatcher<Media>(popular[list]);
+        await client.eachTitle(kind, signal, (name, year, media) =>
+            matcher.visit(name, year, () => {
+                const item = media();
+                return item.category &&
+                    isHiddenCategory(hidden, kind, item.category)
+                    ? undefined
+                    : item;
+            })
+        );
+        const items = matcher.results(ROW_SIZE);
+        if (items.length >= MIN_ROW)
+            rows.push({ id: `popular:${kind}`, title, items });
+    }
+    return rows;
+}
+
+/** Rows that arrive above the focused card must not push it away. */
+function keepFocusInPlace(render: () => void) {
+    const main = document.querySelector('main');
+    const focused = document.activeElement;
+    if (!main || !focused || !main.contains(focused)) return render();
+    const top = focused.getBoundingClientRect().top;
+    render();
+    requestAnimationFrame(() => {
+        // At the very top the new rows simply appear below.
+        if (main.scrollTop > 0 && document.activeElement === focused)
+            main.scrollTop += focused.getBoundingClientRect().top - top;
+    });
+}
+
+export function usePopularRows(
+    client: ProviderClient | undefined,
+    sourceId: string,
+    active: boolean
+): HomeRow[] {
+    const [, setRevision] = useState(0);
+    useEffect(() => {
+        if (!client?.eachTitle || !active || cache.has(sourceId)) return;
+        let storage: Storage | null = null;
+        try {
+            storage = window.localStorage;
+        } catch {
+            /* no storage: the list is simply not kept */
+        }
+        // Automated browsers stay off the real service unless pointed at one.
+        if (navigator.webdriver && !popularTitlesOverride(storage)) return;
+        const abort = new AbortController();
+        const ready = (kind: Kind) => client.titlesReady?.(kind) !== false;
+        let attempts = 0;
+        let timer: ReturnType<typeof setTimeout>;
+        const run = async () => {
+            if (!ready('movie') || !ready('series')) {
+                if (++attempts < ATTEMPTS) timer = setTimeout(run, RETRY_MS);
+                return;
+            }
+            const popular = await fetchPopularTitles(
+                (url) => fetch(url),
+                storage
+            );
+            if (!popular || abort.signal.aborted) return;
+            const rows = await popularRows(
+                client,
+                hiddenOf(sourceId),
+                popular,
+                abort.signal
+            );
+            if (abort.signal.aborted) return;
+            cache.set(sourceId, rows);
+            tvLog().info(
+                'home',
+                `Rotten Tomatoes: ${rows.map((r) => `${r.items.length} ${r.id}`).join(', ') || 'no popular title in the source'}`
+            );
+            keepFocusInPlace(() => setRevision((n) => n + 1));
+        };
+        timer = setTimeout(
+            () => void run().catch(() => undefined),
+            START_DELAY_MS
+        );
+        return () => {
+            clearTimeout(timer);
+            abort.abort();
+        };
+    }, [client, sourceId, active]);
+    return cache.get(sourceId) ?? NONE;
+}

@@ -5,44 +5,18 @@ import {
     type XtreamCategoryFromDb,
     type XtreamContentItem,
 } from '@iptvnator/portal/xtream/data-access';
+import {
+    addedSeconds,
+    MIMET_ROW_ITEM_LIMIT,
+    toMimetRowItem,
+    type MimetCatalogRow,
+} from './mimet-catalog-row.util';
+import { MimetPopularRowsService } from './mimet-popular-rows.service';
 
-/** One title on a category row of the Mimet start screen. */
-export interface MimetCatalogRowItem {
-    readonly xtreamId: number;
-    readonly categoryId: number | string;
-    readonly title: string;
-    readonly posterUrl: string | null;
-    readonly rating: string | null;
-    readonly addedAt: number;
-}
-
-/** A provider category shown as one horizontal row. */
-export interface MimetCatalogRow {
-    readonly key: string;
-    readonly kind: 'movie' | 'series';
-    /** Category name; empty for the "newest titles" rows. */
-    readonly title: string;
-    /** The newest titles of the whole catalog rather than one category. */
-    readonly newest: boolean;
-    readonly items: readonly MimetCatalogRowItem[];
-}
-
-export const MIMET_ROW_ITEM_LIMIT = 24;
 const MOVIE_ROW_LIMIT = 8;
 const SERIES_ROW_LIMIT = 6;
 /** Categories smaller than this make a thin row; skip them. */
 const MIN_ROW_SIZE = 4;
-
-function toRowItem(item: XtreamContentItem): MimetCatalogRowItem {
-    return {
-        xtreamId: item.xtream_id,
-        categoryId: item.category_id,
-        title: item.title,
-        posterUrl: item.poster_url || null,
-        rating: item.rating || null,
-        addedAt: addedSeconds(item.added),
-    };
-}
 
 function newestFirst(items: readonly XtreamContentItem[]): XtreamContentItem[] {
     return [...items].sort(
@@ -65,15 +39,10 @@ export function buildMimetNewestRow(
         content.filter((item) => visible.has(String(item.category_id)))
     )
         .slice(0, MIMET_ROW_ITEM_LIMIT)
-        .map(toRowItem);
+        .map(toMimetRowItem);
     return items.length >= MIN_ROW_SIZE
         ? { key: `newest:${kind}`, kind, title: '', newest: true, items }
         : null;
-}
-
-function addedSeconds(value: string | null | undefined): number {
-    const seconds = Number(value);
-    return Number.isFinite(seconds) ? seconds : 0;
 }
 
 /**
@@ -107,7 +76,7 @@ export function buildMimetCatalogRows(
             newest: false,
             items: newestFirst(items)
                 .slice(0, MIMET_ROW_ITEM_LIMIT)
-                .map(toRowItem),
+                .map(toMimetRowItem),
         });
     }
     return rows;
@@ -136,6 +105,7 @@ export function interleaveMimetRows(
 export class MimetCatalogRowsService {
     private readonly dataSource = inject(XTREAM_DATA_SOURCE);
     private readonly runtime = inject(RuntimeCapabilitiesService);
+    private readonly popular = inject(MimetPopularRowsService);
     private readonly cache = new Map<string, MimetCatalogRow[]>();
     private readonly pending = new Map<string, Promise<MimetCatalogRow[]>>();
 
@@ -227,6 +197,13 @@ export class MimetCatalogRowsService {
             series,
             SERIES_ROW_LIMIT
         );
+        // In the background: the rows above never wait for it.
+        void this.popular.match(playlistId, {
+            movieCategories,
+            movies,
+            seriesCategories,
+            series,
+        });
         const newest = [
             buildMimetNewestRow('movie', movieCategories, movies),
             buildMimetNewestRow('series', seriesCategories, series),

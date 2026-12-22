@@ -10,13 +10,12 @@ import { useHomeRows } from './home-rows';
 import { useNewEpisodes } from './use-new-episodes';
 import { ReminderCard, useReminderAlerts } from './use-reminders';
 import { useSuggestionRow } from './use-suggestion-row';
+import { usePopularRows } from './use-popular-rows';
 import type { HomeRow } from './home-rows';
 
-/** "Bunu sevdiysen" goes after the first row (new episodes or top 10). */
-function withSuggestions(rows: HomeRow[], suggestions?: HomeRow) {
-    return suggestions
-        ? rows.slice(0, 1).concat(suggestions, rows.slice(1))
-        : rows;
+/** Rotten Tomatoes and "Bunu sevdiysen" go after the first row. */
+function withExtras(rows: HomeRow[], extras: HomeRow[]) {
+    return rows.slice(0, 1).concat(extras, rows.slice(1));
 }
 import { openWhileFocused } from './nav-open';
 import { pickSurprise } from './home-surprise';
@@ -144,6 +143,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home' && !settingsStart.current && homeRows.length > 0,
         tv.data.tmdb,
         tv.data.history
+    );
+    const popular = usePopularRows(
+        tv.guideClient,
+        tv.data.activeId,
+        r.view === 'home' && !settingsStart.current && homeRows.length > 0
     );
     const reminderAlerts = useReminderAlerts(tv);
     const surprising = useRef<AbortController>();
@@ -292,11 +296,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                     <Home
                         tv={display}
                         feature={feature}
-                        rows={withSuggestions(
+                        rows={withExtras(
                             newEpisodes.row
                                 ? [newEpisodes.row, ...homeRows]
                                 : homeRows,
-                            suggestions
+                            suggestions ? [...popular, suggestions] : popular
                         )}
                         badge={newEpisodes.badge}
                         surprise={() => {

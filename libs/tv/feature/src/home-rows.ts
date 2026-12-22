@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { titleKey } from '@iptvnator/shared/interfaces';
 import { TmdbApiClient, toTmdbLanguage } from '@iptvnator/shared/tmdb';
 import type {
     Category,
@@ -7,6 +8,8 @@ import type {
     ProviderClient,
     UserData,
 } from '@iptvnator/tv/util';
+
+export { titleKey };
 
 /** One Netflix-style row on Home. `ranked` rows show large rank numbers. */
 export interface HomeRow {
@@ -28,22 +31,6 @@ export function rowCategories(categories: Category[], limit: number) {
         .filter((c) => c.id && c.name && !ADULT.test(c.name))
         .filter((c) => !GENERIC.test(c.name.trim()))
         .slice(0, limit);
-}
-
-/** Lower case, no accents or punctuation, for matching TMDB titles to provider titles. */
-export function titleKey(value: string) {
-    return value
-        .toLocaleLowerCase('tr')
-        .replace(/[ıİ]/g, 'i')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(
-            /\(\d{4}\)|\[\w+\]|\b(4k|uhd|fhd|hd|sd|tr|dublaj|altyazi)\b/g,
-            ''
-        )
-        .replace(/^[a-z]{2,3}\s*[|:-]\s*/, '')
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim();
 }
 
 /** The provider title matching a TMDB title, preferring the same year. */

@@ -6,8 +6,8 @@ import {
     buildMimetCatalogRows,
     buildMimetNewestRow,
     interleaveMimetRows,
-    MIMET_ROW_ITEM_LIMIT,
 } from './mimet-catalog-rows.service';
+import { MIMET_ROW_ITEM_LIMIT } from './mimet-catalog-row.util';
 import { toMimetBillboardDetails } from './mimet-billboard-details.service';
 
 function category(

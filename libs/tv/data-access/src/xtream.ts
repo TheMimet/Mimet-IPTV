@@ -27,6 +27,7 @@ import { checkAccount } from './account-health';
 import { XtreamCatalogOrder } from './xtream-order';
 import { episodeExtension, slimXtreamRows } from './xtream-rows';
 import { TitleIndex, titleLines, withArtwork } from './xtream-titles';
+import { walkTitles } from './xtream-walk';
 
 /** The whole list behind a kind; episodes come from their series. */
 const listOf = (kind: Kind) =>
@@ -240,6 +241,13 @@ export class XtreamProvider implements ProviderClient {
         const part = listOf(kind);
         return !part || !!this.lists.peek(part) || !this.lists.unstorable(part);
     }
+    /** Whether {@link eachTitle} runs without gathering titles first. */
+    titlesReady(kind: Kind) {
+        return (
+            this.listReady(kind) ||
+            this.titles.ready(kind === 'movie' ? 'vod' : kind)
+        );
+    }
     /** A category alone, from the provider, when the whole list would not fit on the TV. */
     private lightList(type: string, category: string, query: string) {
         return (
@@ -288,20 +296,7 @@ export class XtreamProvider implements ProviderClient {
             !this.lists.peek(type) && this.lists.unstorable(type)
                 ? await this.titles.all(type, signal)
                 : await this.lists.get(type, false, signal);
-        for (let index = 0; index < data.length; index++) {
-            // Let the remote and the screen through every 1,500 titles.
-            if (index && index % 1500 === 0) {
-                await new Promise((done) => setTimeout(done, 0));
-                if (signal.aborted) return;
-            }
-            const raw = data[index];
-            const keep = visit(
-                text(raw.name ?? raw.title),
-                text(raw.year ?? raw.releaseDate),
-                () => this.media(raw, kind)
-            );
-            if (keep === false) return;
-        }
+        await walkTitles(data, signal, visit, (raw) => this.media(raw, kind));
     }
     async details(item: Media, signal: AbortSignal): Promise<Media> {
         if (item.kind === 'episode') return item;
