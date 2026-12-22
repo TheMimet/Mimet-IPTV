@@ -24,7 +24,7 @@ function storage() {
 
 /**
  * Mimet: Rotten Tomatoes Tomatometer and Popcornmeter chips for film and
- * series detail heroes, read through mimet-baglan.vercel.app/api/ratings.
+ * series detail heroes, read through baglan.mimet.uk/api/ratings.
  * Renders nothing until (and unless) the title has a score.
  */
 @Component({
@@ -56,9 +56,11 @@ export class CriticScoresChipsComponent {
             const id = ++this.request;
             this.scores.set(null);
             const store = storage();
-            // Automated browsers stay off the real service unless pointed at one.
+            // Automated browsers stay off the real service unless pointed at
+            // one. The Android app (user agent "IPTVnator/") always asks.
             if (
                 navigator.webdriver &&
+                !/IPTVnator\//.test(navigator.userAgent) &&
                 !store?.getItem('mimet:ratings-endpoint')
             )
                 return;

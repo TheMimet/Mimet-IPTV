@@ -360,7 +360,7 @@ test('the client connects with a code, keeps the list and reads it at most every
 test('the Trakt route sits next to the sync route; tests use their own', () => {
     assert.equal(
         traktEndpoint({ navigator: {} }),
-        'https://mimet-baglan.vercel.app/api/trakt'
+        'https://baglan.mimet.uk/api/trakt'
     );
     assert.equal(traktEndpoint({ navigator: { webdriver: true } }), null);
     const store = memoryStore();
