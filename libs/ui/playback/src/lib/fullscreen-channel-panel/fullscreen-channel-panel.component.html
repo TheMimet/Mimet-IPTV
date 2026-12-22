@@ -1,5 +1,5 @@
 @if (active()) {
-    @if (state.open()) {
+    @if (state.open() && !docked()) {
         <!-- Swallows the click that dismisses the panel so the player's
              click-to-pause never sees it. -->
         <div
@@ -13,8 +13,10 @@
     <!-- Keep the hover target above the scrim until the animated panel covers
          it. Removing it on open synthesizes a pointerover on the scrim and
          starts closing before a delayed first fullscreen paint can finish. -->
+    <!-- Docked: the pointer over the video never reaches the page. -->
     <div
         #hotZone
+        [hidden]="docked()"
         class="fullscreen-channel-panel__hot-zone"
         data-test-id="fullscreen-channel-panel-hot-zone"
         aria-hidden="true"
@@ -45,6 +47,7 @@
         #panel
         class="fullscreen-channel-panel dark-theme"
         [class.fullscreen-channel-panel--open]="state.open()"
+        [class.fullscreen-channel-panel--docked]="docked()"
         role="dialog"
         tabindex="-1"
         [attr.aria-label]="panelTitle() || (listLabelKey | translate)"
@@ -89,6 +92,7 @@
                             'EMBEDDED_MPV.PLAYER.SEARCH_CHANNELS' | translate
                         "
                         (input)="onSearchInput($event)"
+                        (keydown.enter)="openFirst($event)"
                     />
                     @if (searchTerm()) {
                         <button

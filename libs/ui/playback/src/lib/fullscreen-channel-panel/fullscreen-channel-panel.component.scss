@@ -143,6 +143,21 @@
         visibility 0s;
 }
 
+// Mimet: beside the video of an engine that paints above the page.
+.fullscreen-channel-panel--docked {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 400px;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    transition: none;
+}
+
+.fullscreen-channel-panel--docked.dark-theme {
+    background: #0c1017;
+}
+
 // ─── Header: one row, search (or title) + close ──────────────────────────────
 
 .fullscreen-channel-panel__header {

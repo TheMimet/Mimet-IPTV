@@ -124,7 +124,7 @@ export class WebPlayerViewComponent implements OnDestroy {
      */
     readonly fullscreenSurface: HTMLElement = inject(ElementRef<HTMLElement>)
         .nativeElement;
-    private readonly embeddedMpvPlayer =
+    protected readonly embeddedMpvPlayer =
         viewChild<EmbeddedMpvPlayerComponent>('embeddedMpvPlayer');
     readonly channelPanelAvailable = createChannelPanelAvailability(
         () => this.renderedApplications().some((app) => app.embeddedMpv),

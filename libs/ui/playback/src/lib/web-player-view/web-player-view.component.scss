@@ -75,6 +75,11 @@ app-html-video-player {
     width: 100%;
     height: 100%;
 }
+// The fullscreen channel list stands here while it is open (docked).
+.web-player-view--panel-docked > .embedded-mpv-pair {
+    width: calc(100% - 400px);
+    margin-left: 400px;
+}
 .embedded-mpv-pair--multiview {
     --multiview-rows: 1;
     --second-stream-strip-height: 0px;

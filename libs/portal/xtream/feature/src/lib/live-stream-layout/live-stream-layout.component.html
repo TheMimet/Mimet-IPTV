@@ -361,7 +361,9 @@
     <app-portal-channels-list
         #fullscreenList
         [sortMode]="liveChannelSortMode()"
-        [channelsOverride]="fullscreenPanelChannels()"
+        [channelsOverride]="
+            searchTerm().trim() ? allLiveChannels() : fullscreenPanelChannels()
+        "
         [searchTermInput]="searchTerm()"
         [fullscreenPanelCopy]="true"
         (playClicked)="
