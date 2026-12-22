@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -68,12 +69,15 @@ public final class NativePlayerActivity extends Activity {
     private NativePlayerView view;
     private NativePlayerControls controls;
     private NativePlayerPip pip;
+    private NativePlayerListen listen;
     private NativePlayerGestures gestures;
     private NativePlayerEpisode episode;
     /** The person asked for the next episode; the web app starts it. */
     private boolean nextRequested;
     /** Playback went on while the activity was paused (small window). */
     private boolean keptPlaying;
+    /** Shown in the small window; closing that ends the playback. */
+    private boolean small;
     private ImageButton muteButton;
     private float nativeVolume;
     private float audibleVolume;
@@ -188,6 +192,23 @@ public final class NativePlayerActivity extends Activity {
             small.setVisibility(View.VISIBLE);
             small.setOnClickListener(button -> pip.enter(player));
         }
+        listen = new NativePlayerListen(this, new NativePlayerListen.Host() {
+            @Override
+            public ExoPlayer player() {
+                return failed ? null : player;
+            }
+
+            @Override
+            public MediaSession session() {
+                return mediaSession;
+            }
+
+            @Override
+            public void changed(boolean on) {
+                pip.setOff(on);
+                pip.update(player, failed);
+            }
+        });
         view.setShowRewindButton(!live);
         view.setShowFastForwardButton(!live);
         view.requestFocus();
@@ -197,6 +218,11 @@ public final class NativePlayerActivity extends Activity {
     protected void onStart() {
         super.onStart();
         if (stream == null || isFinishing()) return;
+        if (player != null) {
+            // The sound went on with the screen off; the picture joins again.
+            listen.comeBack();
+            return;
+        }
         if (failed) {
             showError();
             return;
@@ -269,6 +295,7 @@ public final class NativePlayerActivity extends Activity {
                 if (isPlaying) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 pip.update(player, failed);
+                listen.update();
             }
 
             @Override
@@ -362,8 +389,10 @@ public final class NativePlayerActivity extends Activity {
             // Back from the small window: whatever the person chose there stays.
             if (!keptPlaying) player.setPlayWhenReady(autoplay);
             episode.start();
+            listen.ready();
         }
         keptPlaying = false;
+        small = false;
         checkpointHandler.removeCallbacks(cacheCheckpoint);
         checkpointHandler.post(cacheCheckpoint);
     }
@@ -507,6 +536,7 @@ public final class NativePlayerActivity extends Activity {
         controls.showError();
         episode.setHidden(true);
         pip.update(player, true);
+        listen.end();
         releaseMediaSession();
     }
 
@@ -519,6 +549,7 @@ public final class NativePlayerActivity extends Activity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        if (listen != null && listen.keeps()) return;
         // The small window goes on playing. Android 12 and newer opens it itself.
         if (pip != null && pip.keeps(player, failed)
             && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || pip.enter(player))) return;
@@ -530,6 +561,7 @@ public final class NativePlayerActivity extends Activity {
     public void onPictureInPictureModeChanged(boolean small, Configuration config) {
         super.onPictureInPictureModeChanged(small, config);
         if (view == null) return;
+        this.small |= small;
         if (small) {
             controls.dismiss();
             if (gestures != null) {
@@ -545,7 +577,7 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (pip != null && (pip.isActive() || pip.keeps(player, failed))) {
+        if (pip != null && (pip.isActive() || pip.keeps(player, failed) || listen.keeps())) {
             // Paused but maybe still on screen; onStop ends the playback.
             keptPlaying = true;
             super.onPause();
@@ -563,24 +595,35 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     protected void onStop() {
-        checkpointHandler.removeCallbacks(cacheCheckpoint);
         if (episode != null) episode.stop();
+        // With the screen off even the small window goes on as sound; closed by hand it ends.
+        boolean closed = small && getSystemService(PowerManager.class).isInteractive();
+        if (keptPlaying && !closed && !isChangingConfigurations() && listen.leave()) {
+            if (controls != null) controls.dismiss();
+            super.onStop();
+            return;
+        }
+        checkpointHandler.removeCallbacks(cacheCheckpoint);
         releaseMediaSession();
         if (controls != null) controls.dismiss();
-        if (player != null) {
-            snapshot();
-            played = playedMs();
-            trackPreferences = player.getTrackSelectionParameters();
-            if (keptPlaying) autoplay = player.getPlayWhenReady();
-            view.setPlayer(null);
-            player.release();
-            player = null;
-        }
+        releasePlayer();
         if (temporaryEntry != null && httpClient != null) httpClient.connectionPool().evictAll();
         keptPlaying = false;
         super.onStop();
         // Other ways of leaving the player may stop it without a user leave hint.
         if (!isFinishing() && !isChangingConfigurations()) finish();
+    }
+
+    private void releasePlayer() {
+        if (listen != null) listen.end();
+        if (player == null) return;
+        snapshot();
+        played = playedMs();
+        trackPreferences = listen.withPicture(player.getTrackSelectionParameters());
+        if (keptPlaying) autoplay = player.getPlayWhenReady();
+        view.setPlayer(null);
+        player.release();
+        player = null;
     }
 
     @Override
@@ -598,7 +641,8 @@ public final class NativePlayerActivity extends Activity {
         outState.putBoolean("hls", hls);
         outState.putBoolean("playWhenReady", autoplay);
         outState.putBoolean("seedCaptions", seedCaptions);
-        TrackSelectionParameters tracks = player == null ? trackPreferences : player.getTrackSelectionParameters();
+        TrackSelectionParameters tracks = player == null ? trackPreferences
+            : listen.withPicture(player.getTrackSelectionParameters());
         if (tracks != null) outState.putBundle("trackPreferences", tracks.toBundle());
         super.onSaveInstanceState(outState);
     }
@@ -635,6 +679,11 @@ public final class NativePlayerActivity extends Activity {
         setResult(RESULT_OK, result);
         // Android can route media buttons to this session until onStop runs.
         releaseMediaSession();
+        if (listen != null && listen.isAway()) {
+            // Already stopped, so onStop does not end this playback; not from inside its own callback.
+            if (player != null) player.pause();
+            checkpointHandler.post(this::releasePlayer);
+        }
         super.finish();
     }
 
@@ -648,6 +697,9 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        checkpointHandler.removeCallbacks(cacheCheckpoint);
+        releaseMediaSession();
+        releasePlayer();
         // A newer player on screen keeps the connection.
         if (current.get() == this || current.get() == null) MimetDownloads.get(this).setStreaming("player", false);
         if (current.get() == this) current.clear();

@@ -182,4 +182,10 @@
     <string name="channel_reminders">Program hatırlatmaları</string>
     <string name="channel_episodes">Yeni bölümler</string>
     <string name="new_episode">Yeni bölüm geldi</string>
+    <string name="native_playback_listen">Ekran kapalıyken dinle</string>
+    <string name="listen_on">Ekranı kapatsan ya da uygulamadan çıksan da ses devam eder. Kapatmak için tekrar bas.</string>
+    <string name="listen_off">Oynatıcıdan çıkınca ses durur.</string>
+    <string name="listen_pause">Duraklat</string>
+    <string name="listen_play">Oynat</string>
+    <string name="listen_stop">Durdur</string>
 </resources>

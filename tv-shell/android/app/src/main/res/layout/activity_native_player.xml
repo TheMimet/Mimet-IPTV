@@ -110,6 +110,14 @@
             android:visibility="gone" />
 
         <ImageButton
+            android:id="@+id/native_listen"
+            style="@style/NativePlayerRound"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/native_playback_listen"
+            android:src="@drawable/native_ic_listen"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/native_pip"
             style="@style/NativePlayerRound"
             android:layout_marginStart="4dp"

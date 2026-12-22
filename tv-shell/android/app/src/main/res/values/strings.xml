@@ -182,4 +182,10 @@
     <string name="channel_reminders">Programme reminders</string>
     <string name="channel_episodes">New episodes</string>
     <string name="new_episode">New episode available</string>
+    <string name="native_playback_listen">Listen with the screen off</string>
+    <string name="listen_on">The sound goes on with the screen off or in another app. Tap again to turn it off.</string>
+    <string name="listen_off">The sound stops when you leave the player.</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_play">Play</string>
+    <string name="listen_stop">Stop</string>
 </resources>

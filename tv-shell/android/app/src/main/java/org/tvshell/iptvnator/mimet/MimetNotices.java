@@ -23,6 +23,7 @@ import org.tvshell.iptvnator.ui.MainActivity;
 public final class MimetNotices {
     static final String DOWNLOADS = "mimet_downloads";
     static final String REMINDERS = "mimet_reminders";
+    static final String LISTENING = "mimet_listening";
     static final String EPISODES = "mimet_episodes";
     public static final String EXTRA_OPEN = "mimetOpen";
 
@@ -33,7 +34,8 @@ public final class MimetNotices {
             boolean alert = REMINDERS.equals(channel);
             NotificationChannel entry = new NotificationChannel(channel, context.getString(
                 alert ? R.string.channel_reminders
-                    : EPISODES.equals(channel) ? R.string.channel_episodes : R.string.channel_downloads),
+                    : EPISODES.equals(channel) ? R.string.channel_episodes
+                    : LISTENING.equals(channel) ? R.string.native_playback_listen : R.string.channel_downloads),
                 alert ? NotificationManager.IMPORTANCE_HIGH
                     : EPISODES.equals(channel) ? NotificationManager.IMPORTANCE_DEFAULT : NotificationManager.IMPORTANCE_LOW);
             context.getSystemService(NotificationManager.class).createNotificationChannel(entry);

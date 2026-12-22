@@ -153,6 +153,45 @@ public class MimetPlayerSmokeTest extends TestCase {
         assertTrue(ui(() -> player() != null && player().getPlayWhenReady()));
     }
 
+    public void testSoundGoesOnWithTheScreenOff() throws Exception {
+        android.widget.ImageButton listen = activity.findViewById(R.id.native_listen);
+        assertTrue(ui(() -> shown(R.id.native_listen)));
+        if (!ui(listen::isSelected)) ui(listen::performClick);
+        try {
+            SystemClock.sleep(800);
+            picture("listen");
+            shell("input keyevent KEYCODE_SLEEP");
+            until("the screen turns off", () -> !activity.getSystemService(android.os.PowerManager.class).isInteractive());
+            SystemClock.sleep(1500);
+            long before = ui(() -> player().getCurrentPosition());
+            until("the sound goes on", () -> player() != null && player().isPlaying()
+                && player().getCurrentPosition() > before + 3000);
+            assertFalse("the picture is not decoded",
+                ui(() -> player().getCurrentTracks().isTypeSelected(androidx.media3.common.C.TRACK_TYPE_VIDEO)));
+            shell("input keyevent KEYCODE_WAKEUP");
+            shell("wm dismiss-keyguard");
+            until("the picture is back",
+                () -> player().getCurrentTracks().isTypeSelected(androidx.media3.common.C.TRACK_TYPE_VIDEO));
+            assertFalse(activity.isFinishing());
+            shell("cmd statusbar expand-notifications");
+            SystemClock.sleep(1500);
+            picture("listen-notice");
+            shell("cmd statusbar collapse");
+        } finally {
+            shell("input keyevent KEYCODE_WAKEUP");
+            shell("wm dismiss-keyguard");
+            // Remembered for the next playback, so the other tests need it off.
+            if (ui(listen::isSelected)) ui(listen::performClick);
+        }
+    }
+
+    private void shell(String command) throws Exception {
+        try (InputStream out = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.getUiAutomation().executeShellCommand(command))) {
+            while (out.read() >= 0) { /* until it ends */ }
+        }
+    }
+
     private Player player() {
         return ((NativePlayerView) activity.findViewById(R.id.native_player)).getPlayer();
     }
