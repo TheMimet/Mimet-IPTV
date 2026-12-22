@@ -1,7 +1,9 @@
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
 import { text } from '@iptvnator/tv/util';
+import { artworkReader, artworkWriter } from './title-artwork';
 import { tvLog } from './tv-log';
 
+export { withArtwork } from './title-artwork';
 export { titleLines } from './title-lines';
 
 type Row = Record<string, unknown>;
@@ -9,15 +11,18 @@ type Row = Record<string, unknown>;
 /**
  * Mimet: search without the whole list. On the owner's TV a whole list does
  * not fit and downloading the films froze the screen for 8 s, so a search
- * keeps only id, category and name of each title, on the TV for a week, so
- * even the owner's 32,000 films fit. A later search takes no download.
+ * keeps only id, category, name and artwork of each title, on the TV for a
+ * week, so even the owner's 32,000 films fit. A later search or start takes
+ * no download; once a day, while nothing plays, the list is read again.
  * The titles arrive a category at a time; see {@link TitleIndex.build}.
  */
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+/** Kept titles older than this are read again once nothing plays. */
+const REFRESH_MS = 24 * 60 * 60 * 1000;
 const VERSION = 2;
 /**
- * Room for the owner's 32,000 films (about 1.2 million characters as id,
- * category and name only) within the TV's web storage. Progress and
+ * Room for the owner's 32,000 films (about 2.3 million characters with
+ * artwork, 1.2 million without) within the TV's web storage. Progress and
  * settings come first: when they no longer fit, kept titles are dropped
  * (see dropSearchTitles).
  */
@@ -31,9 +36,13 @@ let titleWarmPaused = false;
 /** Mimet: true while something plays; search titles are gathered after. */
 export function pauseTitleWarm(paused: boolean) {
     titleWarmPaused = paused;
+    // Reading the list again took 52 s beside a live channel on the owner's
+    // TV: it gives way, and starts over once nothing plays.
+    if (paused) refreshing?.abort();
 }
+let refreshing: AbortController | undefined;
 /** Titles per stored piece. */
-const PART_SIZE = 4000;
+const PART_SIZE = 2000;
 /** A signal that never aborts, for work no viewer waits on. */
 const NEVER = new AbortController().signal;
 
@@ -58,6 +67,8 @@ type Entry = [string, string, string, string, string, string?];
 interface Index {
     at: number;
     rows: Row[];
+    /** Artwork came with the titles. */
+    artwork: boolean;
     /** Lower-case and normalized names, made once for every search. */
     keys?: Promise<Keys>;
 }
@@ -121,11 +132,9 @@ export class TitleIndex {
                             this.settled.add(type);
                             return index;
                         });
-                    // Kept titles answer now; the lines bring their artwork later.
-                    void this.lines(type, false).then((index) => {
-                        if (index) this.held.set(type, Promise.resolve(index));
-                        this.settled.add(type);
-                    });
+                    // Kept titles answer now; without artwork, the next
+                    // reading of the list brings it (see warmLater).
+                    if (kept.artwork) this.settled.add(type);
                     return kept;
                 })
                 .catch((error: unknown) => {
@@ -136,12 +145,33 @@ export class TitleIndex {
         }
         return whileWanted(held, signal);
     }
-    /** Kept titles: a first line "v|savedAt", then "id\tcategory\tname" per title. */
+    /**
+     * Reads the list again when the kept titles are a day old or came
+     * without artwork. False when it had to give way to the player.
+     */
+    private async refresh(type: string): Promise<boolean> {
+        const kept = await this.held.get(type)?.catch(() => undefined);
+        if (!kept || (kept.artwork && this.now() - kept.at < REFRESH_MS))
+            return true;
+        const own = (refreshing = new AbortController());
+        const index = await this.lines(type, own.signal);
+        if (own.signal.aborted) return false;
+        if (index) this.held.set(type, Promise.resolve(index));
+        this.settled.add(type);
+        if (index) await searchKeys(index);
+        return true;
+    }
+    /**
+     * Kept titles: a first line "v|savedAt|parts|artwork", then
+     * "id\tcategory\tname\tartwork" per title.
+     */
     private async read(type: string): Promise<Index | undefined> {
+        // Channels take one quick request and change often: never kept.
+        if (type === 'live') return undefined;
         try {
             const head = localStorage.getItem(this.key(type));
             if (!head) return undefined;
-            const [version, at, parts] = head.split('|').map(Number);
+            const [version, at, parts, artwork] = head.split('|').map(Number);
             if (version !== VERSION || !(this.now() - at <= KEEP_MS))
                 return undefined;
             const rows: Row[] = [];
@@ -150,14 +180,17 @@ export class TitleIndex {
                 const raw = localStorage.getItem(`${this.key(type)}:${part}`);
                 if (raw === null) return undefined;
                 const lines = raw.split('\n');
+                const picture = artworkReader();
                 for (const line of lines) {
-                    const [id, category, name] = line.split('\t');
+                    const [id, category, name, art] = line.split('\t');
                     if (id && name)
-                        rows.push(toRow([id, name, category, '', '']));
+                        rows.push(
+                            toRow([id, name, category, '', '', picture(art)])
+                        );
                     if (breathe()) await pause(NEVER);
                 }
             }
-            return rows.length ? { at, rows } : undefined;
+            return rows.length ? { at, rows, artwork: !!artwork } : undefined;
         } catch {
             return undefined;
         }
@@ -168,37 +201,54 @@ export class TitleIndex {
      * while it arrives, in seconds instead of the 31 s that 80 categories
      * took on the owner's TV. Undefined without the service.
      */
-    private async lines(type: string, kept = true): Promise<Index | undefined> {
+    private async lines(
+        type: string,
+        signal: AbortSignal
+    ): Promise<Index | undefined> {
         if (!this.whole) return undefined;
         const started = this.now();
         let text: unknown;
         try {
-            text = await this.whole(type, NEVER);
+            text = await this.whole(type, signal);
         } catch {
             return undefined;
         }
-        if (typeof text !== 'string' || !text) return undefined;
+        if (typeof text !== 'string' || !text || signal.aborted)
+            return undefined;
         const entries: Entry[] = [];
+        const archives: Row[] = [];
         const breathe = breather();
         for (const line of text.split('\n')) {
-            const [id, category, name, extension, artwork, added] =
+            const [id, category, name, extension, artwork, added, ...archive] =
                 line.split('\t');
-            if (id && name)
-                entries.push([id, name, category, extension, added, artwork]);
+            if (!id || !name) continue;
+            entries.push([id, name, category, extension, added, artwork]);
+            // Channels that can be watched back.
+            if (type === 'live')
+                archives.push(
+                    archive[0]
+                        ? {
+                              tv_archive: archive[0],
+                              tv_archive_duration: archive[1],
+                          }
+                        : {}
+                );
             if (breathe()) await pause(NEVER);
         }
         if (!entries.length) return undefined;
         const at = this.now();
-        if (kept) void this.keep(type, at, entries).catch(() => undefined);
+        void this.keep(type, at, entries).catch(() => undefined);
         tvLog().info(
             'lists',
             `Search titles for ${type}: ${entries.length} in one request in ${((at - started) / 1000).toFixed(1)} s`
         );
-        return { at, rows: entries.map(toRow) };
+        const rows = entries.map(toRow);
+        archives.forEach((extra, i) => Object.assign(rows[i], extra));
+        return { at, rows, artwork: true };
     }
 
     private async build(type: string, signal: AbortSignal): Promise<Index> {
-        const fast = await this.lines(type);
+        const fast = await this.lines(type, NEVER);
         if (fast) return fast;
         const started = this.now();
         const ids = await this.categories(type, signal);
@@ -236,7 +286,7 @@ export class TitleIndex {
             'lists',
             `Search titles for ${type}: ${entries.length} from ${ids.length} categories in ${((at - started) / 1000).toFixed(1)} s${failed ? ` (${failed} failed)` : ''}`
         );
-        const index = { at, rows: entries.map(toRow) };
+        const index = { at, rows: entries.map(toRow), artwork: true };
         if (failed) setTimeout(() => this.held.delete(type), 0);
         return index;
     }
@@ -245,24 +295,34 @@ export class TitleIndex {
      * its small web storage: progress and settings live there too on the
      * owner's TV, and they must always fit.
      */
-    private async keep(type: string, at: number, entries: Entry[]) {
+    private async keep(
+        type: string,
+        at: number,
+        entries: Entry[],
+        artwork = true
+    ): Promise<void> {
+        if (type === 'live') return this.drop(type);
         const clean = (value: string) => value.replace(/[\t\n\r]/g, ' ');
         const parts: string[] = [];
         let size = 0;
         const breathe = breather();
         for (let i = 0; i < entries.length; i += PART_SIZE) {
             const lines: string[] = [];
-            for (const [id, name, category] of entries.slice(
+            const picture = artworkWriter();
+            for (const [id, name, category, , , art] of entries.slice(
                 i,
                 i + PART_SIZE
             )) {
-                lines.push(`${id}\t${clean(category)}\t${clean(name)}`);
+                lines.push(
+                    `${id}\t${clean(category)}\t${clean(name)}${artwork && art ? `\t${picture(clean(art))}` : ''}`
+                );
                 if (breathe()) await pause(NEVER);
             }
             parts.push(lines.join('\n'));
             size += parts[parts.length - 1].length;
         }
-        if (size > MAX_KEPT_CHARS) return;
+        if (size > MAX_KEPT_CHARS)
+            return artwork ? this.keep(type, at, entries, false) : undefined;
         this.drop(type);
         try {
             // A few thousand titles per write: one big write stalled the TV.
@@ -272,11 +332,12 @@ export class TitleIndex {
             }
             localStorage.setItem(
                 this.key(type),
-                `${VERSION}|${at}|${parts.length}`
+                `${VERSION}|${at}|${parts.length}|${artwork ? 1 : 0}`
             );
         } catch {
-            // Kept for this session only.
+            // Without artwork they take half the room; else this session only.
             this.drop(type);
+            if (artwork) return this.keep(type, at, entries, false);
         }
     }
 
@@ -293,6 +354,7 @@ export class TitleIndex {
     /** Films, then series, for the lists `wanted` names, once Home has settled. */
     warmLater(wanted: (type: string) => boolean, after = WARM_AFTER_MS) {
         this.stop();
+        this.stopped = false;
         this.warming = setTimeout(async () => {
             // Gathering 32,000 films froze the owner's TV for up to 4 s at a
             // time while an episode had just started: wait for the player.
@@ -300,11 +362,19 @@ export class TitleIndex {
                 this.warmLater(wanted, WARM_RETRY_MS);
                 return;
             }
+            let later = false;
             for (const type of ['vod', 'series'])
-                if (wanted(type)) await this.warm(type);
+                if (wanted(type)) {
+                    await this.warm(type);
+                    if (titleWarmPaused || !(await this.refresh(type)))
+                        later = true;
+                }
+            if (later && !this.stopped) this.warmLater(wanted, WARM_RETRY_MS);
         }, after);
     }
+    private stopped = false;
     stop() {
+        this.stopped = true;
         clearTimeout(this.warming);
     }
     /** Mimet: whether `all` answers at once, without a download. */
@@ -354,33 +424,6 @@ export class TitleIndex {
             // Nothing kept.
         }
     }
-}
-
-/** Kept titles carry no artwork: the categories of a page bring it, four at most. */
-export async function withArtwork(
-    type: string,
-    shown: Row[],
-    signal: AbortSignal,
-    category: (id: string) => Promise<Row[]>
-) {
-    const id = (r: Row) =>
-        text(type === 'series' ? r.series_id : (r.stream_id ?? r.id));
-    const full = new Map<string, Row>();
-    // Titles from the TV service carry their artwork already.
-    const bare = shown.filter((r) => !r.stream_icon && !r.cover);
-    const wanted = [...new Set(bare.map((r) => text(r.category_id)))];
-    // Together, not one after another: each takes about a second on the TV.
-    const answers = await Promise.all(
-        wanted
-            .slice(0, 4)
-            .map((one) =>
-                signal.aborted
-                    ? Promise.resolve([] as Row[])
-                    : category(one).catch((): Row[] => [])
-            )
-    );
-    answers.forEach((rows) => rows.forEach((r) => full.set(id(r), r)));
-    return shown.map((r) => full.get(id(r)) ?? r);
 }
 
 const abortError = () => new DOMException('Cancelled', 'AbortError');

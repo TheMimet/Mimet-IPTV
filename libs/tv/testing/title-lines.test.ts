@@ -29,7 +29,7 @@ const films = [
 ];
 
 /** The worker's own source, run as the TV runs it, against a fake fetch. */
-function runWorker(body: string, ok = true) {
+function runWorker(body: string, ok = true, live = false) {
     return new Promise<{ text?: string; error?: string }>((done) => {
         const scope: Record<string, unknown> = {
             postMessage: done,
@@ -41,7 +41,7 @@ function runWorker(body: string, ok = true) {
         };
         new Function('self', WORKER_SOURCE)(scope);
         (scope.onmessage as (e: unknown) => void)({
-            data: { url: 'https://provider.invalid/x', series: false },
+            data: { url: 'https://provider.invalid/x', series: false, live },
         });
     });
 }
@@ -62,12 +62,12 @@ test('without the TV service the list is read by the worker with the account', a
             throw new Error('No TV service');
         }
     }
-    const asked: [string, boolean][] = [];
+    const asked: [string, string][] = [];
     const read = titleLines(
         source,
         new NoService('https://backend.invalid'),
-        async (url, series) => {
-            asked.push([url, series]);
+        async (url, type) => {
+            asked.push([url, type]);
             return 'lines';
         }
     );
@@ -77,8 +77,13 @@ test('without the TV service the list is read by the worker with the account', a
     assert.equal(url.searchParams.get('action'), 'get_series');
     assert.equal(url.searchParams.get('username'), 'user');
     assert.equal(url.searchParams.get('category_id'), null);
-    assert.equal(asked[0][1], true);
-    assert.equal(await read('live', new AbortController().signal), undefined);
+    assert.equal(asked[0][1], 'series');
+    assert.equal(await read('live', new AbortController().signal), 'lines');
+    assert.equal(
+        new URL(asked[1][0]).searchParams.get('action'),
+        'get_live_streams'
+    );
+    assert.equal(await read('other', new AbortController().signal), undefined);
 });
 
 test('the TV service is asked with the account first', async () => {
@@ -116,4 +121,25 @@ test('the worker answers newest first, as search results show them', async () =>
         reply.text?.split('\n').map((line) => line.split('\t')[0]),
         ['2', '1', '3']
     );
+});
+
+test('channels keep their order and say whether they can be watched back', async () => {
+    const reply = await runWorker(
+        JSON.stringify([
+            { stream_id: 1, name: 'One', added: '5', tv_archive: 0 },
+            {
+                stream_id: 2,
+                name: 'Two',
+                added: '9',
+                tv_archive: 1,
+                tv_archive_duration: '7',
+            },
+        ]),
+        true,
+        true
+    );
+    assert.deepEqual(reply.text?.split('\n'), [
+        '1\t\tOne\t\t\t5\t0\t',
+        '2\t\tTwo\t\t\t9\t1\t7',
+    ]);
 });

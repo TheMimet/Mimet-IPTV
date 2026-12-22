@@ -7,6 +7,7 @@ import {
     Poster,
     VirtualCollection,
 } from '@iptvnator/tv/ui';
+import { sizedArtwork } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import { PersonAvatar } from './person-avatar';
 import { usePerson } from './use-person';
@@ -178,7 +179,10 @@ export function PersonPage({
                                     {credit.posterUrl ? (
                                         <img
                                             key={credit.posterUrl}
-                                            src={credit.posterUrl}
+                                            src={sizedArtwork(
+                                                credit.posterUrl,
+                                                185
+                                            )}
                                             alt=""
                                             loading="lazy"
                                             onError={(event) => {

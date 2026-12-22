@@ -255,6 +255,21 @@ export function artwork(value: unknown): string | undefined {
         return undefined;
     }
 }
+const TMDB_IMAGE =
+    /^(https?:\/\/image\.tmdb\.org\/t\/p\/)(original|w(\d+)[^/]*)(\/.+)$/;
+/**
+ * The same picture no larger than its place on the screen. TMDB keeps every
+ * picture in several sizes; a 600x900 poster shown at 172x258 took ten times
+ * the memory of the small one. Other addresses stay as they are.
+ */
+export function sizedArtwork(
+    url: string | undefined,
+    width: 185 | 342 | 780 | 1280
+): string | undefined {
+    const match = url && TMDB_IMAGE.exec(url);
+    if (!match || Number(match[3] ?? Infinity) <= width) return url;
+    return `${match[1]}w${width}${match[4]}`;
+}
 export function rows(value: unknown): Record<string, unknown>[] {
     return Array.isArray(value)
         ? value.filter((v) => v && typeof v === 'object')

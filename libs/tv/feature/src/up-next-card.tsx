@@ -15,6 +15,7 @@ import {
     upNextCard,
     upNextCountdownLabel,
     upNextDismissKey,
+    upNextMoment,
     upNextRingShare,
     UpNextCollapseBudget,
     autoplayNextReady,
@@ -198,15 +199,20 @@ export function useUpNext(
         current?.id,
     ]);
 
-    // Re-render as playback moves so the card appears and counts down.
+    // Re-render when the card appears and at each second it counts down, not
+    // at every step of playback: the player view is large for the TV.
     useEffect(() => {
         if (!element) return;
+        let shown = '';
         const tick = () => {
             if (
                 !element.ended &&
                 latest.current.current?.id !== advancedTo.current
             )
                 automatic.current?.abort();
+            const moment = upNextMoment(element);
+            if (moment === shown) return;
+            shown = moment;
             setTick((n) => n + 1);
         };
         const ended = () => {

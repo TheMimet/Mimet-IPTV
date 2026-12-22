@@ -15,7 +15,7 @@ import type { TvModel } from './use-tv';
  */
 const DEAD_KEY = 'mimet:dead-channels';
 const DEAD_MS = 6 * 60 * 60 * 1000;
-const SEARCH_MS = 12000;
+const SEARCH_MS = 20000;
 const MAX_TRIES = 3;
 
 function readDead(): Record<string, number> {

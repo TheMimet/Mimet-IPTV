@@ -1,8 +1,9 @@
-import { Media } from '@iptvnator/tv/util';
+import { Media, sizedArtwork } from '@iptvnator/tv/util';
 
 /** Paint-only stage: no clipping/filter layer on the page scroller. */
 export function Backdrop({ item }: { item?: Media }) {
-    const src = item?.backdrop || item?.poster;
+    const src =
+        sizedArtwork(item?.backdrop, 1280) || sizedArtwork(item?.poster, 780);
     return (
         <div class="page-backdrop" aria-hidden="true">
             {src ? (

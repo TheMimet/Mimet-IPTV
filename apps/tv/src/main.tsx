@@ -22,7 +22,7 @@ import './up-next.css';
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing TV application root');
 startTvLog({
-    version: __TV_BUILD_INFO__.version,
+    version: __TV_BUILD_INFO__.releaseVersion,
     platform: tvPlatformLabels[currentTvPlatform()],
 });
 void checkStorageSize();
@@ -34,7 +34,7 @@ const keepLogUpload = (params: unknown) => {
     if (config) saveLogUpload(config);
 };
 keepLogUpload(palm?.launchParams ?? '');
-const logs = startLogUpload(__TV_BUILD_INFO__.version);
+const logs = startLogUpload(__TV_BUILD_INFO__.releaseVersion);
 document.addEventListener('webOSRelaunch', (event) => {
     keepLogUpload((event as CustomEvent).detail ?? palm?.launchParams ?? '');
     logs.schedule(0);
