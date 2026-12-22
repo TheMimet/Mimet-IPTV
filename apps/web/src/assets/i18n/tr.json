@@ -3106,7 +3106,10 @@
         "OPEN_ON_TV": "TV'de aç",
         "SENT": "\"{{title}}\" TV'ye gönderildi",
         "TOO_FAST": "Çok hızlı basıldı, birkaç saniye bekleyip tekrar dene.",
-        "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et."
+        "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et.",
+        "CHANNEL_DOWN": "Kanal -",
+        "CHANNEL_UP": "Kanal +",
+        "CHANNELS": "Favori kanallar"
     },
     "MIMET": {
         "HIDDEN": {

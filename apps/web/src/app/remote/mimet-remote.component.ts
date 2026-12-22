@@ -6,12 +6,16 @@ import {
     inject,
     signal,
 } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { MimetRemoteLinkService } from '@iptvnator/services';
-import type { RemoteCommand } from '@iptvnator/shared/interfaces';
+import { MimetRemoteLinkService, PlaylistsService } from '@iptvnator/services';
+import { XTREAM_DATA_SOURCE } from '@iptvnator/portal/xtream/data-access';
+import type { RemoteCommand, RemoteItem } from '@iptvnator/shared/interfaces';
+
+const MAX_CHANNELS = 60;
 
 function clock(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
@@ -41,6 +45,11 @@ export class MimetRemoteComponent {
     /** Ticks once a second so the time bar moves between TV reports. */
     private readonly now = signal(Date.now());
 
+    /** Favorite channels of this device, to open on the TV with one tap. */
+    readonly channels = signal<RemoteItem[]>([]);
+    private readonly playlists = inject(PlaylistsService);
+    private readonly dataSource = inject(XTREAM_DATA_SOURCE);
+
     readonly playing = computed(() => this.state()?.playing ?? null);
     readonly live = computed(() => this.playing()?.kind === 'live');
     readonly position = computed(() => {
@@ -57,12 +66,11 @@ export class MimetRemoteComponent {
         return duration ? (this.position() / duration) * 100 : 0;
     });
     readonly positionText = computed(() => clock(this.position()));
-    readonly durationText = computed(() =>
-        clock(this.state()?.duration ?? 0)
-    );
+    readonly durationText = computed(() => clock(this.state()?.duration ?? 0));
 
     constructor() {
         void this.link.connect();
+        void this.loadChannels().catch(() => undefined);
         const timer = setInterval(() => this.now.set(Date.now()), 1000);
         inject(DestroyRef).onDestroy(() => {
             clearInterval(timer);
@@ -72,6 +80,27 @@ export class MimetRemoteComponent {
 
     send(command: RemoteCommand): void {
         void this.link.send(command);
+    }
+
+    /** The remote pairs by the first Xtream source; its favorites count. */
+    private async loadChannels(): Promise<void> {
+        const playlists = await firstValueFrom(
+            this.playlists.getAllPlaylists()
+        );
+        const source = playlists.find((p) => p.serverUrl && !p.macAddress);
+        if (!source) return;
+        const rows = await this.dataSource.getFavorites(source._id);
+        this.channels.set(
+            rows
+                .filter((row) => row.type === 'live')
+                .slice(0, MAX_CHANNELS)
+                .map((row) => ({
+                    kind: 'live' as const,
+                    id: String(row.xtream_id),
+                    title: row.title || row.name || '',
+                    poster: row.poster_url || row.stream_icon || undefined,
+                }))
+        );
     }
 
     retry(): void {
@@ -85,7 +114,10 @@ export class MimetRemoteComponent {
         const bar = event.currentTarget as HTMLElement;
         if (!duration || !bar) return;
         const rect = bar.getBoundingClientRect();
-        const share = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        const share = Math.min(
+            1,
+            Math.max(0, (event.clientX - rect.left) / rect.width)
+        );
         this.send({ c: 'seekTo', to: Math.round(share * duration) });
     }
 

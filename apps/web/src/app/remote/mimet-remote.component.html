@@ -6,13 +6,18 @@
         </h1>
         <span class="remote__status" [attr.data-status]="status()">
             <span class="remote__dot" aria-hidden="true"></span>
-            {{ 'MIMET_REMOTE.STATUS_' + status().toUpperCase().replace('-', '_') | translate }}
+            {{
+                'MIMET_REMOTE.STATUS_' +
+                    status().toUpperCase().replace('-', '_') | translate
+            }}
         </span>
     </header>
 
     @switch (status()) {
         @case ('no-account') {
-            <p class="remote__hint">{{ 'MIMET_REMOTE.NO_ACCOUNT' | translate }}</p>
+            <p class="remote__hint">
+                {{ 'MIMET_REMOTE.NO_ACCOUNT' | translate }}
+            </p>
         }
         @case ('offline') {
             <div class="remote__card remote__card--empty">
@@ -28,7 +33,11 @@
                 @if (playing(); as item) {
                     <div class="remote__title-row">
                         @if (item.poster) {
-                            <img class="remote__poster" [src]="item.poster" alt="" />
+                            <img
+                                class="remote__poster"
+                                [src]="item.poster"
+                                alt=""
+                            />
                         }
                         <div>
                             <span class="remote__eyebrow">{{
@@ -36,7 +45,9 @@
                             }}</span>
                             <h2>{{ item.title }}</h2>
                             @if (item.subtitle) {
-                                <p class="remote__subtitle">{{ item.subtitle }}</p>
+                                <p class="remote__subtitle">
+                                    {{ item.subtitle }}
+                                </p>
                             }
                         </div>
                     </div>
@@ -51,7 +62,10 @@
                             (keydown.arrowleft)="send({ c: 'seek', by: -10 })"
                             (keydown.arrowright)="send({ c: 'seek', by: 30 })"
                         >
-                            <span class="remote__bar-fill" [style.width.%]="progress()"></span>
+                            <span
+                                class="remote__bar-fill"
+                                [style.width.%]="progress()"
+                            ></span>
                         </div>
                         <div class="remote__times">
                             <span>{{ positionText() }}</span>
@@ -68,6 +82,28 @@
                         }}
                     </p>
                 }
+                @if (live()) {
+                    <div class="remote__controls remote__channels">
+                        <button
+                            mat-flat-button
+                            type="button"
+                            data-test-id="remote-channel-down"
+                            (click)="send({ c: 'channel', by: -1 })"
+                        >
+                            <mat-icon>keyboard_arrow_down</mat-icon>
+                            {{ 'MIMET_REMOTE.CHANNEL_DOWN' | translate }}
+                        </button>
+                        <button
+                            mat-flat-button
+                            type="button"
+                            data-test-id="remote-channel-up"
+                            (click)="send({ c: 'channel', by: 1 })"
+                        >
+                            <mat-icon>keyboard_arrow_up</mat-icon>
+                            {{ 'MIMET_REMOTE.CHANNEL_UP' | translate }}
+                        </button>
+                    </div>
+                }
                 <div class="remote__controls">
                     <button
                         mat-icon-button
@@ -83,16 +119,22 @@
                         mat-fab
                         type="button"
                         [disabled]="!playing()"
-                        [attr.aria-label]="'MIMET_REMOTE.PLAY_PAUSE' | translate"
+                        [attr.aria-label]="
+                            'MIMET_REMOTE.PLAY_PAUSE' | translate
+                        "
                         (click)="send({ c: 'toggle' })"
                     >
-                        <mat-icon>{{ state()?.paused ? 'play_arrow' : 'pause' }}</mat-icon>
+                        <mat-icon>{{
+                            state()?.paused ? 'play_arrow' : 'pause'
+                        }}</mat-icon>
                     </button>
                     <button
                         mat-icon-button
                         type="button"
                         [disabled]="!playing() || live()"
-                        [attr.aria-label]="'MIMET_REMOTE.FORWARD_30' | translate"
+                        [attr.aria-label]="
+                            'MIMET_REMOTE.FORWARD_30' | translate
+                        "
                         (click)="send({ c: 'seek', by: 30 })"
                     >
                         <mat-icon>forward_30</mat-icon>
@@ -154,7 +196,40 @@
                 }
             }
 
-            <form class="remote__card remote__search" (submit)="$event.preventDefault(); search()">
+            @if (channels().length) {
+                <div class="remote__card" data-test-id="remote-channels">
+                    <h3>{{ 'MIMET_REMOTE.CHANNELS' | translate }}</h3>
+                    <div class="remote__chips remote__chips--scroll">
+                        @for (channel of channels(); track channel.id) {
+                            <button
+                                type="button"
+                                class="remote__chip remote__chip--channel"
+                                [class.is-active]="
+                                    live() && playing()?.title === channel.title
+                                "
+                                (click)="send({ c: 'open', item: channel })"
+                            >
+                                @if (channel.poster) {
+                                    <img
+                                        [src]="channel.poster"
+                                        alt=""
+                                        loading="lazy"
+                                        (error)="
+                                            $any($event.target).hidden = true
+                                        "
+                                    />
+                                }
+                                {{ channel.title }}
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <form
+                class="remote__card remote__search"
+                (submit)="$event.preventDefault(); search()"
+            >
                 <h3>{{ 'MIMET_REMOTE.SEARCH_ON_TV' | translate }}</h3>
                 <div class="remote__kinds">
                     <button
@@ -180,10 +255,16 @@
                         name="q"
                         [ngModel]="query()"
                         (ngModelChange)="query.set($event)"
-                        [placeholder]="'MIMET_REMOTE.SEARCH_PLACEHOLDER' | translate"
+                        [placeholder]="
+                            'MIMET_REMOTE.SEARCH_PLACEHOLDER' | translate
+                        "
                         enterkeyhint="search"
                     />
-                    <button mat-flat-button type="submit" [disabled]="!query().trim()">
+                    <button
+                        mat-flat-button
+                        type="submit"
+                        [disabled]="!query().trim()"
+                    >
                         <mat-icon>search</mat-icon>
                         {{ 'MIMET_REMOTE.SEARCH' | translate }}
                     </button>

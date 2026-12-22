@@ -3106,7 +3106,10 @@
         "OPEN_ON_TV": "Open on TV",
         "SENT": "\"{{title}}\" sent to the TV",
         "TOO_FAST": "Too fast, wait a few seconds and retry.",
-        "SEND_FAILED": "The TV could not be reached. Check the internet connection."
+        "SEND_FAILED": "The TV could not be reached. Check the internet connection.",
+        "CHANNEL_DOWN": "Channel -",
+        "CHANNEL_UP": "Channel +",
+        "CHANNELS": "Favorite channels"
     },
     "MIMET": {
         "HIDDEN": {
