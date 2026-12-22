@@ -332,7 +332,7 @@ export class MimetHomeComponent implements OnInit {
     /** The newest catalog titles feature when nothing else can. */
     readonly fallbackSlides = computed(() => {
         const rows = this.categoryRows();
-        const newest = rows.find((row) => row.newest);
+        const newest = rows.find((row) => row.newest) ?? rows[0];
         return newest
             ? fallbackBillboardSlides(
                   newest.cards,

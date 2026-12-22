@@ -11,6 +11,7 @@ import {
     toMimetRowItem,
     type MimetCatalogRow,
 } from './mimet-catalog-row.util';
+import { readMimetPhoneRows } from './mimet-phone-rows';
 import { MimetPopularRowsService } from './mimet-popular-rows.service';
 
 const MOVIE_ROW_LIMIT = 8;
@@ -147,8 +148,8 @@ export class MimetCatalogRowsService {
 
     /**
      * The cached catalog (desktop app). The browser build keeps no catalog
-     * cache, so a wide screen asks the provider once; a phone never does,
-     * to keep its start screen light.
+     * cache, so a wide screen asks the provider once. A phone never asks for
+     * all of it (see readOnPhone).
      */
     private async content(
         playlistId: string,
@@ -178,11 +179,40 @@ export class MimetCatalogRowsService {
         );
     }
 
+    /** A phone asks for a few categories instead of the whole catalog. */
+    private readOnPhone(
+        playlistId: string,
+        movies: readonly XtreamCategoryFromDb[],
+        series: readonly XtreamCategoryFromDb[]
+    ): Promise<MimetCatalogRow[]> {
+        return readMimetPhoneRows({
+            playlistId,
+            movies,
+            series,
+            load: (kind, id) =>
+                this.dataSource.getCategoryContent?.(playlistId, kind, id) ??
+                Promise.resolve([]),
+            show: (rows) => {
+                if (this.playlistId() === playlistId) this.rows.set(rows);
+            },
+        });
+    }
+
     private async read(playlistId: string): Promise<MimetCatalogRow[]> {
         const [movieCategories, seriesCategories] = await Promise.all([
             this.dataSource.getAllCategories(playlistId, 'movies'),
             this.dataSource.getAllCategories(playlistId, 'series'),
         ]);
+        if (
+            !this.runtime.isElectron &&
+            !this.allowsCatalogRequest() &&
+            this.dataSource.getCategoryContent
+        )
+            return this.readOnPhone(
+                playlistId,
+                movieCategories,
+                seriesCategories
+            );
         const movies = await this.content(playlistId, 'movie');
         const movieRows = buildMimetCatalogRows(
             'movie',
