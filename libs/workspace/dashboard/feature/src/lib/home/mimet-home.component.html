@@ -139,6 +139,13 @@
                     testId="mimet-top10-row"
                 />
             }
+            @for (row of popularRows(); track row.key) {
+                <lib-cinema-row
+                    [label]="row.labelKey | translate"
+                    [cards]="row.cards"
+                    [testId]="'mimet-row-' + row.key"
+                />
+            }
             @if (suggestionRow().length >= 3) {
                 <lib-cinema-row
                     [label]="suggestionLabel()"

@@ -7,7 +7,12 @@ import {
     ResidentLists,
     storageIsTiny,
 } from '@iptvnator/tv/data-access';
-import { matchInOnePass, pickSurprise } from '@iptvnator/tv/feature';
+import {
+    matchInOnePass,
+    pickSurprise,
+    popularRows,
+} from '@iptvnator/tv/feature';
+import { emptyHidden } from '@iptvnator/shared/interfaces';
 import type { Kind, Source } from '@iptvnator/tv/util';
 import { MemoryStore, NOW } from './catalog-fixtures';
 
@@ -173,6 +178,7 @@ for (const service of [true, false])
         );
         const signal = new AbortController().signal;
         await client.connect(signal);
+        assert.equal(client.titlesReady?.('movie'), false, 'not gathered yet');
 
         for (const kind of ['movie', 'series', 'live'] as Kind[]) {
             assert.equal(client.listReady?.(kind), false, kind);
@@ -224,6 +230,24 @@ for (const service of [true, false])
             signal
         );
         assert.equal(matched.length, 1);
+        // Rotten Tomatoes rows: the titles gathered for search are enough.
+        for (const kind of ['movie', 'series'] as Kind[])
+            assert.equal(client.titlesReady?.(kind), true, `${kind} titles`);
+        const popular = await popularRows(
+            client,
+            emptyHidden(),
+            {
+                movies: [3, 5, 8].map((n) => ({ titles: [`vod title ${n}`] })),
+                series: [2, 4, 6].map((n) => ({
+                    titles: [`series title ${n}`],
+                })),
+            },
+            signal
+        );
+        assert.deepEqual(
+            popular.map((row) => row.items.length),
+            [3, 3]
+        );
         const surprise = await pickSurprise(client, [], [], [], signal);
         assert.ok(surprise, 'Ne izlesem? finds a title');
 

@@ -20,6 +20,8 @@ function watchSyncFunction(): Plugin {
                     resolve(root, 'api/subs.js'),
                     // Mimet: ratings.js reads Rotten Tomatoes scores.
                     resolve(root, 'api/ratings.js'),
+                    // Mimet: popular.js lists what is popular there now.
+                    resolve(root, 'api/popular.js'),
                     // Mimet: trakt.js holds the one Trakt connection.
                     resolve(root, 'api/trakt.js'),
                 ],

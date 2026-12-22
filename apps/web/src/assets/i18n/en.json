@@ -2995,6 +2995,8 @@
         "FEATURED": "Featured",
         "HOME": "Home",
         "TOP10": "Top 10 this week",
+        "POPULAR_MOVIES": "Popular films on Rotten Tomatoes",
+        "POPULAR_SERIES": "Popular series on Rotten Tomatoes",
         "NEW_MOVIES": "New movies",
         "NEW_SERIES": "New series",
         "SEARCH_OPEN": "Search",

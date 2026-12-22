@@ -153,5 +153,6 @@ export * from './lib/mimet-desktop';
 export * from './lib/remote-link';
 export * from './lib/subtitle-search';
 export * from './lib/critic-scores';
+export * from './lib/popular-titles';
 export * from './lib/live-channel-name';
 export * from './lib/new-episodes';

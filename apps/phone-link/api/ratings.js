@@ -14,11 +14,11 @@
  * Tomatometer (critics only) is used for titles Wikidata knows an IMDb id of.
  * Answers are cached by the Vercel CDN for a week.
  */
-const RT = 'https://www.rottentomatoes.com';
-const BROWSER =
+export const RT = 'https://www.rottentomatoes.com';
+export const BROWSER =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-const AGENT = 'MimetIPTV/1.0 (personal IPTV player; critic scores)';
-const HEADERS = {
+export const AGENT = 'MimetIPTV/1.0 (personal IPTV player; critic scores)';
+export const HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
@@ -36,7 +36,7 @@ function answer(status, body, cache, days = 7) {
     });
 }
 
-async function getText(url, headers, ms = 6000) {
+export async function getText(url, headers, ms = 6000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
     try {
@@ -157,7 +157,7 @@ export function searchTitles(label, title) {
         .slice(0, 3);
 }
 
-const percent = (value) => {
+export const percent = (value) => {
     const number = Number(String(value ?? '').replace('%', ''));
     return Number.isFinite(number) &&
         number >= 0 &&
@@ -167,7 +167,7 @@ const percent = (value) => {
         : undefined;
 };
 
-const decode = (text) =>
+export const decode = (text) =>
     text
         .replace(/&quot;/g, '"')
         .replace(/&#39;|&#x27;/g, "'")

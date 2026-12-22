@@ -24,6 +24,7 @@ import {
     DashboardTrendingService,
     MimetCatalogRowsService,
     MimetNewEpisodesService,
+    MimetPopularRowsService,
 } from '@iptvnator/workspace/dashboard/data-access';
 import { injectTranslationTick } from '@iptvnator/services';
 import { CinemaBillboardComponent } from './cinema/cinema-billboard.component';
@@ -110,6 +111,7 @@ export class MimetHomeComponent implements OnInit {
     private readonly trending = inject(DashboardTrendingService);
     private readonly suggestions = inject(DashboardRecommendationsService);
     private readonly catalogRows = inject(MimetCatalogRowsService);
+    private readonly popular = inject(MimetPopularRowsService);
     private readonly newEpisodes = inject(MimetNewEpisodesService);
     private readonly playlists = this.store.selectSignal(
         selectAllPlaylistsMeta
@@ -272,6 +274,20 @@ export class MimetHomeComponent implements OnInit {
                   title: seeds[0],
               })
             : this.translate.instant('MIMET_HOME.SUGGESTIONS');
+    });
+
+    /** Mimet: popular on Rotten Tomatoes and in the source. */
+    readonly popularRows = computed(() => {
+        const id = this.activeSource()?._id;
+        if (!id) return [];
+        return this.popular.rows(id).map((row) => ({
+            key: row.key,
+            labelKey:
+                row.kind === 'movie'
+                    ? 'MIMET_HOME.POPULAR_MOVIES'
+                    : 'MIMET_HOME.POPULAR_SERIES',
+            cards: catalogRowCards(row, id, this.data, this.kindLabel),
+        }));
     });
 
     readonly categoryRows = computed(() => {

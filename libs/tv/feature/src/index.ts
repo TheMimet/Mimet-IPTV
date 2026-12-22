@@ -7,7 +7,13 @@ export { useCatalogSync } from './use-catalog-sync';
 export { useReconnect } from './use-reconnect';
 export type { TvModel } from './use-tv';
 export type { VodSequence } from './use-vod-sequence';
-export { matchInOnePass, matchTitle, rowCategories, titleKey } from './home-rows';
+export { popularRows } from './use-popular-rows';
+export {
+    matchInOnePass,
+    matchTitle,
+    rowCategories,
+    titleKey,
+} from './home-rows';
 export { channelTarget, showSkipIntro } from './use-player-extras';
 export { channelNumberAction, remoteDigit } from './channel-keys';
 export { daysLeft, healthWarnings } from './source-health';

@@ -89,6 +89,8 @@ function searchKeys(index: Index): Promise<Keys> {
 
 export class TitleIndex {
     private held = new Map<string, Promise<Index>>();
+    /** Lists whose titles, artwork included, are in memory. */
+    private settled = new Set<string>();
     constructor(
         private sourceId: string,
         private categories: (
@@ -114,10 +116,15 @@ export class TitleIndex {
             // A newer search cancels the older one, not the titles it started.
             held = this.read(type)
                 .then((kept) => {
-                    if (!kept) return this.build(type, NEVER);
+                    if (!kept)
+                        return this.build(type, NEVER).then((index) => {
+                            this.settled.add(type);
+                            return index;
+                        });
                     // Kept titles answer now; the lines bring their artwork later.
                     void this.lines(type, false).then((index) => {
                         if (index) this.held.set(type, Promise.resolve(index));
+                        this.settled.add(type);
                     });
                     return kept;
                 })
@@ -300,6 +307,10 @@ export class TitleIndex {
     stop() {
         clearTimeout(this.warming);
     }
+    /** Mimet: whether `all` answers at once, without a download. */
+    ready(type: string) {
+        return this.held.has(type) && this.settled.has(type);
+    }
     /** Every kept title, e.g. to match this week's popular titles. */
     async all(type: string, signal: AbortSignal) {
         return (await this.index(type, signal)).rows;
@@ -390,7 +401,7 @@ const whileWanted = <T>(work: Promise<T>, signal: AbortSignal) =>
  * True once 40 ms of work have passed: the caller then awaits a pause. Only
  * then, as one await per title cost the owner's TV seconds per search.
  */
-function breather() {
+export function breather() {
     let since = Date.now();
     let count = 0;
     return () => {
@@ -401,7 +412,7 @@ function breather() {
     };
 }
 
-const pause = (signal: AbortSignal) =>
+export const pause = (signal: AbortSignal) =>
     new Promise<void>((done, fail) =>
         setTimeout(() => (signal.aborted ? fail(abortError()) : done()), 0)
     );
