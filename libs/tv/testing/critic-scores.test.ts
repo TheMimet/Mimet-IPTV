@@ -173,6 +173,12 @@ test('client builds the request from a provider title', () => {
         'https://relay.example/api/ratings?type=tv&tmdb=42&title=Example%20Show&year=2019'
     );
     assert.equal(
+        criticScoresTitle(
+            'Example Hero: Part 2 [TR SUB] [4K Dolby Vision HDR]'
+        ),
+        'Example Hero: Part 2'
+    );
+    assert.equal(
         criticScoresUrl('https://relay.example', { kind: 'movie', title: ' ' }),
         null
     );
@@ -225,4 +231,42 @@ test('client caches answers, but not a blocked or failed lookup', async () => {
         ),
         null
     );
+});
+
+test('client forgets "no score" answers after a few hours and drops v0.35.0 ones', async () => {
+    const endpoint = 'https://relay.example/api/ratings';
+    const old = 'mimet:rt:type=movie&title=Example%20Film';
+    const storage = memoryStorage({
+        'mimet:ratings-endpoint': endpoint,
+        [old]: JSON.stringify({ at: Date.now(), scores: null }),
+    });
+    let body: unknown = { found: true, critics: 71 };
+    let calls = 0;
+    const fetchFn = async () => {
+        calls++;
+        return { ok: true, json: async () => body };
+    };
+    const request = { kind: 'movie' as const, title: 'Example Film' };
+    // The miss v0.35.0 saved is not read, and is cleared on the next save.
+    assert.deepEqual(await fetchCriticScores(fetchFn, request, storage), {
+        critics: 71,
+    });
+    assert.equal(storage.getItem(old), null);
+    body = { found: false };
+    const other = { kind: 'movie' as const, title: 'Other Film' };
+    assert.equal(await fetchCriticScores(fetchFn, other, storage), null);
+    assert.equal(await fetchCriticScores(fetchFn, other, storage), null);
+    assert.equal(calls, 2);
+    const key = Array.from(storage.data.keys()).find((k) =>
+        k.includes('Other')
+    ) as string;
+    storage.setItem(
+        key,
+        JSON.stringify({ at: Date.now() - 4 * 3600 * 1000, scores: null })
+    );
+    body = { found: true, audience: 55 };
+    assert.deepEqual(await fetchCriticScores(fetchFn, other, storage), {
+        audience: 55,
+    });
+    assert.equal(calls, 3);
 });

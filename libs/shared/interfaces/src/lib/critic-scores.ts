@@ -9,8 +9,11 @@ export const CRITIC_SCORES_ENDPOINT =
 
 /** Answers are kept on the device for a week (scores move slowly). */
 export const CRITIC_SCORES_TTL_MS = 7 * 24 * 3600 * 1000;
-const MISS_TTL_MS = 24 * 3600 * 1000;
-const CACHE_PREFIX = 'mimet:rt:';
+/** "No score" answers are kept briefly: the service keeps learning titles. */
+export const CRITIC_SCORES_MISS_TTL_MS = 3 * 3600 * 1000;
+/** v2 (v0.35.1): misses saved by v0.35.0 under mimet:rt: are dropped. */
+const CACHE_PREFIX = 'mimet:rt2:';
+const OLD_CACHE_PREFIX = 'mimet:rt:';
 const CACHE_LIMIT = 300;
 
 export interface CriticScoresStorage {
@@ -137,7 +140,9 @@ function readCache(
         if (!raw) return undefined;
         const entry = JSON.parse(raw) as CacheEntry;
         const age = Date.now() - entry.at;
-        const ttl = entry.scores ? CRITIC_SCORES_TTL_MS : MISS_TTL_MS;
+        const ttl = entry.scores
+            ? CRITIC_SCORES_TTL_MS
+            : CRITIC_SCORES_MISS_TTL_MS;
         return age >= 0 && age < ttl ? entry : undefined;
     } catch {
         return undefined;
@@ -148,8 +153,10 @@ function readCache(
 function trimCache(storage: CriticScoresStorage) {
     if (typeof storage.length !== 'number' || !storage.key) return;
     const entries: { key: string; at: number }[] = [];
+    const old: string[] = [];
     for (let index = 0; index < storage.length; index++) {
         const key = storage.key(index);
+        if (key && key.indexOf(OLD_CACHE_PREFIX) === 0) old.push(key);
         if (!key || key.indexOf(CACHE_PREFIX) !== 0) continue;
         let at = 0;
         try {
@@ -159,6 +166,7 @@ function trimCache(storage: CriticScoresStorage) {
         }
         entries.push({ key, at: at || 0 });
     }
+    for (const key of old) storage.removeItem(key);
     if (entries.length <= CACHE_LIMIT) return;
     entries.sort((a, b) => a.at - b.at);
     for (const entry of entries.slice(0, entries.length - CACHE_LIMIT))

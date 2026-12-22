@@ -56,9 +56,11 @@ export class CriticScoresChipsComponent {
             const id = ++this.request;
             this.scores.set(null);
             const store = storage();
-            // Automated browsers stay off the real service unless pointed at one.
+            // Automated browsers stay off the real service unless pointed at
+            // one. The Android app (user agent "IPTVnator/") always asks.
             if (
                 navigator.webdriver &&
+                !/IPTVnator\//.test(navigator.userAgent) &&
                 !store?.getItem('mimet:ratings-endpoint')
             )
                 return;
