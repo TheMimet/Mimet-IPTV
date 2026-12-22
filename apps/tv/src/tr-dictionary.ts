@@ -97,7 +97,8 @@ export const TR: Record<string, string> = {
     'Open fullscreen': 'Tam ekran aç',
     'Fullscreen ↗': 'Tam ekran ↗',
     'Select a channel to start preview': 'Önizleme için bir kanal seçin',
-    'OK: preview · OK again: fullscreen · 0-9: channel number': 'OK: önizleme · Tekrar OK: tam ekran · 0-9: kanal no · 0: önceki kanal',
+    'OK: preview · OK again: fullscreen · 0-9: channel number':
+        'OK: önizleme · Tekrar OK: tam ekran · 0-9: kanal no · 0: önceki kanal',
     'OK: switch channel · Back: close': 'OK: kanal değiştir · Geri: kapat',
     'OK to play · Back to hide': 'Oynatmak için OK · Gizlemek için Geri',
     'Opening channel…': 'Kanal açılıyor…',
