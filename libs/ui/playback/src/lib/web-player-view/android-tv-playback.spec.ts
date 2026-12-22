@@ -653,3 +653,32 @@ it('releases a launch whose profile changes while it waits for activity', async 
         clear();
     }
 });
+
+it('starts the next episode chosen in the built-in player after saving the place', () => {
+    const { clear, events, open, playback, postMessage } = setup();
+    playback.nextEpisode = {
+        available: () => true,
+        play: () => events.push('next'),
+    };
+    try {
+        const id = open();
+        const [, , request] = JSON.parse(postMessage.mock.lastCall?.[0]);
+        expect(request).toMatchObject({ episode: true, hasNext: true });
+        window.dispatchEvent(
+            new CustomEvent('iptvnator:android-playback-result', {
+                detail: {
+                    id,
+                    result: {
+                        positionMs: 9000,
+                        durationMs: 90000,
+                        playedMs: 9000,
+                        next: true,
+                    },
+                },
+            })
+        );
+        expect(events).toEqual(['played:9', 'position', 'next']);
+    } finally {
+        clear();
+    }
+});

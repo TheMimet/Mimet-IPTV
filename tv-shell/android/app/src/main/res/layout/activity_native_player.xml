@@ -72,6 +72,13 @@
                 android:orientation="horizontal">
 
                 <Button
+                    android:id="@+id/native_next_chip"
+                    style="@style/NativePlayerAction"
+                    android:drawableStart="@drawable/native_ic_next"
+                    android:text="@string/native_playback_next"
+                    android:visibility="gone" />
+
+                <Button
                     android:id="@+id/native_audio"
                     style="@style/NativePlayerAction"
                     android:drawableStart="@drawable/native_ic_audio"
@@ -95,10 +102,69 @@
         </HorizontalScrollView>
 
         <ImageButton
+            android:id="@+id/native_lock"
+            style="@style/NativePlayerRound"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/native_playback_lock"
+            android:src="@drawable/native_ic_lock"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/native_pip"
+            style="@style/NativePlayerRound"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/native_playback_pip"
+            android:src="@drawable/native_ic_pip"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/native_mute"
             style="@style/NativePlayerRound"
             android:layout_marginStart="4dp"
             android:contentDescription="@string/native_playback_mute"
             android:src="@drawable/native_ic_volume" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/native_feedback"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="84dp"
+        android:background="@drawable/native_feedback"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="20dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="10dp"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="104dp"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/native_skip_intro"
+            style="@style/NativePlayerFloating"
+            android:text="@string/native_playback_skip_intro" />
+
+        <Button
+            android:id="@+id/native_next"
+            style="@style/NativePlayerFloating"
+            android:drawableStart="@drawable/native_ic_next"
+            android:text="@string/native_playback_next" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/native_unlock"
+        style="@style/NativePlayerFloating"
+        android:layout_gravity="center"
+        android:drawableStart="@drawable/native_ic_lock"
+        android:text="@string/native_playback_unlock" />
 </FrameLayout>

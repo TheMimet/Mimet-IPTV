@@ -152,4 +152,18 @@
         <item>16:9</item>
         <item>4:3</item>
     </string-array>
+    <string name="native_playback_pip">Petite fenêtre</string>
+    <string name="native_playback_lock">Verrouiller l\'écran</string>
+    <string name="native_playback_unlock">Déverrouiller</string>
+    <string name="native_playback_skip_intro">Passer l\'intro »</string>
+    <string name="native_playback_next">Épisode suivant</string>
+    <string name="native_playback_jump">%1$s s</string>
+    <string name="native_playback_brightness">Luminosité %1$d %%</string>
+    <string name="native_playback_volume">Volume %1$d %%</string>
+    <string name="update_title">La version %1$s est prête</string>
+    <string name="update_message">L\'application télécharge la mise à jour et Android demande de confirmer l\'installation. Vos sources et votre progression sont conservées.</string>
+    <string name="update_install">Mettre à jour</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_progress">Téléchargement… %1$d %%</string>
+    <string name="update_failed">La mise à jour n\'a pas pu être téléchargée. Réessayez plus tard.</string>
 </resources>

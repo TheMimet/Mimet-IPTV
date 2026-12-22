@@ -162,6 +162,8 @@ export function createAndroidNativePlaybackMessage(options: {
     captions: boolean;
     volume: number;
     audibleVolume: number;
+    /** Mimet: the built-in player offers "next episode". */
+    hasNext?: boolean;
 }): string {
     const {
         playback,
@@ -200,6 +202,8 @@ export function createAndroidNativePlaybackMessage(options: {
                 extension
             ),
             live,
+            episode: contentInfo?.contentType === 'episode',
+            hasNext: options.hasNext === true,
             requiresFreshStreamUrl:
                 live && playback.requiresFreshStreamUrl === true,
             startTime,

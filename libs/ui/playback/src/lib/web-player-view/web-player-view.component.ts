@@ -401,6 +401,9 @@ export class WebPlayerViewComponent implements OnDestroy {
             playback: this.resolvedPlayback,
             live: this.resolvedIsLive,
             open: () => this.androidMenu.openBuiltIn(),
+            navigation: this.seriesNavigation,
+            upNext: this.upNext,
+            nextEpisodeRequested: this.nextEpisodeRequested,
         });
         effect(() => {
             const session = this.externalPlayback?.activeSession() ?? null;

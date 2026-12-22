@@ -44,6 +44,7 @@ final class NativePlayerControls {
         subtitles = activity.findViewById(R.id.native_subtitles);
         quality = activity.findViewById(R.id.native_quality);
         picture = activity.findViewById(R.id.native_picture);
+        Button next = activity.findViewById(R.id.native_next_chip);
         float density = activity.getResources().getDisplayMetrics().density;
         int side = Math.round(16 * density);
         int top = Math.round(12 * density);
@@ -58,7 +59,7 @@ final class NativePlayerControls {
         title.setText(name == null ? "" : name);
         if (activity.getResources().getConfiguration().screenWidthDp < 560) {
             // Narrow screen: icon-only chips so every action stays in reach.
-            for (Button chip : new Button[] { audio, subtitles, quality, picture }) {
+            for (Button chip : new Button[] { next, audio, subtitles, quality, picture }) {
                 if (chip.getContentDescription() == null) chip.setContentDescription(chip.getText());
                 chip.setText(null);
                 chip.setCompoundDrawablePadding(0);
@@ -194,6 +195,8 @@ final class NativePlayerControls {
         subtitles.setEnabled(false);
         quality.setEnabled(false);
         picture.setEnabled(false);
+        activity.findViewById(R.id.native_lock).setEnabled(false);
+        activity.findViewById(R.id.native_pip).setEnabled(false);
         activity.findViewById(R.id.native_mute).setEnabled(false);
     }
 }

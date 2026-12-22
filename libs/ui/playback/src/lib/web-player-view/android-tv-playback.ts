@@ -73,6 +73,7 @@ export class AndroidTvPlayback {
         () => this.ownedSession()?.linkFailed === true
     );
     readonly webVolume: WritableSignal<number>;
+    nextEpisode?: { available(): boolean; play(): void };
 
     constructor(
         private readonly currentOwner: () => string,
@@ -135,6 +136,7 @@ export class AndroidTvPlayback {
                 onStarted: this.onStarted,
                 onPosition: this.onPosition,
                 onEnded: this.onEnded,
+                onNext: () => this.nextEpisode?.play(),
             }
         );
         window.addEventListener(
@@ -230,6 +232,7 @@ export class AndroidTvPlayback {
                         playback: current,
                         startTime,
                         captions,
+                        hasNext: this.nextEpisode?.available(),
                     });
                     if (message.length > 64 * 1024) {
                         this.handleUnavailable();

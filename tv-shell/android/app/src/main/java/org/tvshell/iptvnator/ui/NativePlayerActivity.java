@@ -2,10 +2,13 @@ package org.tvshell.iptvnator.ui;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageButton;
 
@@ -24,6 +27,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.Log;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
@@ -40,6 +44,7 @@ import androidx.media3.session.SessionCommands;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import org.tvshell.iptvnator.Prefs;
 import org.tvshell.iptvnator.R;
 
 import java.util.UUID;
@@ -57,6 +62,13 @@ public final class NativePlayerActivity extends Activity {
     private MediaSession mediaSession;
     private NativePlayerView view;
     private NativePlayerControls controls;
+    private NativePlayerPip pip;
+    private NativePlayerGestures gestures;
+    private NativePlayerEpisode episode;
+    /** The person asked for the next episode; the web app starts it. */
+    private boolean nextRequested;
+    /** Playback went on while the activity was paused (small window). */
+    private boolean keptPlaying;
     private ImageButton muteButton;
     private float nativeVolume;
     private float audibleVolume;
@@ -154,6 +166,20 @@ public final class NativePlayerActivity extends Activity {
             view.showController();
         });
         updateMuteButton();
+        pip = new NativePlayerPip(this);
+        episode = new NativePlayerEpisode(this, view, () -> {
+            nextRequested = true;
+            finish();
+        });
+        if (!Prefs.isTvDevice(this)) {
+            gestures = new NativePlayerGestures(this, view, live, episode::setHidden);
+            findViewById(R.id.native_lock).setVisibility(View.VISIBLE);
+        }
+        if (pip.isSupported()) {
+            View small = findViewById(R.id.native_pip);
+            small.setVisibility(View.VISIBLE);
+            small.setOnClickListener(button -> pip.enter(player));
+        }
         view.setShowRewindButton(!live);
         view.setShowFastForwardButton(!live);
         view.requestFocus();
@@ -233,6 +259,12 @@ public final class NativePlayerActivity extends Activity {
                 started |= isPlaying;
                 if (isPlaying) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                pip.update(player, failed);
+            }
+
+            @Override
+            public void onVideoSizeChanged(VideoSize size) {
+                pip.update(player, failed);
             }
 
             @Override
@@ -317,9 +349,13 @@ public final class NativePlayerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (player != null && !failed && !isFinishing()) {
-            openMediaSession();
-            player.setPlayWhenReady(autoplay);
+            if (mediaSession == null) openMediaSession();
+            // Back from the small window: whatever the person chose there stays.
+            if (!keptPlaying) player.setPlayWhenReady(autoplay);
+            episode.start();
         }
+        keptPlaying = false;
+        checkpointHandler.removeCallbacks(cacheCheckpoint);
         checkpointHandler.post(cacheCheckpoint);
     }
 
@@ -459,6 +495,8 @@ public final class NativePlayerActivity extends Activity {
         view.setCustomErrorMessage(failureDetail.isEmpty() ? message : message + "\n" + failureDetail);
         view.setUseController(false);
         controls.showError();
+        episode.setHidden(true);
+        pip.update(player, true);
         releaseMediaSession();
     }
 
@@ -471,12 +509,38 @@ public final class NativePlayerActivity extends Activity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        // The small window goes on playing. Android 12 and newer opens it itself.
+        if (pip != null && pip.keeps(player, failed)
+            && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || pip.enter(player))) return;
         // Home can be followed by a launcher relaunch before onStop delivers the result.
         if (!isFinishing()) finish();
     }
 
     @Override
+    public void onPictureInPictureModeChanged(boolean small, Configuration config) {
+        super.onPictureInPictureModeChanged(small, config);
+        if (view == null) return;
+        if (small) {
+            controls.dismiss();
+            if (gestures != null) {
+                if (gestures.isLocked()) gestures.setLocked(false);
+                gestures.reset();
+            }
+            view.hideController();
+            findViewById(R.id.native_controls).setVisibility(View.GONE);
+        }
+        if (!failed) view.setUseController(!small);
+        episode.setHidden(small || failed);
+    }
+
+    @Override
     protected void onPause() {
+        if (pip != null && (pip.isActive() || pip.keeps(player, failed))) {
+            // Paused but maybe still on screen; onStop ends the playback.
+            keptPlaying = true;
+            super.onPause();
+            return;
+        }
         checkpointHandler.removeCallbacks(cacheCheckpoint);
         releaseMediaSession();
         if (player != null) {
@@ -489,16 +553,21 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     protected void onStop() {
+        checkpointHandler.removeCallbacks(cacheCheckpoint);
+        if (episode != null) episode.stop();
+        releaseMediaSession();
         if (controls != null) controls.dismiss();
         if (player != null) {
             snapshot();
             played = playedMs();
             trackPreferences = player.getTrackSelectionParameters();
+            if (keptPlaying) autoplay = player.getPlayWhenReady();
             view.setPlayer(null);
             player.release();
             player = null;
         }
         if (temporaryEntry != null && httpClient != null) httpClient.connectionPool().evictAll();
+        keptPlaying = false;
         super.onStop();
         // Other ways of leaving the player may stop it without a user leave hint.
         if (!isFinishing() && !isChangingConfigurations()) finish();
@@ -534,7 +603,10 @@ public final class NativePlayerActivity extends Activity {
     private boolean handleExitKey(KeyEvent event) {
         int code = event.getKeyCode();
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_MEDIA_STOP) {
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) finish();
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                if (code == KeyEvent.KEYCODE_BACK && gestures != null && gestures.isLocked()) gestures.showUnlock();
+                else finish();
+            }
             return true;
         }
         return false;
@@ -600,7 +672,8 @@ public final class NativePlayerActivity extends Activity {
             .putExtra("position", savePosition ? position : 0)
             .putExtra("duration", savePosition ? duration : 0)
             .putExtra("played", playedMs()).putExtra("started", started)
-            .putExtra("ended", completed || (live && ended)).putExtra("failed", failed);
+            .putExtra("ended", completed || (live && ended)).putExtra("failed", failed)
+            .putExtra("next", nextRequested);
     }
 
     private long playedMs() {

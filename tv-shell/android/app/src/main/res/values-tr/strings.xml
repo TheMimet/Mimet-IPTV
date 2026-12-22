@@ -152,4 +152,18 @@
         <item>16:9</item>
         <item>4:3</item>
     </string-array>
+    <string name="native_playback_pip">Küçük pencere</string>
+    <string name="native_playback_lock">Ekranı kilitle</string>
+    <string name="native_playback_unlock">Kilidi aç</string>
+    <string name="native_playback_skip_intro">İntroyu atla »</string>
+    <string name="native_playback_next">Sonraki bölüm</string>
+    <string name="native_playback_jump">%1$s sn</string>
+    <string name="native_playback_brightness">Parlaklık %%%1$d</string>
+    <string name="native_playback_volume">Ses %%%1$d</string>
+    <string name="update_title">%1$s sürümü hazır</string>
+    <string name="update_message">Uygulama güncellemeyi indirir, Android kurulum için senden onay ister. Kaynakların ve kaldığın yerler korunur.</string>
+    <string name="update_install">Güncelle</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_progress">İndiriliyor… %%%1$d</string>
+    <string name="update_failed">Güncelleme indirilemedi. Daha sonra tekrar dene.</string>
 </resources>
