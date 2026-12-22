@@ -227,11 +227,16 @@ export class XtreamApiService {
      */
     async getSeriesStreams(
         credentials: XtreamCredentials,
-        options?: XtreamRequestOptions
+        options?: XtreamVodCatalogRequestOptions
     ): Promise<XtreamSerieItem[]> {
         const response = await this.sendRequest(
             credentials,
-            { action: XtreamCodeActions.GetSeries },
+            {
+                action: XtreamCodeActions.GetSeries,
+                ...(options?.categoryId !== undefined
+                    ? { category_id: options.categoryId }
+                    : {}),
+            },
             options
         );
 

@@ -85,7 +85,9 @@ export class MimetReminderAlerts {
             );
     }
 
-    private async open(reminder: ProgramReminder) {
+    async open(
+        reminder: Pick<ProgramReminder, 'channelId' | 'channelName' | 'place'>
+    ) {
         let playlistId = reminder.place;
         if (!playlistId) {
             const rows = (await firstValueFrom(

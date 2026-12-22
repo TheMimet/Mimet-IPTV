@@ -295,6 +295,8 @@ test('remote: same account, same sealed channel; others can neither read nor ste
 
 test('remote commands are validated', () => {
     assert.equal(parseRemoteCommand({ c: 'rm -rf' }), null);
+    assert.deepEqual(parseRemoteCommand({ c: 'channel', by: -1 }), { c: 'channel', by: -1 });
+    assert.equal(parseRemoteCommand({ c: 'channel', by: 5 }), null);
     assert.equal(parseRemoteCommand({ c: 'seek', by: 0 }), null);
     assert.deepEqual(parseRemoteCommand({ c: 'seek', by: 99999 }), { c: 'seek', by: 3600 });
     assert.deepEqual(parseRemoteCommand({ c: 'text', i: -1 }), { c: 'text', i: -1 });

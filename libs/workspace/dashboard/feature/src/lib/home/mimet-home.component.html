@@ -72,6 +72,28 @@
             >
                 <mat-icon aria-hidden="true">task_alt</mat-icon>
             </button>
+            <button
+                type="button"
+                class="cinema__search-toggle cinema__big-screen"
+                data-test-id="mimet-big-screen"
+                [attr.aria-label]="'MIMET.BIG_SCREEN.TITLE' | translate"
+                [title]="'MIMET.BIG_SCREEN.TITLE' | translate"
+                (click)="toggleBigScreen()"
+            >
+                <mat-icon aria-hidden="true">sports_esports</mat-icon>
+            </button>
+            @if (nightDownloads) {
+                <button
+                    type="button"
+                    class="cinema__search-toggle"
+                    data-test-id="mimet-night-open"
+                    [attr.aria-label]="'MIMET_HOME.NIGHT' | translate"
+                    [title]="'MIMET_HOME.NIGHT' | translate"
+                    (click)="openNightDownloads()"
+                >
+                    <mat-icon aria-hidden="true">download_for_offline</mat-icon>
+                </button>
+            }
             @if (sources().length > 1) {
                 <div class="cinema__sources" role="radiogroup">
                     @for (source of sources(); track source._id) {

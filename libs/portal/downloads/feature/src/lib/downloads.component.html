@@ -31,43 +31,59 @@
 
         @if (isAvailable()) {
             <div class="downloads__header-actions">
-                <div
-                    class="downloads__folder"
-                    data-test-id="downloads-folder"
-                    [matTooltip]="
-                        downloadFolder() || ('DOWNLOADS.NO_FOLDER' | translate)
-                    "
-                    [attr.title]="downloadFolder() || null"
-                >
-                    <mat-icon aria-hidden="true">folder_open</mat-icon>
-                    @if (downloadFolder(); as folder) {
-                        <span
-                            class="downloads__folder-path"
-                            [attr.aria-label]="folder"
-                        >
-                            @if (downloadFolderParts().prefix) {
+                @if (onPhone) {
+                    <mat-slide-toggle
+                        data-test-id="downloads-wifi-only"
+                        [checked]="wifiOnly()"
+                        (change)="setWifiOnly($event.checked)"
+                        >{{
+                            'DOWNLOADS.WIFI_ONLY' | translate
+                        }}</mat-slide-toggle
+                    >
+                } @else {
+                    <div
+                        class="downloads__folder"
+                        data-test-id="downloads-folder"
+                        [matTooltip]="
+                            downloadFolder() ||
+                            ('DOWNLOADS.NO_FOLDER' | translate)
+                        "
+                        [attr.title]="downloadFolder() || null"
+                    >
+                        <mat-icon aria-hidden="true">folder_open</mat-icon>
+                        @if (downloadFolder(); as folder) {
+                            <span
+                                class="downloads__folder-path"
+                                [attr.aria-label]="folder"
+                            >
+                                @if (downloadFolderParts().prefix) {
+                                    <span
+                                        class="downloads__folder-prefix"
+                                        aria-hidden="true"
+                                    >
+                                        {{ downloadFolderParts().prefix }}
+                                    </span>
+                                }
                                 <span
-                                    class="downloads__folder-prefix"
+                                    class="downloads__folder-tail"
                                     aria-hidden="true"
                                 >
-                                    {{ downloadFolderParts().prefix }}
+                                    {{ downloadFolderParts().tail }}
                                 </span>
-                            }
-                            <span
-                                class="downloads__folder-tail"
-                                aria-hidden="true"
-                            >
-                                {{ downloadFolderParts().tail }}
                             </span>
-                        </span>
-                    } @else {
-                        <span>{{ 'DOWNLOADS.NO_FOLDER' | translate }}</span>
-                    }
-                </div>
-                <button mat-flat-button type="button" (click)="changeFolder()">
-                    {{ 'DOWNLOADS.CHANGE_FOLDER' | translate }}
-                </button>
-                @if (model().hasClearable) {
+                        } @else {
+                            <span>{{ 'DOWNLOADS.NO_FOLDER' | translate }}</span>
+                        }
+                    </div>
+                    <button
+                        mat-flat-button
+                        type="button"
+                        (click)="changeFolder()"
+                    >
+                        {{ 'DOWNLOADS.CHANGE_FOLDER' | translate }}
+                    </button>
+                }
+                @if (model().hasClearable && !onPhone) {
                     <button
                         mat-flat-button
                         type="button"
@@ -120,6 +136,9 @@
     }
 
     <main class="downloads__content" data-test-id="downloads-content">
+        @if (isAvailable() && !onPhone) {
+            <app-mimet-planned-recordings />
+        }
         @if (!isAvailable()) {
             <app-state-view
                 class="downloads__message"

@@ -246,6 +246,10 @@ runEmbeddedMpvRuntimeDiagnosticOrContinue(process.argv, () => {
                 // in the app you already have running". Its argv is the only
                 // carrier for that, and it is relative to *its* cwd.
                 onSecondInstance: (argv, workingDirectory) => {
+                    // Mimet: a shortcut from the taskbar menu.
+                    void import('./app/services/mimet-taskbar.js').then(
+                        ({ openFromArguments }) => openFromArguments(argv)
+                    );
                     playlistOpenRequests.enqueueAll(
                         extractPlaylistOpenRequestsFromArgv(
                             argv,

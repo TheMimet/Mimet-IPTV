@@ -29,6 +29,15 @@ import {
 const EDITABLE_SELECTOR =
     'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
+/**
+ * Mimet: a letter or digit opens the list with it already in the search
+ * field. These letters are the player's own shortcuts.
+ */
+const TYPED_SEARCH = /^[\p{L}\p{N}]$/u;
+const PLAYER_LETTERS = 'kfmc';
+/** On the element that owns fullscreen: the video makes room for the list. */
+const DOCKED_CLASS = 'web-player-view--panel-docked';
+
 function targetsEditable(event: KeyboardEvent): boolean {
     const path =
         typeof event.composedPath === 'function'
@@ -101,6 +110,11 @@ export class FullscreenChannelPanelComponent implements OnDestroy {
      * affordance disappears, exactly like outside fullscreen.
      */
     readonly enabled = input(true);
+    /**
+     * Mimet: the engine paints above the page (native-view Embedded MPV), so
+     * the open list stands beside a narrower video instead of over it.
+     */
+    readonly docked = input(false);
     readonly searchInput =
         viewChild<ElementRef<HTMLInputElement>>('searchInput');
     private readonly panelElement = viewChild<ElementRef<HTMLElement>>('panel');
@@ -141,7 +155,10 @@ export class FullscreenChannelPanelComponent implements OnDestroy {
             : 'EMBEDDED_MPV.PLAYER.HIDE_CHANNEL_LIST';
     /** Every affordance exists only in fullscreen and only with a host list. */
     readonly active = computed(
-        () => this.enabled() && this.isFullscreen() && this.template() !== null
+        () =>
+            (this.enabled() || this.docked()) &&
+            this.isFullscreen() &&
+            this.template() !== null
     );
     readonly context: FullscreenChannelPanelContext = {
         searchTerm: this.searchTerm.asReadonly(),
@@ -174,6 +191,12 @@ export class FullscreenChannelPanelComponent implements OnDestroy {
                 return;
             }
             untracked(() => this.resetSession());
+        });
+        effect((onCleanup) => {
+            const stage = this.stage();
+            if (!stage || !this.docked() || !this.active()) return;
+            stage.classList.toggle(DOCKED_CLASS, this.state.open());
+            onCleanup(() => stage.classList.remove(DOCKED_CLASS));
         });
         // The edge hint follows pointer activity over the stage, the element
         // that owns fullscreen: any mouse movement over the video reveals it.
@@ -369,23 +392,51 @@ export class FullscreenChannelPanelComponent implements OnDestroy {
             event.defaultPrevented ||
             event.metaKey ||
             event.ctrlKey ||
-            event.altKey ||
-            (event.key !== 'c' && event.key !== 'C')
+            event.altKey
         ) {
             return;
         }
+        const typed = this.typedSearch(event);
+        if (!typed && event.key !== 'c' && event.key !== 'C') return;
         // Typing into any field (the panel's own search included) and a
         // player behind a modal surface keep the key.
         if (targetsEditable(event) || this.host.closest('[inert]')) {
             return;
         }
         event.preventDefault();
-        if (this.state.open()) {
+        if (typed) {
+            this.searchTerm.set(typed);
+        } else if (this.state.open()) {
             this.state.hide();
             return;
         }
         this.state.show('keyboard');
         this.focusPanel();
+    }
+
+    private typedSearch(event: KeyboardEvent): string {
+        return !event.repeat &&
+            this.kind === 'channels' &&
+            this.searchEnabled() &&
+            TYPED_SEARCH.test(event.key) &&
+            !PLAYER_LETTERS.includes(event.key.toLowerCase())
+            ? event.key
+            : '';
+    }
+
+    /** Enter in the search field opens the first channel found. */
+    openFirst(event: Event): void {
+        event.preventDefault();
+        event.stopPropagation();
+        const first = this.panelElement()?.nativeElement.querySelector(
+            '[data-test-id="channel-item"] .channel-content'
+        );
+        if (!this.searchTerm().trim() || !(first instanceof HTMLElement))
+            return;
+        first.click();
+        this.state.hide();
+        this.searchTerm.set('');
+        this.searchInput()?.nativeElement.blur();
     }
 
     /**
@@ -402,6 +453,8 @@ export class FullscreenChannelPanelComponent implements OnDestroy {
                 this.searchInput()?.nativeElement ??
                 this.panelElement()?.nativeElement;
             target?.focus({ preventScroll: true });
+            const field = this.searchInput()?.nativeElement;
+            field?.setSelectionRange(field.value.length, field.value.length);
         }, 0);
     }
 }

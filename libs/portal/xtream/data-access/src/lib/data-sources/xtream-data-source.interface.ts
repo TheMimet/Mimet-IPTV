@@ -306,6 +306,16 @@ export interface IXtreamDataSource {
         type: StreamType
     ): Promise<XtreamContentItem[]>;
 
+    /**
+     * Mimet: the titles of one category, asked from the provider. Only the
+     * browser build has it; the desktop app reads its local catalog.
+     */
+    getCategoryContent?(
+        playlistId: string,
+        type: 'movie' | 'series',
+        categoryId: number
+    ): Promise<XtreamContentItem[]>;
+
     // =========================================================================
     // Search Operations
     // =========================================================================

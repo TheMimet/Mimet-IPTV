@@ -14,6 +14,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { tvLog } from '@iptvnator/tv/data-access';
 import { tvMediaFor } from '@iptvnator/tv/util';
+import { stepChannel } from './channel-keys';
 import { firstRoute } from './navigation';
 import { playerTracks } from './use-media-tracks';
 import type { TvModel } from './use-tv';
@@ -74,7 +75,8 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
         const report: RemoteState = {
             view: tv.fullscreen ? 'player' : tv.route.view,
             paused: !video || video.paused,
-            position: video && isFinite(video.currentTime) ? video.currentTime : 0,
+            position:
+                video && isFinite(video.currentTime) ? video.currentTime : 0,
             duration: video && isFinite(video.duration) ? video.duration : 0,
             audio: tracks ? tracks.audio.map((t) => t.label) : [],
             audioIndex: tracks ? tracks.audioIndex : 0,
@@ -156,6 +158,9 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
                 break;
             case 'seek':
                 if (player) player.seek(command.by);
+                break;
+            case 'channel':
+                stepChannel(tv, command.by);
                 break;
             case 'seekTo':
                 if (player) player.seekTo(command.to);

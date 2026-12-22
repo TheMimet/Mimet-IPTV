@@ -12,9 +12,16 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MimetSourceAlertComponent } from './mimet-source-alert.component';
+import { MimetNightDownloadsComponent } from './mimet-night-downloads.component';
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
-import { sortHomeSources, xtreamFromM3uSource } from './mimet-home-sources';
+import { followedSeries, pickSeriesOnce } from './mimet-followed-series';
+import {
+    MIMET_HOME_CARDS,
+    sortHomeSources,
+    xtreamFromM3uSource,
+    type MimetHomeSection,
+} from './mimet-home-sources';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -44,6 +51,7 @@ import { DashboardPortalLiveEpgPresenter } from '../rails/dashboard-portal-live-
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import {
     createRandomId,
+    MIMET_BIG_SCREEN_EVENT,
     XTREAM_CONTENT_TYPES,
     type Playlist,
 } from '@iptvnator/shared/interfaces';
@@ -52,21 +60,8 @@ export {
     isXtreamSource,
     sortHomeSources,
     xtreamFromM3uSource,
+    type MimetHomeSection,
 } from './mimet-home-sources';
-
-export type MimetHomeSection = 'live' | 'series' | 'vod';
-
-interface MimetHomeCard {
-    readonly section: MimetHomeSection;
-    readonly icon: string;
-    readonly labelKey: string;
-}
-
-const CARDS: readonly MimetHomeCard[] = [
-    { section: 'live', icon: 'live_tv', labelKey: 'MIMET_HOME.LIVE' },
-    { section: 'series', icon: 'video_library', labelKey: 'MIMET_HOME.SERIES' },
-    { section: 'vod', icon: 'movie', labelKey: 'MIMET_HOME.MOVIES' },
-];
 
 export function mimetHomeSectionLink(
     playlistId: string,
@@ -117,7 +112,7 @@ export class MimetHomeComponent implements OnInit {
         selectAllPlaylistsMeta
     );
 
-    readonly cards = CARDS;
+    readonly cards = MIMET_HOME_CARDS;
 
     /** Mimet: weekly watch time on this device. */
     openStats() {
@@ -127,6 +122,24 @@ export class MimetHomeComponent implements OnInit {
             autoFocus: false,
         });
     }
+    /** New episodes at night: the PC app only. */
+    readonly nightDownloads =
+        typeof window !== 'undefined' &&
+        typeof window.electron?.mimetTrashDownload === 'function';
+
+    openNightDownloads() {
+        this.dialog.open(MimetNightDownloadsComponent, {
+            width: '520px',
+            maxWidth: '95vw',
+            autoFocus: false,
+        });
+    }
+
+    /** Mimet: sofa mode, handled by the web app (mimet-big-screen). */
+    toggleBigScreen() {
+        window.dispatchEvent(new Event(MIMET_BIG_SCREEN_EVENT));
+    }
+
     openTrakt() {
         this.dialog.open(MimetTraktComponent, {
             width: '560px',
@@ -222,16 +235,7 @@ export class MimetHomeComponent implements OnInit {
 
     /** "New episodes": followed series with episodes not seen yet. */
     readonly newEpisodesRow = computed(() => {
-        const seen = new Set<string>();
-        const pick = <T extends { type: string; xtream_id: string | number }>(
-            items: readonly T[]
-        ) =>
-            items.filter((item) => {
-                const key = String(item.xtream_id);
-                if (item.type !== 'series' || seen.has(key)) return false;
-                seen.add(key);
-                return this.newSeries().has(key);
-            });
+        const pick = pickSeriesOnce((id) => this.newSeries().has(id));
         const fromContinue = pick(this.continueItems());
         const fromFavorites = pick(this.favoriteItems());
         return [
@@ -326,7 +330,7 @@ export class MimetHomeComponent implements OnInit {
     /** The newest catalog titles feature when nothing else can. */
     readonly fallbackSlides = computed(() => {
         const rows = this.categoryRows();
-        const newest = rows.find((row) => row.newest);
+        const newest = rows.find((row) => row.newest) ?? rows[0];
         return newest
             ? fallbackBillboardSlides(
                   newest.cards,
@@ -349,7 +353,14 @@ export class MimetHomeComponent implements OnInit {
             const key = `${id}|${series.join(',')}`;
             if (key === this.episodeCheckKey) return;
             this.episodeCheckKey = key;
-            untracked(() => this.newEpisodes.check(id, series));
+            untracked(() => {
+                this.newEpisodes.check(id, series);
+                const pages = followedSeries(this.router, [
+                    [this.continueItems(), this.continueRow()],
+                    [this.favoriteItems(), this.favoritesRow()],
+                ]);
+                void this.newEpisodes.follow(id, pages).catch(() => undefined);
+            });
         });
         inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());
     }

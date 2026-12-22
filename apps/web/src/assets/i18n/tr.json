@@ -1991,7 +1991,13 @@
         },
         "DOWNLOAD_AGAIN": "Yeniden indir",
         "CATCHUP": "TV programı",
-        "ARCHIVE_RESTART_NOTE": "Kesintiden sonra arşiv indirmesi baştan başlar."
+        "ARCHIVE_RESTART_NOTE": "Kesintiden sonra arşiv indirmesi baştan başlar.",
+        "WIFI_ONLY": "Yalnızca Wi-Fi ile indir",
+        "REMOVE_PHONE_DIALOG": {
+            "TITLE": "İndirilen dosya silinsin mi?",
+            "MESSAGE": "Dosya telefondan silinir. İstersen sonra yeniden indirebilirsin."
+        },
+        "DOWNLOADED_OPEN_LIST": "İndirildi, listeyi aç"
     },
     "REMOTE_CONTROL": {
         "TITLE": "Uzaktan kontrol",
@@ -3019,6 +3025,11 @@
         "STATS_EARLIER": "Önceki haftalar",
         "STATS_WEEK_OF": "{{date}} haftası",
         "CLOSE": "Kapat",
+        "NIGHT": "Gece indirme",
+        "NIGHT_ON": "Yeni bölümleri gece indir",
+        "NIGHT_NOTE": "İzlediğin ve listendeki dizilerin yeni bölümleri 02.00 ile 07.00 arasında tek tek iner. TV'de ya da telefonda biri izliyorsa bekler. Bilgisayar açık ve Mimet çalışıyor olmalı.",
+        "NIGHT_REMOVE": "İzlediğim bölümleri sil",
+        "NIGHT_REMOVE_NOTE": "Yalnızca gece inen bölümler silinir ve Geri Dönüşüm Kutusu'na gider.",
         "TRAKT": "Trakt",
         "TRAKT_NOTE": "Trakt’ta izledim diye işaretlediğin filmler ve bölümler burada, TV’de ve telefonda da izlendi görünür. Tüm cihazlar tek Trakt bağlantısını kullanır.",
         "TRAKT_CONNECT": "Trakt’a bağlan",
@@ -3062,6 +3073,8 @@
         "SUBTITLE_DOWNLOADS": "{{count}} indirme",
         "NIGHT_MODE_ON": "Gece modu: sesi dengele",
         "NIGHT_MODE_OFF": "Gece modunu kapat",
+        "PICTURE_BOOST_ON": "Görüntüyü iyileştir",
+        "PICTURE_BOOST_OFF": "Görüntü iyileştirmeyi kapat",
         "MINI_PLAYER_ON": "Küçük pencere",
         "MINI_PLAYER_OFF": "Küçük pencereden çık"
     },
@@ -3093,7 +3106,10 @@
         "OPEN_ON_TV": "TV'de aç",
         "SENT": "\"{{title}}\" TV'ye gönderildi",
         "TOO_FAST": "Çok hızlı basıldı, birkaç saniye bekleyip tekrar dene.",
-        "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et."
+        "SEND_FAILED": "TV'ye ulaşılamadı. İnternet bağlantını kontrol et.",
+        "CHANNEL_DOWN": "Kanal -",
+        "CHANNEL_UP": "Kanal +",
+        "CHANNELS": "Favori kanallar"
     },
     "MIMET": {
         "HIDDEN": {
@@ -3116,7 +3132,17 @@
             "CANCEL": "Kaydı iptal et",
             "ADDED": "Kayıt planlandı. Bilgisayar ve uygulama açık kaldıkça program kaydedilecek.",
             "REMOVED": "Planlı kayıt iptal edildi.",
-            "FAILED": "Kayıt planlanamadı."
+            "FAILED": "Kayıt planlanamadı.",
+            "PLANNED": "Planlı kayıtlar",
+            "PLANNED_HINT": "Kayıt için bilgisayar ve uygulama açık olmalı.",
+            "WEEKLY": "Her hafta kaydet",
+            "WEEKLY_ON": "Her hafta aynı gün ve saatte kaydedilecek. İndirilenler sayfasından kapatabilirsin.",
+            "RUNNING": "kaydediliyor"
+        },
+        "BIG_SCREEN": {
+            "TITLE": "Büyük ekran modu (F10)",
+            "ON": "Büyük ekran modu açık. Ok tuşları veya oyun koluyla gez, F10 ile kapat.",
+            "OFF": "Büyük ekran modu kapandı."
         }
     }
 }

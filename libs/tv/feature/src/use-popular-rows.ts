@@ -11,6 +11,7 @@ import { tvLog } from '@iptvnator/tv/data-access';
 import type { Kind, Media, ProviderClient } from '@iptvnator/tv/util';
 import { hiddenOf } from './hidden-content';
 import type { HomeRow } from './home-rows';
+import { newestRows } from './newest-rows';
 
 /**
  * Mimet: what is popular on Rotten Tomatoes, one Home row of films and one
@@ -24,6 +25,8 @@ const ATTEMPTS = 30;
 const ROW_SIZE = 10;
 const MIN_ROW = 3;
 const cache = new Map<string, HomeRow[]>();
+/** Kept apart: a failed Rotten Tomatoes answer is asked again later. */
+const newestCache = new Map<string, HomeRow[]>();
 const NONE: HomeRow[] = [];
 
 export async function popularRows(
@@ -85,7 +88,6 @@ export function usePopularRows(
             /* no storage: the list is simply not kept */
         }
         // Automated browsers stay off the real service unless pointed at one.
-        if (navigator.webdriver && !popularTitlesOverride(storage)) return;
         const abort = new AbortController();
         const ready = (kind: Kind) => client.titlesReady?.(kind) !== false;
         let attempts = 0;
@@ -95,6 +97,17 @@ export function usePopularRows(
                 if (++attempts < ATTEMPTS) timer = setTimeout(run, RETRY_MS);
                 return;
             }
+            // Mimet: the newest titles first; they need no service at all.
+            const hidden = hiddenOf(sourceId);
+            const newest = newestCache.has(sourceId)
+                ? NONE
+                : await newestRows(client, hidden, abort.signal);
+            if (abort.signal.aborted) return;
+            if (newest.length) {
+                newestCache.set(sourceId, newest);
+                keepFocusInPlace(() => setRevision((n) => n + 1));
+            }
+            if (navigator.webdriver && !popularTitlesOverride(storage)) return;
             const popular = await fetchPopularTitles(
                 (url) => fetch(url),
                 storage
@@ -102,7 +115,7 @@ export function usePopularRows(
             if (!popular || abort.signal.aborted) return;
             const rows = await popularRows(
                 client,
-                hiddenOf(sourceId),
+                hidden,
                 popular,
                 abort.signal
             );
@@ -123,5 +136,7 @@ export function usePopularRows(
             abort.abort();
         };
     }, [client, sourceId, active]);
-    return cache.get(sourceId) ?? NONE;
+    const newest = newestCache.get(sourceId);
+    const popular = cache.get(sourceId) ?? NONE;
+    return newest ? newest.concat(popular) : popular;
 }

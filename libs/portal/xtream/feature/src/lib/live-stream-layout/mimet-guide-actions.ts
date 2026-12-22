@@ -32,7 +32,8 @@ export class MimetGuideActions {
 
     constructor() {
         const off = onMimetListsChanged((name) => {
-            if (name === 'reminders') this.remindersRevision.update((n) => n + 1);
+            if (name === 'reminders')
+                this.remindersRevision.update((n) => n + 1);
         });
         inject(DestroyRef).onDestroy(off);
         void this.refreshScheduled();
@@ -102,7 +103,11 @@ export class MimetGuideActions {
             undefined,
             { duration: 3000 }
         );
-        if (on && 'Notification' in window && Notification.permission === 'default')
+        if (
+            on &&
+            'Notification' in window &&
+            Notification.permission === 'default'
+        )
             void Notification.requestPermission().catch(() => undefined);
     }
 
@@ -135,13 +140,32 @@ export class MimetGuideActions {
                       channelId: String(item.xtream_id),
                   });
             this.scheduled.set(list ?? []);
-            void this.snack.open(
+            const weekly = !existing && window.electron.mimetSetWeeklyRecording;
+            const message = await this.snack.open(
                 this.translate.instant(
                     existing ? 'MIMET.RECORD.REMOVED' : 'MIMET.RECORD.ADDED'
                 ),
-                undefined,
-                { duration: 4000 }
+                weekly
+                    ? this.translate.instant('MIMET.RECORD.WEEKLY')
+                    : undefined,
+                { duration: weekly ? 8000 : 4000 }
             );
+            if (weekly && message)
+                message.onAction().subscribe(() => {
+                    void weekly(id, true).then(
+                        (planned) => {
+                            this.scheduled.set(planned);
+                            void this.snack.open(
+                                this.translate.instant(
+                                    'MIMET.RECORD.WEEKLY_ON'
+                                ),
+                                undefined,
+                                { duration: 5000 }
+                            );
+                        },
+                        () => undefined
+                    );
+                });
         } catch {
             void this.snack.open(
                 this.translate.instant('MIMET.RECORD.FAILED'),

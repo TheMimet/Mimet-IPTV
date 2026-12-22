@@ -196,6 +196,7 @@ final class NativePlayerControls {
         quality.setEnabled(false);
         picture.setEnabled(false);
         activity.findViewById(R.id.native_lock).setEnabled(false);
+        activity.findViewById(R.id.native_listen).setEnabled(false);
         activity.findViewById(R.id.native_pip).setEnabled(false);
         activity.findViewById(R.id.native_mute).setEnabled(false);
     }

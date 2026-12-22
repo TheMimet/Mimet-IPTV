@@ -10,6 +10,7 @@ import { UpNextCard, useUpNext } from './up-next-card';
 import { useMediaTracks } from './use-media-tracks';
 import { usePlayerExtras } from './use-player-extras';
 import { ChannelEntry, useChannelKeys } from './channel-keys';
+import { useColourKeys } from './use-colour-keys';
 import { useWatchStats } from './watch-stats';
 import { useNowNextFeed } from './use-now-next';
 import { useLiveHealth } from './use-live-health';
@@ -57,6 +58,13 @@ export function NativePlayerView({
     useNowNextFeed(tv);
     const health = useLiveHealth(tv);
     const subtitles = useSubtitleSearch(video, current);
+    useColourKeys(tv, {
+        blocked: !!overlay.panel,
+        guide: overlay.openGrid,
+        subtitle: tracks.cycleText,
+        audio: tracks.cycleAudio,
+        reveal: controls.reveal,
+    });
     const upNext = useUpNext(
         tv,
         video,

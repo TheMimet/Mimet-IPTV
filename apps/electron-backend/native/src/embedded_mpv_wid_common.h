@@ -8,6 +8,7 @@
 #include <string>
 
 #include "embedded_mpv_extra_options.h"
+#include "embedded_mpv_upscale.h"
 
 #ifdef IPTVNATOR_DYNAMIC_LIBMPV
 #ifndef IPTVNATOR_MPV_SELECTANY
@@ -205,6 +206,7 @@ struct Session {
     uint64_t pendingPlaybackLoadRequestId = 0;
     /** Session options from Settings (network defaults + user lines). */
     std::vector<iptvnator::EmbeddedMpvExtraOption> extraOptions;
+    iptvnator::UpscaleState upscale;
 #ifdef __linux__
     pid_t mpvProcessId = -1;
     std::string mpvIpcSocketPath;
@@ -1551,6 +1553,26 @@ bool reconcilePlaybackLoadReply(
     return true;
 }
 
+#ifndef __linux__
+void applyUpscale(const std::shared_ptr<Session>& session)
+{
+    const std::string wanted = session->upscale.wanted();
+    if (wanted == session->upscale.applied) {
+        return;
+    }
+    session->upscale.applied = wanted;
+    const char* value = wanted.c_str();
+    // File-local, so the next file starts without a filter it may not take.
+    mpv_set_property_async(
+        session->handle,
+        iptvnator::kUpscaleRequestId,
+        "file-local-options/vf",
+        MPV_FORMAT_STRING,
+        const_cast<char**>(&value)
+    );
+}
+#endif
+
 void runEventLoop(std::shared_ptr<Session> session)
 {
     while (session->running.load()) {
@@ -1566,6 +1588,7 @@ void runEventLoop(std::shared_ptr<Session> session)
                 session->snapshot.error.clear();
                 session->snapshot.clearStreamStats();
                 session->snapshot.chapters.clear();
+                session->upscale.newFile();
                 break;
             case MPV_EVENT_FILE_LOADED:
                 session->snapshot.status =
@@ -1612,6 +1635,19 @@ void runEventLoop(std::shared_ptr<Session> session)
                 if (!property->data) {
                     break;
                 }
+#ifndef __linux__
+                if (name == "hwdec-current" && property->format == MPV_FORMAT_STRING) {
+                    const char* value = *static_cast<char**>(property->data);
+                    session->upscale.hwdec = value ? value : "";
+                    applyUpscale(session);
+                    break;
+                }
+                if (name == "video-dec-params/h" && property->format == MPV_FORMAT_INT64) {
+                    session->upscale.height = *static_cast<int64_t*>(property->data);
+                    applyUpscale(session);
+                    break;
+                }
+#endif
                 if (name == "time-pos" && property->format == MPV_FORMAT_DOUBLE) {
                     session->snapshot.positionSeconds =
                         *static_cast<double*>(property->data);
@@ -1731,6 +1767,9 @@ void runEventLoop(std::shared_ptr<Session> session)
             }
             case MPV_EVENT_COMMAND_REPLY:
             case MPV_EVENT_SET_PROPERTY_REPLY:
+                if (event->reply_userdata == iptvnator::kUpscaleRequestId) {
+                    break;
+                }
                 if (reconcilePlaybackLoadReply(
                         session,
                         event->reply_userdata,
@@ -1922,6 +1961,10 @@ Napi::Value CreateSession(const Napi::CallbackInfo& info)
     // user's lines). Applied last so a user value overrides a built-in one,
     // and before mpv_initialize because most of them are init-only.
     for (const auto& option : session->extraOptions) {
+        if (option.first == iptvnator::kUpscaleOption) {
+            session->upscale.mode = option.second;
+            continue;
+        }
         const int optionResult = mpv_set_option_string(
             session->handle,
             option.first.c_str(),
@@ -1992,6 +2035,12 @@ Napi::Value CreateSession(const Napi::CallbackInfo& info)
         session->handle, 22, "audio-params/samplerate", MPV_FORMAT_INT64);
     /* File chapters draw the timeline segments and mark closing credits. */
     mpv_observe_property(session->handle, 23, "chapter-list", MPV_FORMAT_NODE);
+    if (!session->upscale.mode.empty()) {
+        mpv_observe_property(
+            session->handle, 24, "hwdec-current", MPV_FORMAT_STRING);
+        mpv_observe_property(
+            session->handle, 25, "video-dec-params/h", MPV_FORMAT_INT64);
+    }
 
     session->running.store(true);
     session->eventThread = std::thread(runEventLoop, session);

@@ -18,6 +18,8 @@ import org.tvshell.iptvnator.Prefs;
 final class NativePlayerPip {
     private final Activity activity;
     private final boolean supported;
+    /** Leaving goes on with the sound alone instead. */
+    private boolean off;
 
     NativePlayerPip(Activity activity) {
         this.activity = activity;
@@ -30,13 +32,17 @@ final class NativePlayerPip {
         return supported;
     }
 
+    void setOff(boolean off) {
+        this.off = off;
+    }
+
     boolean isActive() {
         return supported && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity.isInPictureInPictureMode();
     }
 
     /** Whether leaving the screen now should keep the picture. */
     boolean keeps(Player player, boolean failed) {
-        return supported && player != null && !failed && !activity.isFinishing() && player.getPlayWhenReady()
+        return supported && !off && player != null && !failed && !activity.isFinishing() && player.getPlayWhenReady()
             && (player.getPlaybackState() == Player.STATE_READY || player.getPlaybackState() == Player.STATE_BUFFERING);
     }
 

@@ -623,6 +623,29 @@
                             mat-icon-button
                             type="button"
                             class="embedded-mpv-player__control-button"
+                            [class.mimet-on]="mimetWindow.pictureBoost()"
+                            data-test-id="mimet-picture-boost"
+                            (click)="mimetWindow.togglePictureBoost()"
+                            [attr.aria-label]="
+                                (mimetWindow.pictureBoost()
+                                    ? 'MIMET_PLAYER.PICTURE_BOOST_OFF'
+                                    : 'MIMET_PLAYER.PICTURE_BOOST_ON'
+                                ) | translate
+                            "
+                            [matTooltip]="
+                                (mimetWindow.pictureBoost()
+                                    ? 'MIMET_PLAYER.PICTURE_BOOST_OFF'
+                                    : 'MIMET_PLAYER.PICTURE_BOOST_ON'
+                                ) | translate
+                            "
+                            matTooltipPosition="above"
+                        >
+                            <mat-icon>auto_awesome</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="embedded-mpv-player__control-button"
                             data-test-id="mimet-mini-player"
                             (click)="mimetWindow.toggleMiniPlayer()"
                             [attr.aria-label]="

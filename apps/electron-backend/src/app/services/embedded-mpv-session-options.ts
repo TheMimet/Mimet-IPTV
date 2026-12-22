@@ -3,8 +3,10 @@ import {
     EMBEDDED_MPV_AUTO_RECONNECT,
     EMBEDDED_MPV_EXTRA_OPTIONS,
     MIMET_NIGHT_MODE,
+    MIMET_PICTURE_BOOST,
     store,
 } from './store.service';
+import { pictureBoostOptions } from './mimet-picture-boost';
 
 /**
  * Per-session knobs captured when an embedded MPV session is created. They
@@ -42,6 +44,14 @@ export function readEmbeddedMpvSessionOptions(): EmbeddedMpvSessionOptions {
         !extraOptions.some((line) => line.startsWith('af='))
     ) {
         extraOptions.push(MIMET_NIGHT_FILTER);
+    }
+    if (store.get(MIMET_PICTURE_BOOST, false) === true) {
+        const own = new Set(extraOptions.map((line) => line.split('=')[0]));
+        extraOptions.push(
+            ...pictureBoostOptions().filter(
+                (line) => !own.has(line.split('=')[0]) && !own.has('vf')
+            )
+        );
     }
     return {
         extraOptions,

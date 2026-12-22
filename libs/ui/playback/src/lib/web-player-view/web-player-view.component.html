@@ -191,6 +191,9 @@
 <app-fullscreen-channel-panel
     [stage]="fullscreenSurface"
     [enabled]="channelPanelAvailable()"
+    [docked]="
+        !channelPanelAvailable() && !!embeddedMpvPlayer()?.support()?.supported
+    "
 />
 
 @let androidLinkStatus = recoveryActions.androidLinkStatus();

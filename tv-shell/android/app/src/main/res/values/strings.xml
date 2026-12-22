@@ -166,4 +166,26 @@
     <string name="update_later">Later</string>
     <string name="update_progress">Downloading… %1$d%%</string>
     <string name="update_failed">The update could not be downloaded. Try again later.</string>
+    <string name="download_not_possible">This title cannot be downloaded.</string>
+    <string name="download_starting">Preparing the download</string>
+    <string name="download_wait_playing">Waiting: something is playing</string>
+    <string name="download_wait_account">Waiting: your account is in use on another device</string>
+    <string name="download_wait_network">Waiting for the internet</string>
+    <string name="download_wait_wifi">Waiting for Wi-Fi</string>
+    <string name="download_wait_retry">The connection dropped, trying again</string>
+    <string name="download_failed_network">The provider did not send the file. Try again later.</string>
+    <string name="download_failed_gone">The provider no longer has this file.</string>
+    <string name="download_failed_space">Not enough space on the phone.</string>
+    <string name="download_done">Download finished</string>
+    <string name="download_failed">Download failed</string>
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_reminders">Programme reminders</string>
+    <string name="channel_episodes">New episodes</string>
+    <string name="new_episode">New episode available</string>
+    <string name="native_playback_listen">Listen with the screen off</string>
+    <string name="listen_on">The sound goes on with the screen off or in another app. Tap again to turn it off.</string>
+    <string name="listen_off">The sound stops when you leave the player.</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_play">Play</string>
+    <string name="listen_stop">Stop</string>
 </resources>

@@ -49,3 +49,17 @@ export function xtreamFromM3uSource(
         return null;
     }
 }
+
+export type MimetHomeSection = 'live' | 'series' | 'vod';
+
+export interface MimetHomeCard {
+    readonly section: MimetHomeSection;
+    readonly icon: string;
+    readonly labelKey: string;
+}
+
+export const MIMET_HOME_CARDS: readonly MimetHomeCard[] = [
+    { section: 'live', icon: 'live_tv', labelKey: 'MIMET_HOME.LIVE' },
+    { section: 'series', icon: 'video_library', labelKey: 'MIMET_HOME.SERIES' },
+    { section: 'vod', icon: 'movie', labelKey: 'MIMET_HOME.MOVIES' },
+];

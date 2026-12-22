@@ -23,6 +23,7 @@ import {
     type StartDownloadRequest,
 } from './download-requests';
 import { redownloadMissingRequest } from './download-redownload';
+import { trashDownload } from './mimet-trash-download';
 import { resetStaleDownloads } from './download-recovery';
 import {
     broadcastDownloadUpdate,
@@ -173,6 +174,10 @@ ipcMain.handle(
 
 ipcMain.handle('DOWNLOADS_REMOVE', (_event, downloadId: number) =>
     removeDownloadRequest(downloadId)
+);
+
+ipcMain.handle('MIMET_TRASH_DOWNLOAD', (_event, downloadId: number) =>
+    trashDownload(downloadId)
 );
 
 ipcMain.handle('DOWNLOADS_GET_LIST', async (_event, playlistId?: string) => {

@@ -150,6 +150,7 @@ export * from './lib/hidden-content';
 export * from './lib/trailer';
 export * from './lib/mimet-lists-events';
 export * from './lib/mimet-desktop';
+export * from './lib/night-downloads';
 export * from './lib/remote-link';
 export * from './lib/subtitle-search';
 export * from './lib/critic-scores';

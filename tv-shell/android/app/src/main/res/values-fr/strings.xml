@@ -166,4 +166,26 @@
     <string name="update_later">Plus tard</string>
     <string name="update_progress">Téléchargement… %1$d %%</string>
     <string name="update_failed">La mise à jour n\'a pas pu être téléchargée. Réessayez plus tard.</string>
+    <string name="download_not_possible">Ce titre ne peut pas être téléchargé.</string>
+    <string name="download_starting">Préparation du téléchargement</string>
+    <string name="download_wait_playing">En attente : une lecture est en cours</string>
+    <string name="download_wait_account">En attente : votre compte est utilisé sur un autre appareil</string>
+    <string name="download_wait_network">En attente d\'Internet</string>
+    <string name="download_wait_wifi">En attente du Wi-Fi</string>
+    <string name="download_wait_retry">Connexion perdue, nouvel essai</string>
+    <string name="download_failed_network">Le fournisseur n\'a pas envoyé le fichier. Réessayez plus tard.</string>
+    <string name="download_failed_gone">Le fournisseur n\'a plus ce fichier.</string>
+    <string name="download_failed_space">Espace insuffisant sur le téléphone.</string>
+    <string name="download_done">Téléchargement terminé</string>
+    <string name="download_failed">Échec du téléchargement</string>
+    <string name="channel_downloads">Téléchargements</string>
+    <string name="channel_reminders">Rappels de programmes</string>
+    <string name="channel_episodes">Nouveaux épisodes</string>
+    <string name="new_episode">Nouvel épisode disponible</string>
+    <string name="native_playback_listen">Écouter écran éteint</string>
+    <string name="listen_on">Le son continue écran éteint ou dans une autre application. Appuyez encore pour désactiver.</string>
+    <string name="listen_off">Le son s’arrête quand vous quittez le lecteur.</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_play">Lecture</string>
+    <string name="listen_stop">Arrêter</string>
 </resources>

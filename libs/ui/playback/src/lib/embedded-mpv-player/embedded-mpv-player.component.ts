@@ -433,6 +433,8 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         isLive: this.isLivePlayback,
         restart: () => this.controller.retry(),
         seekTo: (seconds) => this.controller.seekTo(seconds),
+        seekBy: (seconds) => this.seekBy(seconds),
+        togglePaused: () => this.togglePaused(),
     });
 
     constructor() {

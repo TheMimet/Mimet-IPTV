@@ -29,6 +29,7 @@ import {
             <app-fullscreen-channel-panel
                 [stage]="stage"
                 [enabled]="panelEnabled()"
+                [docked]="docked()"
             />
         </div>
         <ng-template #panel let-searchTerm="searchTerm" let-close="close">
@@ -50,6 +51,7 @@ class HostComponent implements FullscreenChannelPanelHost {
         viewChild<TemplateRef<FullscreenChannelPanelContext>>('panel');
     readonly enabled = signal(true);
     readonly panelEnabled = signal(true);
+    readonly docked = signal(false);
     readonly panelTemplate = computed(() =>
         this.enabled() ? (this.panelRef() ?? null) : null
     );
@@ -210,6 +212,45 @@ describe('FullscreenChannelPanelComponent', () => {
 
         expect(hotZone()).toBeNull();
         expect(panel()).toBeNull();
+    });
+
+    describe('typing to find a channel', () => {
+        const press = (key: string, target: EventTarget = document) => {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+            });
+            target.dispatchEvent(event);
+            fixture.detectChanges();
+            return event;
+        };
+        const field = () =>
+            query<HTMLInputElement>('fullscreen-channel-panel-search');
+
+        it('opens with the letter in the search field, except on player keys', () => {
+            setFullscreen(stage);
+            for (const key of ['k', 'F', 'm', ' ', 'ArrowUp']) press(key);
+            expect(isOpen()).toBe(false);
+
+            press('ş');
+            expect(isOpen()).toBe(true);
+            expect(field()?.value).toBe('ş');
+        });
+
+        it('makes room beside an engine that covers the page', () => {
+            host.panelEnabled.set(false);
+            host.docked.set(true);
+            setFullscreen(stage);
+            const docked = () =>
+                stage.classList.contains('web-player-view--panel-docked');
+            expect(docked()).toBe(false);
+            press('t');
+            expect(docked()).toBe(true);
+            expect(query('fullscreen-channel-panel-scrim')).toBeNull();
+            press('Escape');
+            expect(docked()).toBe(false);
+        });
     });
 
     it('withdraws everything while the view disables it (native-view Embedded MPV)', () => {

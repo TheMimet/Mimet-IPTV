@@ -13,7 +13,10 @@ import type {
     XtreamStartupRefreshCondition,
 } from '@iptvnator/shared/interfaces';
 import type {
+    MimetOpenTarget,
     MimetScheduledRecording,
+    MimetTaskbarAction,
+    MimetTaskbarState,
     SourceProbeContext,
 } from '@iptvnator/shared/interfaces';
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
@@ -724,12 +727,41 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('MIMET_RECORDING_SCHEDULE', item),
     mimetCancelRecording: (id: string) =>
         ipcRenderer.invoke('MIMET_RECORDING_CANCEL', id),
+    mimetBigScreen: async (on: boolean): Promise<void> => {
+        const step = await ipcRenderer.invoke('MIMET_BIG_SCREEN', on);
+        if (step) webFrame.setZoomLevel(webFrame.getZoomLevel() + step);
+    },
+    mimetSetWeeklyRecording: (id: string, weekly: boolean) =>
+        ipcRenderer.invoke('MIMET_RECORDING_WEEKLY', id, weekly),
     mimetListScheduledRecordings: () =>
         ipcRenderer.invoke('MIMET_RECORDING_LIST'),
     mimetSetMiniPlayer: (on: boolean) =>
         ipcRenderer.invoke('MIMET_MINI_PLAYER', on),
     mimetNightMode: (on?: boolean) =>
         ipcRenderer.invoke('MIMET_NIGHT_MODE', on),
+    mimetPictureBoost: (on?: boolean) =>
+        ipcRenderer.invoke('MIMET_PICTURE_BOOST', on),
+    mimetTaskbar: (state: MimetTaskbarState | null) =>
+        ipcRenderer.invoke('MIMET_TASKBAR', state),
+    onMimetTaskbarAction: (callback: (action: MimetTaskbarAction) => void) => {
+        const handler = (
+            _event: Electron.IpcRendererEvent,
+            action: MimetTaskbarAction
+        ) => callback(action);
+        ipcRenderer.on('MIMET_TASKBAR_ACTION', handler);
+        return () => ipcRenderer.off('MIMET_TASKBAR_ACTION', handler);
+    },
+    mimetTrashDownload: (downloadId: number) =>
+        ipcRenderer.invoke('MIMET_TRASH_DOWNLOAD', downloadId),
+    mimetPendingOpen: () => ipcRenderer.invoke('MIMET_OPEN_PENDING'),
+    onMimetOpen: (callback: (target: MimetOpenTarget) => void) => {
+        const handler = (
+            _event: Electron.IpcRendererEvent,
+            target: MimetOpenTarget
+        ) => callback(target);
+        ipcRenderer.on('MIMET_OPEN', handler);
+        return () => ipcRenderer.off('MIMET_OPEN', handler);
+    },
     addEmbeddedMpvSubtitleText: (
         sessionId: string,
         text: string,
@@ -1006,7 +1038,7 @@ const electronApi: ElectronBridgeApi = {
             type,
             hiddenCategoryXtreamIds,
             lockedCategoryXtreamIds,
-            ...(retainedCategoryIds ? [retainedCategoryIds] as const : [])
+            ...(retainedCategoryIds ? ([retainedCategoryIds] as const) : [])
         ),
     dbGetAllCategories: (playlistId: string, type: string) =>
         ipcRenderer.invoke('DB_GET_ALL_CATEGORIES', playlistId, type),

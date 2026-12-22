@@ -10,6 +10,7 @@ import { useHomeRows } from './home-rows';
 import { useNewEpisodes } from './use-new-episodes';
 import { ReminderCard, useReminderAlerts } from './use-reminders';
 import { useSuggestionRow } from './use-suggestion-row';
+import { smoothMode } from './smooth-mode';
 import { usePopularRows } from './use-popular-rows';
 import type { HomeRow } from './home-rows';
 
@@ -154,6 +155,8 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     useEffect(() => {
         if (r.view !== 'home') surprising.current?.abort();
     }, [r.view]);
+    // Mimet: read on every change of screen, so the setting works at once.
+    const smooth = smoothMode();
     const cinematic = r.view === 'home' || r.view === 'detail';
     // Home looks nothing up: no showcase, the lightest screen.
     const metadata = useMetadata(
@@ -175,7 +178,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     };
     return (
         <div
-            class={`tv-app ${tv.data.layout}`}
+            class={`tv-app ${tv.data.layout}${smooth ? ' smooth' : ''}`}
             onMouseMove={(event) => {
                 if (!event.movementX && !event.movementY) return;
                 const button = (event.target as HTMLElement).closest('button');
@@ -253,7 +256,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             : ''
                 }
             >
-                {cinematic ? (
+                {cinematic && !smooth ? (
                     // Home: the header title's own provider artwork, one
                     // image and no lookups (Netflix-style, 2026-12-13).
                     <Backdrop
@@ -296,6 +299,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                     <Home
                         tv={display}
                         feature={feature}
+                        smooth={smooth}
                         rows={withExtras(
                             newEpisodes.row
                                 ? [newEpisodes.row, ...homeRows]

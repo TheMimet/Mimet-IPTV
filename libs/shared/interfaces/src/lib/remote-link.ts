@@ -80,6 +80,8 @@ export type RemoteCommand =
     | { c: 'seek'; by: number }
     | { c: 'seekTo'; to: number }
     | { c: 'stop' }
+    /** The next (1) or previous (-1) channel of the TV's list. */
+    | { c: 'channel'; by: 1 | -1 }
     | { c: 'audio'; i: number }
     | { c: 'text'; i: number }
     | { c: 'search'; q: string; kind: 'movie' | 'series' }
@@ -163,6 +165,10 @@ export function parseRemoteCommand(value: unknown): RemoteCommand | null {
             const by = count(raw['by'], -3600, 3600);
             return by ? { c: 'seek', by } : null;
         }
+        case 'channel':
+            return raw['by'] === 1 || raw['by'] === -1
+                ? { c: 'channel', by: raw['by'] }
+                : null;
         case 'seekTo': {
             const to = count(raw['to'], 0, 24 * 3600);
             return to === undefined ? null : { c: 'seekTo', to };

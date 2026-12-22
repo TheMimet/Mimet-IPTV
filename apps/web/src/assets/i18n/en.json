@@ -1991,7 +1991,13 @@
         },
         "DOWNLOAD_AGAIN": "Download again",
         "CATCHUP": "TV programme",
-        "ARCHIVE_RESTART_NOTE": "Archive downloads restart from the beginning after an interruption."
+        "ARCHIVE_RESTART_NOTE": "Archive downloads restart from the beginning after an interruption.",
+        "WIFI_ONLY": "Download on Wi-Fi only",
+        "REMOVE_PHONE_DIALOG": {
+            "TITLE": "Delete the downloaded file?",
+            "MESSAGE": "The file is deleted from the phone. You can download it again later."
+        },
+        "DOWNLOADED_OPEN_LIST": "Downloaded, open the list"
     },
     "REMOTE_CONTROL": {
         "TITLE": "Remote control",
@@ -3019,6 +3025,11 @@
         "STATS_EARLIER": "Earlier weeks",
         "STATS_WEEK_OF": "Week of {{date}}",
         "CLOSE": "Close",
+        "NIGHT": "Night downloads",
+        "NIGHT_ON": "Download new episodes at night",
+        "NIGHT_NOTE": "New episodes of the series you watch or keep on your list download one by one between 2 and 7 am. It waits while someone is watching on the TV or phone. The computer must be on with Mimet running.",
+        "NIGHT_REMOVE": "Delete episodes I have watched",
+        "NIGHT_REMOVE_NOTE": "Only episodes downloaded at night are deleted, and they go to the Recycle Bin.",
         "TRAKT": "Trakt",
         "TRAKT_NOTE": "Films and episodes you mark as watched on Trakt show as watched here, on the TV and on the phone. All devices share one Trakt connection.",
         "TRAKT_CONNECT": "Connect to Trakt",
@@ -3062,6 +3073,8 @@
         "SUBTITLE_DOWNLOADS": "{{count}} downloads",
         "NIGHT_MODE_ON": "Night mode: even out the volume",
         "NIGHT_MODE_OFF": "Turn night mode off",
+        "PICTURE_BOOST_ON": "Enhance the picture",
+        "PICTURE_BOOST_OFF": "Turn picture enhancement off",
         "MINI_PLAYER_ON": "Mini player",
         "MINI_PLAYER_OFF": "Leave mini player"
     },
@@ -3093,7 +3106,10 @@
         "OPEN_ON_TV": "Open on TV",
         "SENT": "\"{{title}}\" sent to the TV",
         "TOO_FAST": "Too fast, wait a few seconds and retry.",
-        "SEND_FAILED": "The TV could not be reached. Check the internet connection."
+        "SEND_FAILED": "The TV could not be reached. Check the internet connection.",
+        "CHANNEL_DOWN": "Channel -",
+        "CHANNEL_UP": "Channel +",
+        "CHANNELS": "Favorite channels"
     },
     "MIMET": {
         "HIDDEN": {
@@ -3116,7 +3132,17 @@
             "CANCEL": "Cancel recording",
             "ADDED": "Recording scheduled. It runs while the computer and the app stay on.",
             "REMOVED": "Scheduled recording cancelled.",
-            "FAILED": "The recording could not be scheduled."
+            "FAILED": "The recording could not be scheduled.",
+            "PLANNED": "Planned recordings",
+            "PLANNED_HINT": "The computer and the app must be on to record.",
+            "WEEKLY": "Record every week",
+            "WEEKLY_ON": "It will be recorded every week at this day and hour. You can turn it off on the Downloads page.",
+            "RUNNING": "recording"
+        },
+        "BIG_SCREEN": {
+            "TITLE": "Big-screen mode (F10)",
+            "ON": "Big-screen mode is on. Move with the arrow keys or a gamepad; F10 turns it off.",
+            "OFF": "Big-screen mode is off."
         }
     }
 }

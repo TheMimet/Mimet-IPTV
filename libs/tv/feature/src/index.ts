@@ -25,3 +25,5 @@ export {
 export { pickSurprise } from './home-surprise';
 export { HomeRowStages } from './home-row-stages';
 export { PlaybackTime } from './playback-clock';
+export { newestRows } from './newest-rows';
+export { useColourKeys } from './use-colour-keys';

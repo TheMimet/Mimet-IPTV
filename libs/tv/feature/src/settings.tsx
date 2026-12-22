@@ -15,6 +15,7 @@ import { About, type TvBuildInfo } from './about';
 import { Diagnostics } from './diagnostics';
 import { HiddenSettings } from './hidden-settings';
 import { ReminderSettings } from './reminder-settings';
+import { SmoothModeSetting } from './smooth-mode';
 import { SourceHealthSettings } from './source-health';
 import { TraktSettings } from './trakt-settings';
 import { WatchStatsSettings } from './watch-stats';
@@ -96,11 +97,16 @@ export function Settings({
                         ) : id === 'library' ? (
                             <LibrarySettings tv={tv} />
                         ) : id === 'appearance' ? (
-                            <SettingsPreferences
-                                key={`layout:${phoneRevision}`}
-                                tv={tv}
-                                category="layout"
-                            />
+                            <>
+                                <SettingsPreferences
+                                    key={`layout:${phoneRevision}`}
+                                    tv={tv}
+                                    category="layout"
+                                />
+                                <SmoothModeSetting
+                                    changed={() => tv.setError('')}
+                                />
+                            </>
                         ) : id === 'epg' ? (
                             <SettingsPreferences
                                 key={`epg:${phoneRevision}`}
@@ -163,6 +169,11 @@ export function Settings({
                                     Rewind and Fast Forward are supported. Live
                                     TV: type a channel number, 0 returns to the
                                     last channel, CH+ / CH- step.
+                                </p>
+                                <p class="muted">
+                                    Renkli tuşlar: kırmızı favorilere ekler,
+                                    yeşil yayın akışını açar, sarı altyazıyı,
+                                    mavi dublajı değiştirir.
                                 </p>
                                 <p class="muted">
                                     Favorites can stay on this TV or sync with

@@ -556,6 +556,34 @@ export class PwaXtreamDataSource implements IXtreamDataSource {
         return [];
     }
 
+    async getCategoryContent(
+        playlistId: string,
+        type: 'movie' | 'series',
+        categoryId: number
+    ): Promise<XtreamContentItem[]> {
+        const playlist = await this.getPlaylist(playlistId);
+        if (!playlist) return [];
+        const credentials = {
+            serverUrl: playlist.serverUrl,
+            username: playlist.username,
+            password: playlist.password,
+            userAgent: playlist.userAgent?.trim() || undefined,
+        };
+        const streams =
+            type === 'movie'
+                ? await this.apiService.getVodStreams(credentials, {
+                      categoryId,
+                  })
+                : await this.apiService.getSeriesStreams(credentials, {
+                      categoryId,
+                  });
+        return this.visibleCatalogRows(
+            playlistId,
+            type,
+            await this.normalizeContentItems(streams, type)
+        );
+    }
+
     private async normalizeContentItems(
         streams:
             | XtreamLiveStream[]

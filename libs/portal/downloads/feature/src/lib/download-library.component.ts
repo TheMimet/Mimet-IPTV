@@ -11,7 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import type { DownloadItem } from '@iptvnator/services';
+import { isAndroidApp, type DownloadItem } from '@iptvnator/services';
 import { TranslatePipe } from '@ngx-translate/core';
 import type {
     DownloadItemAction,
@@ -41,6 +41,8 @@ import { DownloadSourceMenuHeaderComponent } from './download-source-menu-header
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DownloadLibraryComponent {
+    /** Mimet: files live inside the Android app; there is no folder to show. */
+    protected readonly onPhone = isAndroidApp();
     readonly entities = input.required<readonly DownloadLibraryEntity[]>();
     readonly pendingIds = input<ReadonlySet<number>>(new Set());
     readonly itemAction = output<DownloadItemAction>();

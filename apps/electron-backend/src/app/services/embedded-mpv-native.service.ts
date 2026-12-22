@@ -629,7 +629,12 @@ export class EmbeddedMpvNativeService {
             : this.getMainWindowHandle();
         const startedAt = new Date().toISOString();
         const { addonOptions, optionsFile } = this.prepareSessionOptions(
-            options?.extraOptions ?? [],
+            // Only the Windows window engine knows Mimet's own lines.
+            (options?.extraOptions ?? []).filter(
+                (line) =>
+                    !line.startsWith('mimet-') ||
+                    (process.platform === 'win32' && !usesFrameCopyAddon)
+            ),
             usesFrameCopyAddon
         );
         let sessionId: string;

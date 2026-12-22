@@ -10,7 +10,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { DownloadsService, SettingsStore } from '@iptvnator/services';
+import {
+    isAndroidApp,
+    DownloadsService,
+    SettingsStore,
+} from '@iptvnator/services';
 import {
     CastCrewRowComponent,
     DetailActionsTemplateDirective,
@@ -81,6 +85,8 @@ import { DownloadOfflineSeasonSelectionService } from './download-offline-season
     ],
 })
 export class DownloadOfflineDetailComponent {
+    /** Mimet: files live inside the Android app; there is no folder to show. */
+    protected readonly onPhone = isAndroidApp();
     private readonly route = inject(ActivatedRoute);
     private readonly downloadsService = inject(DownloadsService);
     private readonly settings = inject(SettingsStore);

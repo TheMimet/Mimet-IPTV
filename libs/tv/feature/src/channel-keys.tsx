@@ -44,6 +44,22 @@ function shownChannels(tv: TvModel): Media[] {
 }
 
 /**
+ * Channel up and down from the phone: through the list on screen, or, when
+ * the channel was opened from elsewhere, through the favorite channels.
+ */
+export function stepChannel(tv: TvModel, by: 1 | -1) {
+    if (tv.playing?.kind !== 'live' && tv.route.view !== 'live') return;
+    const shown = shownChannels(tv);
+    const list = shown.length
+        ? shown
+        : favoriteChannels(tv.data.favorites, tv.data.activeId);
+    const target = channelTarget(list, tv.playing, by);
+    if (!target || target.id === tv.playing?.id) return;
+    tv.setSelected(target);
+    void tv.play(target);
+}
+
+/**
  * Mimet quick channel switching with the remote, on the Live TV screen and
  * over live television: type a channel number (as numbered in the list),
  * CH+/CH- step through the list, and 0 goes back to the last channel.

@@ -279,6 +279,10 @@ export class LiveStreamLayoutComponent
         () =>
             this.xtreamStore.selectItemsFromSelectedCategory() as XtreamChannelListItem[]
     );
+    /** Mimet: a search in the fullscreen list looks in every category. */
+    readonly allLiveChannels = computed(
+        () => this.xtreamStore.liveStreams() as XtreamChannelListItem[]
+    );
     readonly isElectron = this.runtime.isElectron;
     get supportsProviderEpg(): boolean {
         return (
