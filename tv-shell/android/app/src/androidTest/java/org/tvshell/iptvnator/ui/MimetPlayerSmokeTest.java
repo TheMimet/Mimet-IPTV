@@ -65,7 +65,8 @@ public class MimetPlayerSmokeTest extends TestCase {
 
     @Override
     protected void tearDown() throws Exception {
-        if (activity != null) activity.finish();
+        // The player belongs to the main thread.
+        if (activity != null) ui(() -> { activity.finish(); return null; });
         if (provider != null) provider.stop();
         SystemClock.sleep(500);
     }
