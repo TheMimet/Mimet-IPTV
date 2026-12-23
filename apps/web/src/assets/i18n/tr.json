@@ -3104,6 +3104,11 @@
         "WISHES_SEASON": "{{season}}. sezonu haber ver",
         "WISHES_SEASON_ON": "✓ {{season}}. sezon bekleniyor"
     },
+    "MIMET_PEOPLE": {
+        "TITLE": "Oyuncular",
+        "NEEDS_KEY": "Oyuncu adıyla da aramak için TMDB anahtarı gerekir.",
+        "OPEN_SETTINGS": "Ayarları aç"
+    },
     "MIMET_SUBTITLES": {
         "TITLE": "Altyazı görünümü",
         "DESCRIPTION": "Gömülü MPV oynatıcıda altyazının rengi, boyutu ve konumu.",

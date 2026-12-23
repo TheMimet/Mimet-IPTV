@@ -384,3 +384,12 @@
     font-size: 25px;
     white-space: nowrap;
 }
+
+/* Actors above the search results */
+.search-people {
+    margin-top: 24px;
+}
+.search-people small {
+    max-height: 2.6em;
+    overflow: hidden;
+}

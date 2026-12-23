@@ -3104,6 +3104,11 @@
         "WISHES_SEASON": "Tell me about season {{season}}",
         "WISHES_SEASON_ON": "✓ Waiting for season {{season}}"
     },
+    "MIMET_PEOPLE": {
+        "TITLE": "People",
+        "NEEDS_KEY": "Searching by actor needs a TMDB key.",
+        "OPEN_SETTINGS": "Open settings"
+    },
     "MIMET_SUBTITLES": {
         "TITLE": "Subtitle appearance",
         "DESCRIPTION": "Subtitle color, size and position in the embedded MPV player.",
