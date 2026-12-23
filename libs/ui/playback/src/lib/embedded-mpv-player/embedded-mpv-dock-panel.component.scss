@@ -42,6 +42,17 @@
     white-space: nowrap;
 }
 
+.embedded-mpv-dock-panel__status {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--embedded-mpv-text);
+    font-size: var(--app-text-sm);
+    white-space: nowrap;
+}
+
 .embedded-mpv-dock-panel__ribbon-shell {
     position: relative;
     flex: 1 1 auto;
@@ -162,6 +173,14 @@
 }
 
 @include bp.width-below(compact) {
+    .embedded-mpv-dock-panel__chip--action {
+        padding: 0 10px;
+
+        .embedded-mpv-dock-panel__chip-label {
+            display: none;
+        }
+    }
+
     .embedded-mpv-dock-panel__title {
         display: none;
     }
