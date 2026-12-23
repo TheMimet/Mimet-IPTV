@@ -393,3 +393,12 @@
     margin-top: 4px;
     font-size: var(--tv-type-meta);
 }
+
+/* Actors above the search results */
+.search-people {
+    margin-top: 24px;
+}
+.search-people small {
+    max-height: 2.6em;
+    overflow: hidden;
+}

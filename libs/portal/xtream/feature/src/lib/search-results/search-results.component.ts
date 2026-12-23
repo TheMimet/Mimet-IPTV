@@ -43,6 +43,10 @@ import {
 } from '@iptvnator/shared/interfaces';
 
 import {
+    MimetSearchPeopleComponent,
+    type PeopleSearchState,
+} from './mimet-search-people.component';
+import {
     type AdditionalGlobalSearchResult,
     type GlobalSearchCard,
     groupResultsByPlaylistId,
@@ -69,6 +73,7 @@ const IN_PORTAL_RESULTS_CHUNK = 60;
         MatCheckboxModule,
         MatIcon,
         MatProgressSpinner,
+        MimetSearchPeopleComponent,
         SearchLayoutComponent,
         TranslatePipe,
     ],
@@ -167,6 +172,17 @@ export class SearchResultsComponent implements AfterViewInit {
             : this.xtreamStore.searchResults()),
         ...this.additionalResults(),
     ]);
+    /** Mimet: people of the typed name, shown above the titles. */
+    readonly peopleState = signal<PeopleSearchState>('none');
+    readonly hasNoTitles = computed(
+        () =>
+            !this.xtreamStore.isSearching() &&
+            !this.additionalSearchPending() &&
+            (this.isGlobalSearch
+                ? this.globalResults()
+                : this.xtreamStore.searchResults()
+            ).length === 0
+    );
     readonly groupedResults = computed(() =>
         groupResultsByPlaylistId(this.globalResults())
     );

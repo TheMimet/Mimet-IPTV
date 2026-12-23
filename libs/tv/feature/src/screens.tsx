@@ -3,6 +3,7 @@ import { RecentChannels } from './recent-channels';
 import type { HomeFeature } from './use-home-feature';
 import { storedMediaPoster } from '@iptvnator/tv/data-access';
 import { CatalogOrder, CatalogSortNotice } from './catalog-order';
+import { SearchPeople, useSearchPeople } from './search-people';
 import {
     Empty,
     HorizontalRail,
@@ -241,6 +242,7 @@ export function Home({
 export function CatalogScreen({ tv }: { tv: TvModel }) {
     const r = tv.route;
     const list = tv.catalog.items;
+    const people = useSearchPeople(tv);
     return (
         <>
             <div class="catalog-filters">
@@ -303,6 +305,7 @@ export function CatalogScreen({ tv }: { tv: TvModel }) {
                 ) : null}
             </div>
             <CatalogSortNotice tv={tv} />
+            <SearchPeople people={people} open={tv.openPerson} />
             <VirtualCollection
                 key={tv.catalogKey}
                 layout={r.kind === 'live' ? 'stations' : 'posters'}
@@ -315,9 +318,15 @@ export function CatalogScreen({ tv }: { tv: TvModel }) {
                 restoreScroll={tv.restoreScroll}
                 render={(item) => <Poster item={item} open={tv.open} />}
             />
-            {!tv.busy && !list.length ? (
+            {!tv.busy && !list.length && !people.length ? (
                 <Empty>
                     No titles in this category. Try another category or search.
+                    {r.query && !tv.data.tmdb.apiKey.trim() ? (
+                        <p>
+                            Oyuncu adıyla aramak için Ayarlar’a TMDB anahtarını
+                            ekle.
+                        </p>
+                    ) : null}
                 </Empty>
             ) : null}
         </>

@@ -1,0 +1,34 @@
+@if (people().length) {
+    <section class="people" data-test-id="search-people">
+        <h2 class="people__title">{{ 'MIMET_PEOPLE.TITLE' | translate }}</h2>
+        <div class="people__row">
+            @for (person of people(); track person.id) {
+                <button type="button" class="person" (click)="open(person)">
+                    @if (person.photo; as photo) {
+                        <img
+                            class="person__photo"
+                            [src]="photo"
+                            alt=""
+                            loading="lazy"
+                        />
+                    } @else {
+                        <span class="person__photo" aria-hidden="true">{{
+                            person.name.charAt(0)
+                        }}</span>
+                    }
+                    <span class="person__text">
+                        <strong>{{ person.name }}</strong>
+                        <small>{{ person.knownFor }}</small>
+                    </span>
+                </button>
+            }
+        </div>
+    </section>
+} @else if (needsKey()) {
+    <p class="people__hint">
+        {{ 'MIMET_PEOPLE.NEEDS_KEY' | translate }}
+        <a mat-button [routerLink]="['/workspace/settings', 'tmdb']">{{
+            'MIMET_PEOPLE.OPEN_SETTINGS' | translate
+        }}</a>
+    </p>
+}

@@ -4,6 +4,7 @@ import {
     TmdbDiscoverResponse,
     TmdbMovieDetails,
     TmdbPersonDetails,
+    TmdbPersonSearchResult,
     TmdbSearchResponse,
     TmdbSearchResult,
     TmdbSeasonDetails,
@@ -69,6 +70,18 @@ export class TmdbApiClient {
             },
             apiKey
         );
+        return response.results ?? [];
+    }
+
+    /** Mimet: people by name, for actors in the search. */
+    async searchPerson(
+        query: string,
+        language: string,
+        apiKey: string
+    ): Promise<TmdbPersonSearchResult[]> {
+        const response = await this.request<{
+            results?: TmdbPersonSearchResult[];
+        }>('/search/person', { query, language }, apiKey);
         return response.results ?? [];
     }
 

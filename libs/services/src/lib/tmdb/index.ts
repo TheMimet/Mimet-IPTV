@@ -17,3 +17,9 @@ export type { SearchTitleVariant, ProviderIdVerdict } from './tmdb-matcher';
 export * from './tmdb-person';
 export * from './tmdb.types';
 export * from './tmdb-lazy-merge';
+export {
+    knownPeople,
+    PEOPLE_MIN_LENGTH,
+    searchPeople,
+    type FoundPerson,
+} from '@iptvnator/shared/tmdb';
