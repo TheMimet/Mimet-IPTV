@@ -32,13 +32,16 @@ export const PICK_GENRES: readonly { id: string; tr: string; en: string }[] = [
 ];
 
 export type PickLength = 'any' | 'short' | 'medium' | 'long';
-export const PICK_LENGTHS: readonly { id: PickLength; tr: string; en: string }[] =
-    [
-        { id: 'any', tr: 'Süre farketmez', en: 'Any length' },
-        { id: 'short', tr: '100 dakikadan kısa', en: 'Under 100 min' },
-        { id: 'medium', tr: '100–130 dakika', en: '100–130 min' },
-        { id: 'long', tr: '130 dakikadan uzun', en: 'Over 130 min' },
-    ];
+export const PICK_LENGTHS: readonly {
+    id: PickLength;
+    tr: string;
+    en: string;
+}[] = [
+    { id: 'any', tr: 'Süre farketmez', en: 'Any length' },
+    { id: 'short', tr: '100 dakikadan kısa', en: 'Under 100 min' },
+    { id: 'medium', tr: '100–130 dakika', en: '100–130 min' },
+    { id: 'long', tr: '130 dakikadan uzun', en: 'Over 130 min' },
+];
 /** Lowest critics score to offer; the service lists only fresh films (60+). */
 export const PICK_SCORES: readonly number[] = [60, 75, 85, 95];
 

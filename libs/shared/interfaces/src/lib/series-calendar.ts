@@ -51,10 +51,9 @@ function episode(value: unknown): CalendarEpisode | undefined {
 
 /** What a TMDB series answer says about its coming episode. */
 export function calendarFacts(details: unknown): CalendarFacts {
-    const raw = (details && typeof details === 'object' ? details : {}) as Record<
-        string,
-        unknown
-    >;
+    const raw = (
+        details && typeof details === 'object' ? details : {}
+    ) as Record<string, unknown>;
     const facts: CalendarFacts = {};
     const next = episode(raw['next_episode_to_air']);
     const last = episode(raw['last_episode_to_air']);
@@ -140,7 +139,9 @@ export function calendarDate(
         { day: 'numeric', month: 'long', weekday: 'long' }
     );
     if (days < 0) return text;
-    return english ? `In ${days} days · ${text}` : `${days} gün sonra · ${text}`;
+    return english
+        ? `In ${days} days · ${text}`
+        : `${days} gün sonra · ${text}`;
 }
 
 /**
@@ -154,15 +155,12 @@ export function calendarRows<T>(
     const coming = rows
         .filter((row) => row.next && calendarDays(row.next.date, now) >= 0)
         .sort((a, b) =>
-            (a.next as CalendarEpisode).date <
-            (b.next as CalendarEpisode).date
+            (a.next as CalendarEpisode).date < (b.next as CalendarEpisode).date
                 ? -1
                 : 1
         );
     return {
         coming,
-        waiting: rows.filter(
-            (row) => coming.indexOf(row) < 0 && !row.ended
-        ),
+        waiting: rows.filter((row) => coming.indexOf(row) < 0 && !row.ended),
     };
 }

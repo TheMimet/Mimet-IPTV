@@ -7,7 +7,8 @@
  * globals: runs on the LG TV and in the desktop backend's TypeScript build.
  */
 import { PopularTitleMatcher, titleKey } from './popular-titles';
-import type { WatchSyncStore } from './watch-sync';
+import type { WatchSyncEntry, WatchSyncStore } from './watch-sync';
+import type { WatchSyncLog } from './watch-sync-log';
 
 export interface Wish {
     /**
@@ -351,4 +352,18 @@ export function titleWishes(
     kind: 'movie' | 'series'
 ): Wish[] {
     return wishes.filter((w) => w.kind === kind && !parseWishSeason(w.key));
+}
+
+/** The list as sync entries, with when each wish was made or dropped. */
+export function wishSyncEntries(
+    store: WatchSyncStore | undefined,
+    log: WatchSyncLog
+): WatchSyncEntry[] {
+    const wishes: Record<string, Wish> = {};
+    readWishes(store).forEach((wish) => (wishes[wish.key] = wish));
+    const entries = log.observe(Object.keys(wishes).map((key) => ({ key })));
+    entries.forEach((entry) => {
+        if (entry.watched && wishes[entry.key]) entry.wish = wishes[entry.key];
+    });
+    return entries;
 }

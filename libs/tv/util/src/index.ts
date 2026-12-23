@@ -157,6 +157,8 @@ export interface ProviderClient {
     details(item: Media, signal: AbortSignal): Promise<Media>;
     episodes(item: Media, signal: AbortSignal): Promise<Media[]>;
     epg(item: Media, signal: AbortSignal): Promise<Program[]>;
+    /** Mimet: a channel's broadcasts from now until the end of the day. */
+    daySchedule?(item: Media, signal: AbortSignal): Promise<Program[]>;
     resolve(item: Media, signal: AbortSignal): Promise<Playback>;
     dispose(): void;
 }

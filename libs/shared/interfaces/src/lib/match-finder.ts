@@ -69,7 +69,9 @@ function isSide(value: string): boolean {
 
 /** The two sides a title names, or null when it is no match. */
 export function parseMatchTitle(title: string): MatchTeams | null {
-    const text = String(title || '').replace(/\s+/g, ' ').trim();
+    const text = String(title || '')
+        .replace(/\s+/g, ' ')
+        .trim();
     if (!text || REPEAT.test(text)) return null;
     // "Süper Lig | Galatasaray - Fenerbahçe | 17. Hafta": the part with a pair.
     const parts = text.split(/\s*[|:]\s+|\s+\|\s*|\s*,\s+/);
@@ -196,7 +198,10 @@ export function sportsChannels<T extends SportsChannelSource>(
     const first: T[] = [];
     const rest: T[] = [];
     for (const channel of channels) {
-        if (!isSportsName(channel.name) && !isSportsName(channel.category ?? ''))
+        if (
+            !isSportsName(channel.name) &&
+            !isSportsName(channel.category ?? '')
+        )
             continue;
         const key = channelBaseName(channel.name);
         if (!key || seen.has(key)) continue;

@@ -3,6 +3,7 @@ import {
     CatalogSort,
     Kind,
     catalogTitleMatcher,
+    providerRating,
     sortCatalog,
     text,
 } from '@iptvnator/tv/util';
@@ -63,8 +64,9 @@ export class XtreamCatalogOrder {
             matching.push({
                 raw,
                 title,
+                rating: order === 'rating' ? providerRating(raw) : undefined,
                 addedAt:
-                    order === 'recent'
+                    order === 'recent' || order === 'rating'
                         ? xtreamCatalogTimestamp(raw, kind === 'series')
                         : undefined,
             });

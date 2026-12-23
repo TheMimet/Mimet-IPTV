@@ -8,11 +8,21 @@ import {
     storageIsTiny,
 } from '@iptvnator/tv/data-access';
 import {
+    checkWishes,
+    loadMatches,
     matchInOnePass,
+    personTitles,
     pickSurprise,
     popularRows,
+    wishesDue,
 } from '@iptvnator/tv/feature';
-import { emptyHidden } from '@iptvnator/shared/interfaces';
+import {
+    addWish,
+    emptyHidden,
+    seasonWish,
+    titleWish,
+    type Wish,
+} from '@iptvnator/shared/interfaces';
 import type { Kind, Source } from '@iptvnator/tv/util';
 import { MemoryStore, NOW } from './catalog-fixtures';
 
@@ -37,7 +47,7 @@ const ACTIONS = new Set([
 ]);
 const categories = ['10', '11', '12'].map((id) => ({
     category_id: id,
-    category_name: `Category ${id}`,
+    category_name: id === '12' ? 'TR SPOR' : `Category ${id}`,
 }));
 const make = (kind: string, count: number) =>
     Array.from({ length: count }, (_, i) => ({
@@ -48,6 +58,27 @@ const make = (kind: string, count: number) =>
         added: String(1700000000 + i),
         cover: `https://img.invalid/${kind}/${i}.jpg`,
     }));
+/** Channels 3 and 6 show the same match in an hour, 9 only news. */
+const guide = (channel: number) => {
+    const title =
+        channel === 3 || channel === 6
+            ? 'Örnek Lig: Kuzeyspor - Güneyspor (Canlı)'
+            : channel === 9
+              ? 'Spor Haberleri'
+              : '';
+    const start = Math.floor(Date.now() / 1000) + 60;
+    return title
+        ? [
+              {
+                  id: '1',
+                  title: Buffer.from(title).toString('base64'),
+                  description: '',
+                  start_timestamp: String(start),
+                  stop_timestamp: String(start + 7200),
+              },
+          ]
+        : [];
+};
 const source = (): Source => ({
     id: 'owner-tv',
     provider: 'xtream',
@@ -80,15 +111,18 @@ for (const service of [true, false])
         const kept = new Map<string, string>();
         const previous = (globalThis as { localStorage?: unknown })
             .localStorage;
-        Object.assign(globalThis, {
-            localStorage: {
-                getItem: (k: string) => kept.get(k) ?? null,
-                setItem: (k: string, v: string) => void kept.set(k, v),
-                removeItem: (k: string) => void kept.delete(k),
-            },
-        });
+        const localStorage = {
+            getItem: (k: string) => kept.get(k) ?? null,
+            setItem: (k: string, v: string) => void kept.set(k, v),
+            removeItem: (k: string) => void kept.delete(k),
+        };
+        const previousWindow = (globalThis as { window?: unknown }).window;
+        Object.assign(globalThis, { localStorage, window: { localStorage } });
         t.after(async () => {
-            Object.assign(globalThis, { localStorage: previous });
+            Object.assign(globalThis, {
+                localStorage: previous,
+                window: previousWindow,
+            });
             delete nav['webkitTemporaryStorage'];
             if (storage) Object.defineProperty(nav, 'storage', storage);
             else delete nav['storage'];
@@ -159,7 +193,8 @@ for (const service of [true, false])
                             ],
                         },
                     };
-                if (action === 'get_short_epg') return { epg_listings: [] };
+                if (action === 'get_short_epg')
+                    return { epg_listings: guide(Number(params.stream_id)) };
                 const all = lists[action];
                 return params.category_id
                     ? all.filter((r) => r.category_id === params.category_id)
@@ -250,6 +285,67 @@ for (const service of [true, false])
         );
         const surprise = await pickSurprise(client, [], [], [], signal);
         assert.ok(surprise, 'Ne izlesem? finds a title');
+
+        // "Bugünkü maçlar": sports channels only, one row for the match.
+        let shown = 0;
+        const today = await loadMatches(
+            client,
+            emptyHidden(),
+            signal,
+            () => shown++
+        );
+        assert.ok(today.total > 0 && today.total <= 45, `${today.total} read`);
+        assert.equal(shown, today.done, 'the list fills as channels answer');
+        assert.deepEqual(
+            today.matches.map((m) => [m.home, m.away, m.league]),
+            [['Kuzeyspor', 'Güneyspor', 'Örnek Lig']]
+        );
+        assert.deepEqual(
+            today.matches[0].channels.map((c) => c.providerId).sort(),
+            ['3', '6']
+        );
+        // "Oyuncu sayfası": what the source has of a person.
+        const credit = (title: string, mediaType: 'movie' | 'tv') => ({
+            tmdbId: 1,
+            mediaType,
+            title,
+            year: null,
+            posterUrl: null,
+            character: null,
+            crewJob: null,
+        });
+        const owned = await personTitles(
+            client,
+            [
+                credit('series title 9', 'tv'),
+                credit('Not here', 'movie'),
+                credit('vod title 12', 'movie'),
+            ],
+            emptyHidden(),
+            signal
+        );
+        assert.deepEqual(
+            owned.map((item) => item.title),
+            ['series title 9', 'vod title 12']
+        );
+        // "Gelince haber ver": a film, a season that is there and one not.
+        for (const wish of [
+            titleWish('movie', ['vod title 20'], {}, 1),
+            titleWish('movie', ['Not here yet'], {}, 1),
+            seasonWish('5', 'series title 5', 1, undefined, 1),
+            seasonWish('5', 'series title 5', 2, undefined, 1),
+        ])
+            addWish(localStorage, wish as Wish);
+        const news = await checkWishes(client, source(), signal);
+        assert.deepEqual(
+            news.map(({ wish, found }) => [wish.titles[0], found.id]).sort(),
+            [
+                ['series title 5', '5'],
+                ['vod title 20', '20'],
+            ]
+        );
+        assert.deepEqual(await checkWishes(client, source(), signal), []);
+        assert.equal(wishesDue(Date.now()), false);
 
         assert.deepEqual(
             asked.filter((a) => !ACTIONS.has(a.split(':')[0])),

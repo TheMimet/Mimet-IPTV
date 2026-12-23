@@ -7,10 +7,12 @@ import {
     Poster,
     VirtualCollection,
 } from '@iptvnator/tv/ui';
-import { sizedArtwork } from '@iptvnator/tv/util';
+import { mediaTitle, sizedArtwork } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import { PersonAvatar } from './person-avatar';
 import { usePerson } from './use-person';
+import { usePersonTitles } from './use-person-titles';
+import { CreditWishButton } from './wish-buttons';
 import {
     filmographyKey,
     useFilmographySearch,
@@ -40,6 +42,12 @@ export function PersonPage({
                   }))
                 : [],
         [person]
+    );
+    const owned = usePersonTitles(
+        tv.guideClient,
+        tv.data.activeId,
+        selected?.tmdbId,
+        credits
     );
     useEffect(() => {
         if (!resource.loading) tv.finishFocus();
@@ -99,6 +107,28 @@ export function PersonPage({
                 </div>
             ) : (
                 <>
+                    {owned?.length ? (
+                        <section class="person-owned">
+                            <h2>
+                                Kaynağında olanlar{' '}
+                                <span class="muted">{owned.length}</span>
+                            </h2>
+                            <HorizontalRail label="Kaynağında olanlar">
+                                <div class="rail" data-tv-horizontal>
+                                    {owned.map((item) => (
+                                        <Poster
+                                            key={item.id}
+                                            item={{
+                                                ...item,
+                                                title: mediaTitle(item),
+                                            }}
+                                            open={() => tv.open(item)}
+                                        />
+                                    ))}
+                                </div>
+                            </HorizontalRail>
+                        </section>
+                    ) : null}
                     <div class="section-title">
                         <h2>
                             Filmography{' '}
@@ -141,7 +171,11 @@ export function PersonPage({
                             ) : lookup.state.result?.status === 'missing' ? (
                                 <>
                                     “{lookup.state.credit.title}” is not
-                                    available in this portal.
+                                    available in this portal.{' '}
+                                    <CreditWishButton
+                                        credit={lookup.state.credit}
+                                        failed={tv.setError}
+                                    />
                                 </>
                             ) : lookup.state.result?.status === 'choices' ? (
                                 'Choose a version available in this portal:'

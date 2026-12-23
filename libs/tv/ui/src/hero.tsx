@@ -17,6 +17,7 @@ export function Hero({
     compact = false,
     detailsBusy = false,
     surprise,
+    tools = [],
 }: {
     item?: Media;
     sourceName?: string;
@@ -30,6 +31,8 @@ export function Hero({
     detailsBusy?: boolean;
     /** Opens a random title: "Ne izlesem?". */
     surprise?: () => void;
+    /** Mimet: more Home buttons, such as "Bugünkü maçlar". */
+    tools?: { key: string; label: string; run: () => void }[];
 }) {
     return (
         <section
@@ -120,6 +123,15 @@ export function Hero({
                                 Ne izlesem?
                             </button>
                         ) : null}
+                        {tools.map((tool) => (
+                            <button
+                                key={tool.key}
+                                data-focus={`hero-${tool.key}`}
+                                onClick={tool.run}
+                            >
+                                {tool.label}
+                            </button>
+                        ))}
                     </div>
                 ) : null}
                 {count > 1 ? (

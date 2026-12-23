@@ -25,6 +25,7 @@ export function Home({
     rows = [],
     preview,
     surprise,
+    tools,
     badge,
     smooth,
 }: {
@@ -37,6 +38,8 @@ export function Home({
     rows?: HomeRow[];
     preview?: (item: Media) => void;
     surprise?: () => void;
+    /** Mimet: more buttons beside "Ne izlesem?". */
+    tools?: { key: string; label: string; run: () => void }[];
     actions: {
         open: (item: Media) => void;
         play: (item: Media) => void;
@@ -109,6 +112,7 @@ export function Home({
                 // Always the slim header: the rows start on the first screen.
                 compact
                 surprise={surprise}
+                tools={tools}
             />
             <SourceHealthBanner tv={tv} />
             {history.length ? (

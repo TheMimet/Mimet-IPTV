@@ -18,6 +18,7 @@ import {
 import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
 import { openTrailer } from './trailer';
+import { SeasonWishButton } from './wish-buttons';
 import { useEpisodeMetadata } from './use-episode-metadata';
 export function Detail({
     tv,
@@ -166,6 +167,11 @@ export function Detail({
                                 ▶ Fragman
                             </button>
                         ) : null}
+                        <SeasonWishButton
+                            item={item}
+                            episodes={tv.episodes}
+                            failed={tv.setError}
+                        />
                         {options ? (
                             <MoreActions
                                 title={

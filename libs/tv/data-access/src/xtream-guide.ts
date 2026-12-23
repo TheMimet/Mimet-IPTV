@@ -22,16 +22,38 @@ export async function xtreamGuide(
           })
         : await client.epg(item.providerId, signal);
     const now = Date.now();
+    const programs = listed.map(toProgram);
     const from = now - days * DAY_MS;
     const until = now + 2 * DAY_MS;
-    return listed
-        .map((p) => ({
-            title: p.title,
-            description: p.description,
-            start: Date.parse(p.start),
-            end: Date.parse(p.stop),
-        }))
-        .filter((p) => !days || (p.end >= from && p.start <= until));
+    return programs.filter(
+        (p) => !days || (p.end >= from && p.start <= until)
+    );
+}
+
+function toProgram(p: {
+    title: string;
+    description?: string;
+    start: string;
+    stop: string;
+}): Program {
+    return {
+        title: p.title,
+        description: p.description,
+        start: Date.parse(p.start),
+        end: Date.parse(p.stop),
+    };
+}
+
+/** Enough coming broadcasts for the rest of a day, in one small answer. */
+const DAY_PROGRAMS = 30;
+
+export async function xtreamDaySchedule(
+    client: XtreamClient,
+    item: Media,
+    signal: AbortSignal
+): Promise<Program[]> {
+    const listed = await client.epg(item.providerId, signal, DAY_PROGRAMS);
+    return listed.map(toProgram);
 }
 
 /** The timeshift address when `item` is a catch-up broadcast. */

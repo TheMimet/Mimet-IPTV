@@ -119,10 +119,10 @@ export class XtreamClient extends XtreamEpgNormalizer {
         const base = normalizeXtreamServerUrl(this.connection.url);
         return `${base}/${kind}/${encodeURIComponent(this.connection.username?.trim() ?? '')}/${encodeURIComponent(this.connection.password?.trim() ?? '')}/${id}.${extension}`;
     }
-    async epg(id: string, signal: AbortSignal) {
+    async epg(id: string, signal: AbortSignal, limit = 12) {
         const result = await this.request(
             'get_short_epg',
-            { stream_id: id, limit: 12 },
+            { stream_id: id, limit },
             signal
         );
         return this.normalizeShortEpgItems(

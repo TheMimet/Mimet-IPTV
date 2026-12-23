@@ -71,7 +71,11 @@ test('a wish has one key everywhere and the service accepts it', () => {
             1
         );
         assert.deepEqual(
-            wishFromSync(wish.key, JSON.parse(JSON.stringify(wishMeta(wish))), 1),
+            wishFromSync(
+                wish.key,
+                JSON.parse(JSON.stringify(wishMeta(wish))),
+                1
+            ),
             wish
         );
     }
@@ -121,7 +125,9 @@ test('a find is news once on a device and forgotten with its wish', () => {
     );
     assert.deepEqual(readWishes(store), [film]);
     assert.equal(
-        applyRemoteWishes(store, [{ key: film.key, watched: true, wish: film }]),
+        applyRemoteWishes(store, [
+            { key: film.key, watched: true, wish: film },
+        ]),
         false
     );
 });
@@ -273,8 +279,10 @@ test('films are filtered by score and length, unknown lengths left out', () => {
             { titles: ['D'] },
         ],
     });
-    const names = (score: number, length: 'any' | 'short' | 'medium' | 'long') =>
-        filterPickFilms(films, score, length).map((f) => f.titles[0]);
+    const names = (
+        score: number,
+        length: 'any' | 'short' | 'medium' | 'long'
+    ) => filterPickFilms(films, score, length).map((f) => f.titles[0]);
     assert.deepEqual(names(60, 'any'), ['A', 'B', 'C']);
     assert.deepEqual(names(85, 'any'), ['A', 'C']);
     assert.deepEqual(names(60, 'short'), ['A']);

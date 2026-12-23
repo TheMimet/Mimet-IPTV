@@ -3,7 +3,7 @@ type Row = Record<string, unknown>;
 
 /**
  * Every field the TV reads from an Xtream list row. Providers also send
- * ratings, cast, trailers and plot text the TV never shows from a list (a
+ * cast, trailers and plot text the TV never shows from a list (a
  * title's details bring its plot), and keeping them made a large provider's
  * three lists outgrow a TV's storage: 135 MB of rows for 304,000 titles.
  */
@@ -28,6 +28,8 @@ const LIST_FIELDS = [
     'tmdb_id',
     // Mimet: some panels name it tmdb (Trakt matching)
     'tmdb',
+    // Mimet: sorting by score
+    'rating',
     // Artwork and detail chips before details arrive
     'stream_icon',
     'cover',
