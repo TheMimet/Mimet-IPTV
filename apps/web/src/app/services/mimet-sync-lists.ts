@@ -1,7 +1,9 @@
 import {
     applyHiddenEntries,
     applyRemoteReminders,
+    applyRemoteWishes,
     hiddenSyncKeys,
+    markWishesChecked,
     notifyMimetListsChanged,
     parseHiddenSyncKey,
     readHidden,
@@ -52,6 +54,14 @@ export function applyReminderEntries(entries: WatchSyncEntry[]) {
         applyRemoteReminders(window.localStorage, entries, Date.now())
     )
         notifyMimetListsChanged('reminders');
+}
+
+export function applyWishEntries(entries: WatchSyncEntry[]) {
+    if (entries.length && applyRemoteWishes(window.localStorage, entries)) {
+        // Another device's wish is looked for here as well.
+        markWishesChecked(window.localStorage, 0);
+        notifyMimetListsChanged('wishes');
+    }
 }
 
 export async function hiddenEntries(

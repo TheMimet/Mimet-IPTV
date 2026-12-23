@@ -49,6 +49,7 @@
             [showAvailabilityFilter]="showAvailabilityFilter()"
             [showScopeToggle]="showScopeToggle()"
             [scope]="scope()"
+            [canAwait]="canAwait()"
             (scopeChanged)="scopeChanged.emit($event)"
             (itemClicked)="itemClicked.emit($event)"
         />

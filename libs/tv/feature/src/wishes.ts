@@ -1,11 +1,12 @@
 import {
+    markWishesChecked,
     nextSeason,
     parseWishSeason,
     readWishes,
     removeWish,
     takeNewFinds,
     titleWishes,
-    WISH_CHECK_MS,
+    wishesDue,
     WishTitleMatcher,
     addWish,
     type Wish,
@@ -25,7 +26,6 @@ import {
  * seasons, and the look for them in the source's own titles. The titles are
  * the ones the search keeps, so no list is downloaded for this.
  */
-const CHECKED_KEY = 'mimet:wishes-checked';
 const listeners: (() => void)[] = [];
 
 export function onWishesChange(listener: () => void) {
@@ -45,7 +45,7 @@ export function saveWish(wish: Wish): boolean {
     const saved = addWish(window.localStorage, wish);
     if (saved) {
         // Look again soon: the source may already have it.
-        checkedAt(0);
+        markWishesChecked(window.localStorage, 0);
         wishesChanged();
     }
     return saved;
@@ -56,26 +56,8 @@ export function dropWish(key: string) {
     wishesChanged();
 }
 
-function checkedAt(value?: number): number {
-    try {
-        if (value !== undefined)
-            window.localStorage.setItem(CHECKED_KEY, String(value));
-        return Number(window.localStorage.getItem(CHECKED_KEY)) || 0;
-    } catch {
-        return value ?? 0;
-    }
-}
-
-export function wishesDue(now: number): boolean {
-    const wishes = tvWishes();
-    if (!wishes.length) return false;
-    const last = checkedAt();
-    return (
-        now < last ||
-        now - last >= WISH_CHECK_MS ||
-        wishes.some((wish) => wish.added > last)
-    );
-}
+export const tvWishesDue = (now: number): boolean =>
+    wishesDue(window.localStorage, now);
 
 /** Looks the whole list up in the source; the result is what is new. */
 export async function checkWishes(
@@ -124,7 +106,7 @@ export async function checkWishes(
         }
     }
     if (signal.aborted) return [];
-    checkedAt(now);
+    markWishesChecked(window.localStorage, now);
     const news = takeNewFinds(window.localStorage, finds, now);
     tvLog().info(
         'wishes',

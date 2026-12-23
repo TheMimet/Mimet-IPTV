@@ -6,7 +6,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { focusKey, restoreFocus } from '@iptvnator/tv/ui';
 import type { Media } from '@iptvnator/tv/util';
-import { checkWishes, onWishesChange, wishesDue, wishMedia } from './wishes';
+import { checkWishes, onWishesChange, tvWishesDue, wishMedia } from './wishes';
 import type { TvModel } from './use-tv';
 
 /** Home settles first; then the awaited titles are looked up. */
@@ -36,7 +36,7 @@ export function useWishAlerts(tv: TvModel, blocked: boolean) {
             timer = setTimeout(() => void look(), delay);
         };
         const look = async () => {
-            if (running || !wishesDue(Date.now())) return;
+            if (running || !tvWishesDue(Date.now())) return;
             if (
                 client.titlesReady?.('movie') === false ||
                 client.titlesReady?.('series') === false

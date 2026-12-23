@@ -26,3 +26,8 @@ export * from './lib/mimet-catalog-rows.service';
 export * from './lib/mimet-popular-rows.service';
 export * from './lib/mimet-billboard-details.service';
 export * from './lib/mimet-new-episodes.service';
+export * from './lib/mimet-source-catalog.service';
+export * from './lib/mimet-film-pick.service';
+export * from './lib/mimet-matches.service';
+export * from './lib/mimet-tmdb-titles.service';
+export * from './lib/mimet-wishes.service';

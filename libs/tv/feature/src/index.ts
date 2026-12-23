@@ -33,7 +33,7 @@ export {
 } from './watch-sync-home';
 export { loadMatches } from './todays-matches';
 export { personTitles } from './use-person-titles';
-export { checkWishes, saveWish, wishesDue } from './wishes';
+export { checkWishes, saveWish, tvWishesDue } from './wishes';
 export { pickFilms } from './pick-films';
 export { seriesFacts } from './calendar-dialog';
 export {

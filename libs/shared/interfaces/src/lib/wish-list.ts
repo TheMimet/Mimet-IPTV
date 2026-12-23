@@ -51,6 +51,7 @@ export interface WishCandidate {
 export const WISH_CHECK_MS = 6 * 60 * 60 * 1000;
 const STORE_KEY = 'mimet:wishes';
 const FOUND_KEY = 'mimet:wishes-found';
+const CHECKED_KEY = 'mimet:wishes-checked';
 const LIMIT = 100;
 const KEY = /^w:(?:[ms]\d{1,10}|t[a-z0-9]{1,16}|n\d{1,12}\.\d{1,3})$/;
 
@@ -314,6 +315,29 @@ export function takeNewFinds(
     });
     // Not saved means it would be news again at every look: say nothing.
     return writeJson(store, FOUND_KEY, next) ? news : [];
+}
+
+/** Whether to look the list up in the source again. */
+export function wishesDue(
+    store: WatchSyncStore | undefined,
+    now: number
+): boolean {
+    const last = Number(readJson(store, CHECKED_KEY)) || 0;
+    const wishes = readWishes(store);
+    return (
+        wishes.length > 0 &&
+        (now < last ||
+            now - last >= WISH_CHECK_MS ||
+            wishes.some((wish) => wish.added > last))
+    );
+}
+
+/** 0 asks for a look as soon as possible. */
+export function markWishesChecked(
+    store: WatchSyncStore | undefined,
+    at: number
+): void {
+    writeJson(store, CHECKED_KEY, at);
 }
 
 /** Finds the wishes of one kind in one walk over a source's own list. */

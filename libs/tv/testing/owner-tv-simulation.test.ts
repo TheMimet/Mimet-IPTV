@@ -14,7 +14,7 @@ import {
     personTitles,
     pickSurprise,
     popularRows,
-    wishesDue,
+    tvWishesDue,
 } from '@iptvnator/tv/feature';
 import {
     addWish,
@@ -345,7 +345,7 @@ for (const service of [true, false])
             ]
         );
         assert.deepEqual(await checkWishes(client, source(), signal), []);
-        assert.equal(wishesDue(Date.now()), false);
+        assert.equal(tvWishesDue(Date.now()), false);
 
         assert.deepEqual(
             asked.filter((a) => !ACTIONS.has(a.split(':')[0])),

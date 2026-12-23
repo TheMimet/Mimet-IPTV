@@ -1,0 +1,133 @@
+// Shared by the tool dialogs of the Mimet start screen.
+:host {
+    display: block;
+}
+mat-dialog-actions {
+    gap: 10px;
+}
+.tool-note {
+    margin: 0 0 14px;
+    opacity: 0.75;
+}
+.tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    > span {
+        flex: 0 0 52px;
+        opacity: 0.75;
+    }
+}
+.tool-chip {
+    min-height: 34px;
+    padding: 0 14px;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 17px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+        border-color: #e50914;
+        background: #e50914;
+        color: #fff;
+    }
+}
+.tool-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+.tool-button {
+    min-height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 4px;
+    background: rgba(128, 128, 128, 0.3);
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--primary {
+        background: #e50914;
+        color: #fff;
+    }
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+.tool-chip,
+.tool-button,
+.tool-row {
+    &:focus-visible {
+        outline: 2px solid currentcolor;
+        outline-offset: 2px;
+    }
+}
+.tool-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(128, 128, 128, 0.14);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+
+    > img {
+        width: 40px;
+        height: 60px;
+        border-radius: 3px;
+        object-fit: cover;
+    }
+}
+button.tool-row {
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(128, 128, 128, 0.26);
+    }
+}
+.tool-row__text {
+    flex: 1;
+    min-width: 0;
+
+    strong,
+    small {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+    small {
+        opacity: 0.75;
+    }
+}
+.tool-row__side {
+    flex: none;
+    max-width: 45%;
+    text-align: right;
+}
+.tool-found {
+    color: #4caf50;
+    font-weight: 600;
+    opacity: 1 !important;
+}
+@media (max-width: 600px) {
+    .tool-row {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}

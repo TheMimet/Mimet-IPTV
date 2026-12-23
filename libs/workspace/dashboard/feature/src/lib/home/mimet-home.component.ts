@@ -14,6 +14,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MimetSourceAlertComponent } from './mimet-source-alert.component';
 import { MimetNightDownloadsComponent } from './mimet-night-downloads.component';
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
+import { MimetToolsComponent } from './tools/mimet-tools.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
 import { followedSeries, pickSeriesOnce } from './mimet-followed-series';
 import {
@@ -86,6 +87,7 @@ const ROW_ITEM_LIMIT = 24;
         CinemaBillboardComponent,
         CinemaRowComponent,
         MimetSourceAlertComponent,
+        MimetToolsComponent,
     ],
     templateUrl: './mimet-home.component.html',
     styleUrl: './mimet-home.component.scss',
@@ -250,6 +252,14 @@ export class MimetHomeComponent implements OnInit {
         ].map((card) => ({ ...card, id: `new:${card.id}` }));
     });
 
+    /** The series of both rows, for new-episode checks and the calendar. */
+    readonly followed = computed(() =>
+        followedSeries(this.router, [
+            [this.continueItems(), this.continueRow()],
+            [this.favoriteItems(), this.favoritesRow()],
+        ])
+    );
+
     readonly top10Row = computed(() =>
         this.trending.isAvailable
             ? top10Cards(
@@ -355,11 +365,9 @@ export class MimetHomeComponent implements OnInit {
             this.episodeCheckKey = key;
             untracked(() => {
                 this.newEpisodes.check(id, series);
-                const pages = followedSeries(this.router, [
-                    [this.continueItems(), this.continueRow()],
-                    [this.favoriteItems(), this.favoritesRow()],
-                ]);
-                void this.newEpisodes.follow(id, pages).catch(() => undefined);
+                void this.newEpisodes
+                    .follow(id, this.followed())
+                    .catch(() => undefined);
             });
         });
         inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());

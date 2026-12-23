@@ -5,9 +5,10 @@ import {
     wishLabel,
 } from '@iptvnator/shared/interfaces';
 import {
+    searchAwaitedTitles,
     TmdbApiClient,
-    tmdbPosterUrl,
     toTmdbLanguage,
+    type AwaitedTitle,
 } from '@iptvnator/shared/tmdb';
 import { restoreFocus, TvDialog } from '@iptvnator/tv/ui';
 import { sizedArtwork, type Media } from '@iptvnator/tv/util';
@@ -19,53 +20,6 @@ import {
     wishMedia,
 } from './wishes';
 import type { TvModel } from './use-tv';
-
-interface Result {
-    kind: 'movie' | 'series';
-    id: number;
-    titles: string[];
-    year?: number;
-    poster?: string;
-}
-
-const RESULTS = 8;
-
-/** Films and series TMDB knows by this name, the best of both in turn. */
-export async function searchTitles(
-    query: string,
-    tmdb: { apiKey: string; language: string },
-    signal: AbortSignal
-): Promise<Result[]> {
-    const api = new TmdbApiClient(signal);
-    const language = toTmdbLanguage(tmdb.language || 'tr');
-    const key = tmdb.apiKey.trim();
-    const [films, series] = await Promise.all([
-        api.searchMovie(query, null, language, key),
-        api.searchTv(query, null, language, key),
-    ]);
-    const map = (kind: Result['kind'], rows: typeof films) =>
-        (rows as unknown as Record<string, unknown>[]).map((r): Result => {
-            const date = String(r['release_date'] ?? r['first_air_date'] ?? '');
-            return {
-                kind,
-                id: Number(r['id']),
-                titles: [
-                    String(r['title'] ?? r['name'] ?? ''),
-                    String(r['original_title'] ?? r['original_name'] ?? ''),
-                ],
-                year: Number(date.slice(0, 4)) || undefined,
-                poster:
-                    tmdbPosterUrl(r['poster_path'] as string | null) ??
-                    undefined,
-            };
-        });
-    const a = map('movie', films);
-    const b = map('series', series);
-    const mixed: Result[] = [];
-    for (let i = 0; mixed.length < RESULTS && i < RESULTS; i++)
-        [a[i], b[i]].forEach((r) => r && r.titles[0] && mixed.push(r));
-    return mixed.slice(0, RESULTS);
-}
 
 /** Mimet "Beklediklerim": what the viewer waits for, and adding to it. */
 export function WishesDialog({
@@ -81,7 +35,7 @@ export function WishesDialog({
 }) {
     const [, setRevision] = useState(0);
     const [query, setQuery] = useState(initial);
-    const [results, setResults] = useState<Result[]>();
+    const [results, setResults] = useState<AwaitedTitle[]>();
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const job = useRef<AbortController>();
@@ -95,7 +49,7 @@ export function WishesDialog({
     const tmdb = tv.data.tmdb;
     const canSearch = tmdb.enabled && !!tmdb.apiKey.trim();
     const name = query.trim();
-    const add = (result: Omit<Result, 'id'> & { id?: number }) => {
+    const add = (result: Omit<AwaitedTitle, 'id'> & { id?: number }) => {
         const wish = titleWish(
             result.kind,
             result.titles,
@@ -124,7 +78,12 @@ export function WishesDialog({
         setBusy(true);
         setMessage('');
         try {
-            const found = await searchTitles(name, tmdb, abort.signal);
+            const found = await searchAwaitedTitles(
+                new TmdbApiClient(abort.signal),
+                name,
+                toTmdbLanguage(tmdb.language || 'tr'),
+                tmdb.apiKey.trim()
+            );
             if (abort.signal.aborted) return;
             setResults(found);
             if (!found.length) setMessage('Bu adla film veya dizi bulunamadı.');

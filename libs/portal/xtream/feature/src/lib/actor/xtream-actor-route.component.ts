@@ -35,6 +35,21 @@ import {
     lookupCatalogTitle,
 } from '../tmdb-similar.util';
 
+/** The titles that can be watched lead; both parts keep their order. */
+function availableFirst(items: ActorViewItem[]): ActorViewItem[] {
+    return [
+        ...items.filter((item) => item.available),
+        ...items.filter((item) => !item.available),
+    ];
+}
+
+/** A source may name a title in its original language. */
+function titlesOf({ title, originalTitle }: ActorFilmographyCredit): string[] {
+    return originalTitle && originalTitle !== title
+        ? [title, originalTitle]
+        : [title];
+}
+
 /**
  * Actor page inside an Xtream portal: TMDB person + full filmography.
  * Scope "This portal" matches against the loaded catalog; "All portals"
@@ -50,6 +65,7 @@ import {
         [isMatching]="isMatchingGlobal()"
         [showAvailabilityFilter]="true"
         [showScopeToggle]="showScopeToggle"
+        [canAwait]="true"
         [scope]="scope()"
         (scopeChanged)="onScopeChanged($event)"
         (itemClicked)="openItem($event)"
@@ -99,20 +115,24 @@ export class XtreamActorRouteComponent {
 
     readonly items = computed<ActorViewItem[]>(() => {
         if (this.scope() === 'global') {
-            return this.filmography().map((credit) => {
-                const match = this.globalMatchFor(credit);
-                return {
-                    ...credit,
-                    available: match !== null,
-                    ...(match ? { availableIn: match.playlistName } : {}),
-                };
-            });
+            return availableFirst(
+                this.filmography().map((credit) => {
+                    const match = this.globalMatchFor(credit);
+                    return {
+                        ...credit,
+                        available: match !== null,
+                        ...(match ? { availableIn: match.playlistName } : {}),
+                    };
+                })
+            );
         }
 
-        return this.filmography().map((credit) => ({
-            ...credit,
-            available: this.portalMatchFor(credit) !== null,
-        }));
+        return availableFirst(
+            this.filmography().map((credit) => ({
+                ...credit,
+                available: this.portalMatchFor(credit) !== null,
+            }))
+        );
     });
 
     constructor() {
@@ -185,7 +205,12 @@ export class XtreamActorRouteComponent {
     private portalMatchFor(credit: ActorFilmographyCredit) {
         const index =
             credit.mediaType === 'movie' ? this.vodIndex() : this.serialIndex();
-        return lookupCatalogTitle(index, credit.title, credit.year);
+        return (
+            lookupCatalogTitle(index, credit.title, credit.year) ??
+            (credit.originalTitle
+                ? lookupCatalogTitle(index, credit.originalTitle, credit.year)
+                : null)
+        );
     }
 
     private globalMatchFor(
@@ -194,7 +219,7 @@ export class XtreamActorRouteComponent {
         return pickTitleMatch(
             {
                 type: credit.mediaType === 'movie' ? 'movie' : 'series',
-                titles: [credit.title],
+                titles: titlesOf(credit),
                 year: credit.year,
             },
             this.globalIndex()
@@ -205,7 +230,12 @@ export class XtreamActorRouteComponent {
         // Guard against actor→actor navigation: a slow match for the
         // previous person must not overwrite the current one's results
         const requestedPersonId = this.personId();
-        const titles = this.filmography().map((credit) => credit.title);
+        // The app's own titles first: the request takes a limited number.
+        const credits = this.filmography();
+        const titles = [
+            ...credits.map((credit) => credit.title),
+            ...credits.flatMap((credit) => titlesOf(credit).slice(1)),
+        ];
         const matchToken = this.matchRequest.start();
         this.isMatchingGlobal.set(true);
         try {

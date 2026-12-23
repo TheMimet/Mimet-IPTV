@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { TmdbApiClient, toTmdbLanguage } from '@iptvnator/shared/tmdb';
+import {
+    seriesCalendarFacts,
+    TmdbApiClient,
+    toTmdbLanguage,
+} from '@iptvnator/shared/tmdb';
 import {
     calendarDate,
-    calendarFacts,
     calendarRows,
-    keepCalendar,
-    keptCalendar,
     type CalendarEpisode,
     type CalendarRow,
 } from '@iptvnator/shared/interfaces';
@@ -21,29 +22,24 @@ import type { TvModel } from './use-tv';
 const FOLLOWED = 30;
 
 /** The series' coming episode, asked of TMDB at most twice a day. */
-export async function seriesFacts(
+export function seriesFacts(
     item: Media,
     tmdb: UserData['tmdb'],
     signal: AbortSignal,
     store: Storage = window.localStorage
 ) {
-    const now = Date.now();
-    const known = keptCalendar(store, item.id, now);
-    if (known) return known;
-    const api = new TmdbApiClient(signal);
-    const language = toTmdbLanguage(tmdb.language || 'tr');
-    const key = tmdb.apiKey.trim();
-    const title = mediaTitle(item);
-    const year = Number(String(item.year || '').slice(0, 4)) || null;
-    const id =
-        item.metadata?.tmdbId ??
-        (await api.searchTv(title, year, language, key))[0]?.id ??
-        (year ? (await api.searchTv(title, null, language, key))[0]?.id : 0);
-    const facts = id
-        ? calendarFacts(await api.getTvDetails(id, language, key))
-        : {};
-    keepCalendar(store, item.id, facts, now);
-    return facts;
+    return seriesCalendarFacts(
+        new TmdbApiClient(signal),
+        {
+            key: item.id,
+            title: mediaTitle(item),
+            year: Number(String(item.year || '').slice(0, 4)),
+            tmdbId: item.metadata?.tmdbId,
+        },
+        toTmdbLanguage(tmdb.language || 'tr'),
+        tmdb.apiKey.trim(),
+        store
+    );
 }
 
 const code = (episode: CalendarEpisode) =>
