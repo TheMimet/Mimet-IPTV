@@ -145,6 +145,7 @@
             [seekable]="capabilities().seek"
             [canSeek]="state().canSeek"
             [isLive]="state().isLive"
+            [behindLive]="state().behindLiveSeconds ?? null"
             [remaining]="remainingTimeText()"
             [recordingStatus]="vm.recordingStatusText()"
             [recording]="vm.isRecording()"
@@ -287,12 +288,12 @@
                         </button>
                     }
 
-                    @if (capabilities().seek) {
+                    @if (capabilities().seek || capabilities().liveRewind) {
                         <button
                             mat-icon-button
                             type="button"
                             class="player-controls__button"
-                            [disabled]="!state().canSeek"
+                            [disabled]="!canSkip()"
                             (click)="transport.seekBy(-10)"
                             [attr.aria-label]="
                                 'EMBEDDED_MPV.PLAYER.BACK_10_SECONDS'
@@ -354,12 +355,12 @@
                         </button>
                     }
 
-                    @if (capabilities().seek) {
+                    @if (capabilities().seek || capabilities().liveRewind) {
                         <button
                             mat-icon-button
                             type="button"
                             class="player-controls__button"
-                            [disabled]="!state().canSeek"
+                            [disabled]="!canSkip()"
                             (click)="transport.seekBy(10)"
                             [attr.aria-label]="
                                 'EMBEDDED_MPV.PLAYER.FORWARD_10_SECONDS'

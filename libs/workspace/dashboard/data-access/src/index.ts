@@ -31,3 +31,4 @@ export * from './lib/mimet-film-pick.service';
 export * from './lib/mimet-matches.service';
 export * from './lib/mimet-tmdb-titles.service';
 export * from './lib/mimet-wishes.service';
+export * from './lib/mimet-android-wishes';

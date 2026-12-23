@@ -278,7 +278,7 @@
                         mat-icon-button
                         type="button"
                         class="embedded-mpv-player__control-button"
-                        [disabled]="!canSeek()"
+                        [disabled]="!canSkip()"
                         (click)="seekBy(-10)"
                         [attr.aria-label]="
                             'EMBEDDED_MPV.PLAYER.BACK_10_SECONDS' | translate
@@ -295,7 +295,7 @@
                         mat-icon-button
                         type="button"
                         class="embedded-mpv-player__control-button"
-                        [disabled]="!canSeek()"
+                        [disabled]="!canSkip()"
                         (click)="seekBy(10)"
                         [attr.aria-label]="
                             'EMBEDDED_MPV.PLAYER.FORWARD_10_SECONDS' | translate
@@ -355,6 +355,12 @@
                                 {{
                                     'EMBEDDED_MPV.PLAYER.LIVE_BADGE' | translate
                                 }}
+                                @if (
+                                    sharedControls.state().behindLiveSeconds;
+                                    as behind
+                                ) {
+                                    −{{ formatTime(behind) }}
+                                }
                             </span>
                         } @else {
                             <span
@@ -616,7 +622,9 @@
                             matTooltipPosition="above"
                         >
                             <mat-icon>{{
-                                mimetWindow.nightMode() ? 'bedtime' : 'bedtime_off'
+                                mimetWindow.nightMode()
+                                    ? 'bedtime'
+                                    : 'bedtime_off'
                             }}</mat-icon>
                         </button>
                         <button

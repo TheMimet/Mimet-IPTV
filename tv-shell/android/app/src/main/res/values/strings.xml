@@ -188,4 +188,8 @@
     <string name="listen_pause">Pause</string>
     <string name="listen_play">Play</string>
     <string name="listen_stop">Stop</string>
+    <string name="wish_arrived">Now in your source</string>
+    <string name="widget_name">Continue and channels</string>
+    <string name="widget_about">Resume where you left off and open your favorite channels with one tap.</string>
+    <string name="widget_empty">Open the app once: what you watch and your favorite channels appear here.</string>
 </resources>

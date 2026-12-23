@@ -1,0 +1,88 @@
+<form
+    class="tv-update"
+    data-test-id="mimet-tv-update"
+    (submit)="$event.preventDefault(); update()"
+>
+    <h3>{{ 'MIMET_REMOTE.TV_UPDATE.TITLE' | translate }}</h3>
+
+    @if (busy()) {
+        <p role="status">
+            {{ key('STEP', state().step) | translate }}
+            @if (measured()) {
+                {{ state().percent }}%
+            }
+        </p>
+        <progress
+            max="100"
+            [attr.value]="measured() ? state().percent : null"
+            [attr.aria-label]="'MIMET_REMOTE.TV_UPDATE.TITLE' | translate"
+        ></progress>
+        <p class="tv-update__hint">
+            {{ 'MIMET_REMOTE.TV_UPDATE.KEEP_OPEN' | translate }}
+        </p>
+    } @else {
+        @if (done()) {
+            <p class="tv-update__done" role="status">
+                {{
+                    'MIMET_REMOTE.TV_UPDATE.DONE'
+                        | translate: { version: state().version }
+                }}
+            </p>
+        } @else if (error()) {
+            <p class="tv-update__error" role="alert">
+                {{
+                    key('ERROR', error())
+                        | translate: { detail: state().detail }
+                }}
+            </p>
+        } @else {
+            <p class="tv-update__hint">
+                {{ 'MIMET_REMOTE.TV_UPDATE.ABOUT' | translate }}
+            </p>
+        }
+        @if (pairing()) {
+            <ol>
+                <li>{{ 'MIMET_REMOTE.TV_UPDATE.PAIR_1' | translate }}</li>
+                <li>{{ 'MIMET_REMOTE.TV_UPDATE.PAIR_2' | translate }}</li>
+                <li>{{ 'MIMET_REMOTE.TV_UPDATE.PAIR_3' | translate }}</li>
+            </ol>
+            <input
+                type="text"
+                name="passphrase"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="40"
+                [placeholder]="'MIMET_REMOTE.TV_UPDATE.PASSPHRASE' | translate"
+                [attr.aria-label]="
+                    'MIMET_REMOTE.TV_UPDATE.PASSPHRASE' | translate
+                "
+                [ngModel]="passphrase()"
+                (ngModelChange)="passphrase.set($event)"
+            />
+        }
+        @if (asksAddress()) {
+            <input
+                type="text"
+                name="address"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="15"
+                [placeholder]="'MIMET_REMOTE.TV_UPDATE.ADDRESS' | translate"
+                [attr.aria-label]="'MIMET_REMOTE.TV_UPDATE.ADDRESS' | translate"
+                [ngModel]="address()"
+                (ngModelChange)="address.set($event)"
+            />
+        }
+        <div class="tv-update__actions">
+            <button mat-flat-button type="submit" [disabled]="!ready()">
+                {{ 'MIMET_REMOTE.TV_UPDATE.START' | translate }}
+            </button>
+            @if (state().paired) {
+                <button mat-button type="button" (click)="forget()">
+                    {{ 'MIMET_REMOTE.TV_UPDATE.FORGET' | translate }}
+                </button>
+            }
+        </div>
+    }
+</form>

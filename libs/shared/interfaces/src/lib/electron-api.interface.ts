@@ -1464,7 +1464,9 @@ export interface ElectronBridgeApi {
         bounds: EmbeddedMpvBounds,
         title?: string,
         initialVolume?: number,
-        subtitlesOff?: boolean
+        subtitlesOff?: boolean,
+        /** Keeps a few minutes of a live channel, to pause and go back. */
+        live?: boolean
     ) => Promise<EmbeddedMpvSession>;
     loadEmbeddedMpvPlayback: (
         sessionId: string,

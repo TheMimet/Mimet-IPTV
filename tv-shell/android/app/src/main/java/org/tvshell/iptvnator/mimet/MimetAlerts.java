@@ -142,9 +142,14 @@ public final class MimetAlerts {
             kept.put(entry);
         }
         store.edit().putString("series", kept.toString()).apply();
+        scheduleChecks(context);
+    }
+
+    /** The look for new episodes and awaited titles, as long as there is something to look for. */
+    static void scheduleChecks(Context context) {
         JobScheduler jobs = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (jobs == null) return;
-        if (kept.length() == 0) {
+        if (list(store(context), "series").length() == 0 && !MimetWishes.waiting(context)) {
             jobs.cancel(JOB);
             return;
         }

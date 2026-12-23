@@ -188,4 +188,8 @@
     <string name="listen_pause">Duraklat</string>
     <string name="listen_play">Oynat</string>
     <string name="listen_stop">Durdur</string>
+    <string name="wish_arrived">Beklediğin yapım kaynağına geldi</string>
+    <string name="widget_name">Devam et ve kanallar</string>
+    <string name="widget_about">Kaldığın yerden devam et, favori kanallarını tek dokunuşla aç.</string>
+    <string name="widget_empty">Uygulamayı bir kez aç: izlediklerin ve favori kanalların burada görünür.</string>
 </resources>

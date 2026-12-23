@@ -188,4 +188,8 @@
     <string name="listen_pause">Pause</string>
     <string name="listen_play">Lecture</string>
     <string name="listen_stop">Arrêter</string>
+    <string name="wish_arrived">Disponible dans votre source</string>
+    <string name="widget_name">Reprendre et chaînes</string>
+    <string name="widget_about">Reprenez la lecture et ouvrez vos chaînes favorites en un geste.</string>
+    <string name="widget_empty">Ouvrez une fois l’application : vos lectures et chaînes favorites apparaîtront ici.</string>
 </resources>

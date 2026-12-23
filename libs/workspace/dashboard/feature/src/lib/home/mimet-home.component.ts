@@ -7,6 +7,7 @@ import {
     inject,
     OnInit,
     signal,
+    Type,
     untracked,
 } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
@@ -16,7 +17,12 @@ import { MimetNightDownloadsComponent } from './mimet-night-downloads.component'
 import { MimetWatchStatsComponent } from './mimet-watch-stats.component';
 import { MimetToolsComponent } from './tools/mimet-tools.component';
 import { MimetTraktComponent } from './mimet-trakt.component';
-import { followedSeries, pickSeriesOnce } from './mimet-followed-series';
+import {
+    followedSeries,
+    pickSeriesOnce,
+    watchFollowedSeries,
+} from './mimet-followed-series';
+import { feedAndroidWidget } from './mimet-android-widget';
 import {
     MIMET_HOME_CARDS,
     sortHomeSources,
@@ -118,11 +124,7 @@ export class MimetHomeComponent implements OnInit {
 
     /** Mimet: weekly watch time on this device. */
     openStats() {
-        this.dialog.open(MimetWatchStatsComponent, {
-            width: '640px',
-            maxWidth: '95vw',
-            autoFocus: false,
-        });
+        this.openDialog(MimetWatchStatsComponent, '640px');
     }
     /** New episodes at night: the PC app only. */
     readonly nightDownloads =
@@ -130,11 +132,7 @@ export class MimetHomeComponent implements OnInit {
         typeof window.electron?.mimetTrashDownload === 'function';
 
     openNightDownloads() {
-        this.dialog.open(MimetNightDownloadsComponent, {
-            width: '520px',
-            maxWidth: '95vw',
-            autoFocus: false,
-        });
+        this.openDialog(MimetNightDownloadsComponent, '520px');
     }
 
     /** Mimet: sofa mode, handled by the web app (mimet-big-screen). */
@@ -143,11 +141,15 @@ export class MimetHomeComponent implements OnInit {
     }
 
     openTrakt() {
-        this.dialog.open(MimetTraktComponent, {
-            width: '560px',
+        this.openDialog(MimetTraktComponent, '560px', this.activeSource());
+    }
+
+    private openDialog(type: Type<unknown>, width: string, data?: unknown) {
+        this.dialog.open(type, {
+            width,
             maxWidth: '95vw',
             autoFocus: false,
-            data: this.activeSource(),
+            data,
         });
     }
     readonly sources = computed(() => sortHomeSources(this.playlists()));
@@ -158,7 +160,6 @@ export class MimetHomeComponent implements OnInit {
         return sources.find((s) => s._id === picked) ?? sources[0] ?? null;
     });
     readonly searchOpen = signal(false);
-    private episodeCheckKey = '';
     readonly scrolled = signal(false);
 
     /** First M3U source that can be added as Xtream, when none exists yet. */
@@ -355,21 +356,18 @@ export class MimetHomeComponent implements OnInit {
             const id = this.activeSource()?._id ?? null;
             untracked(() => void this.catalogRows.load(id));
         });
-        effect(() => {
-            const id = this.activeSource()?._id ?? null;
-            const series = [...this.continueItems(), ...this.favoriteItems()]
-                .filter((item) => item.type === 'series')
-                .map((item) => String(item.xtream_id));
-            const key = `${id}|${series.join(',')}`;
-            if (key === this.episodeCheckKey) return;
-            this.episodeCheckKey = key;
-            untracked(() => {
-                this.newEpisodes.check(id, series);
-                void this.newEpisodes
-                    .follow(id, this.followed())
-                    .catch(() => undefined);
-            });
-        });
+        watchFollowedSeries(
+            this.newEpisodes,
+            () => this.activeSource()?._id ?? null,
+            () => [...this.continueItems(), ...this.favoriteItems()],
+            this.followed
+        );
+        feedAndroidWidget(
+            this.data,
+            () => this.activeSource()?._id,
+            this.continueRow,
+            this.kindLabel
+        );
         inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());
     }
 

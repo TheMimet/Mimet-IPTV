@@ -2,8 +2,15 @@ import { inject, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
-import { LazySnackBar, PlaylistsService } from '@iptvnator/services';
 import {
+    isAndroidApp,
+    LazySnackBar,
+    PlaylistsService,
+    postToAndroid,
+} from '@iptvnator/services';
+import {
+    ANDROID_WISHES_EVENT,
+    androidWishList,
     MimetWishesService,
     type MimetWishNews,
 } from '@iptvnator/workspace/dashboard/data-access';
@@ -23,7 +30,7 @@ const TICK_MS = 15 * 60_000;
 /**
  * Mimet "Gelince haber ver": looks for the awaited titles in the sources
  * every few hours while the app is open and says which have arrived. The
- * Android app also looks while it is closed (MimetWishJob).
+ * Android app also looks while it is closed (MimetWishes.java).
  */
 export class MimetWishAlerts {
     private readonly router = inject(Router);
@@ -42,7 +49,28 @@ export class MimetWishAlerts {
                 (name) => name === 'wishes' && this.plan(SOON_MS)
             );
             window.addEventListener('online', () => this.plan(SOON_MS));
+            if (isAndroidApp()) this.shareWithAndroid(window);
         });
+    }
+
+    /** Android looks while the app is closed and says what it found then. */
+    private shareWithAndroid(window: Window): void {
+        const send = async () => {
+            const rows = (await firstValueFrom(
+                this.playlists.getAllPlaylists()
+            )) as Playlist[];
+            postToAndroid(
+                'wishes',
+                androidWishList(rows, this.wishes.wishes(), this.wishes.found())
+            );
+        };
+        window.addEventListener(ANDROID_WISHES_EVENT, (event) =>
+            this.wishes.remember((event as CustomEvent).detail)
+        );
+        onMimetListsChanged(
+            (name) => name === 'wishes' && void send().catch(() => undefined)
+        );
+        void send().catch(() => undefined);
     }
 
     private plan(delay: number): void {

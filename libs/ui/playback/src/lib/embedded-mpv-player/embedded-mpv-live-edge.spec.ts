@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import type { EmbeddedMpvSession } from '@iptvnator/shared/interfaces';
 import {
     EmbeddedMpvLiveEdge,
+    BEHIND_LIVE_SECONDS,
     LIVE_EDGE_SETTLE_MS,
     isLiveEdgeContainer,
     liveEdgeJumpSeconds,
@@ -148,5 +149,53 @@ describe('EmbeddedMpvLiveEdge', () => {
         expect(liveEdge.supported()).toBe(true);
         expect(liveEdge.jump()).toBe(true);
         expect(seekBy).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('live rewind', () => {
+    const behind = (seconds: number, container = 'mpegts') =>
+        liveSession({ stats: { container, bufferedAheadSeconds: seconds } });
+
+    function create(session: EmbeddedMpvSession | null) {
+        const seekBy = jest.fn().mockResolvedValue(true);
+        const liveEdge = new EmbeddedMpvLiveEdge(
+            signal(session),
+            seekBy,
+            () => 1_000
+        );
+        return { liveEdge, seekBy };
+    }
+
+    it('goes back, and forward no farther than the live edge', async () => {
+        const { liveEdge, seekBy } = create(behind(13));
+        expect(await liveEdge.seek(-10)).toBe(true);
+        expect(seekBy).toHaveBeenLastCalledWith(-10);
+        expect(await liveEdge.seek(5)).toBe(true);
+        expect(seekBy).toHaveBeenLastCalledWith(5);
+        expect(await liveEdge.seek(30)).toBe(true);
+        expect(seekBy).toHaveBeenLastCalledWith(10);
+    });
+
+    it('sends nothing at the live edge, for HLS or while reconnecting', async () => {
+        for (const session of [
+            behind(2),
+            behind(100, 'hls'),
+            liveSession({
+                reconnect: { attempt: 1, maxAttempts: 6 } as never,
+            }),
+            null,
+        ]) {
+            const { liveEdge, seekBy } = create(session);
+            expect(await liveEdge.seek(10)).toBe(false);
+            expect(seekBy).not.toHaveBeenCalled();
+        }
+    });
+
+    it('tells how far behind, past the usual backlog', () => {
+        expect(create(behind(30)).liveEdge.behindSeconds()).toBeNull();
+        expect(
+            create(behind(BEHIND_LIVE_SECONDS + 90.4)).liveEdge.behindSeconds()
+        ).toBe(135);
+        expect(create(behind(300, 'hls')).liveEdge.behindSeconds()).toBeNull();
     });
 });

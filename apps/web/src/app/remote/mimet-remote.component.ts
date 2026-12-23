@@ -11,7 +11,12 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { MimetRemoteLinkService, PlaylistsService } from '@iptvnator/services';
+import {
+    isAndroidApp,
+    MimetRemoteLinkService,
+    PlaylistsService,
+} from '@iptvnator/services';
+import { MimetTvUpdateComponent } from './mimet-tv-update.component';
 import { XTREAM_DATA_SOURCE } from '@iptvnator/portal/xtream/data-access';
 import type { RemoteCommand, RemoteItem } from '@iptvnator/shared/interfaces';
 
@@ -31,7 +36,13 @@ function clock(seconds: number): string {
  */
 @Component({
     selector: 'app-mimet-remote',
-    imports: [FormsModule, MatButtonModule, MatIconModule, TranslateModule],
+    imports: [
+        FormsModule,
+        MatButtonModule,
+        MatIconModule,
+        MimetTvUpdateComponent,
+        TranslateModule,
+    ],
     templateUrl: './mimet-remote.component.html',
     styleUrl: './mimet-remote.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +51,8 @@ export class MimetRemoteComponent {
     readonly link = inject(MimetRemoteLinkService);
     readonly state = this.link.state;
     readonly status = this.link.status;
+    /** Only the phone app can reach the TV itself. */
+    readonly android = isAndroidApp();
     readonly query = signal('');
     readonly searchKind = signal<'movie' | 'series'>('movie');
     /** Ticks once a second so the time bar moves between TV reports. */

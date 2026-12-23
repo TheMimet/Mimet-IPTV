@@ -35,7 +35,19 @@ export interface EmbeddedMpvSessionOptions {
 export const MIMET_NIGHT_FILTER =
     'af=lavfi=[dynaudnorm=f=250:g=15:p=0.7:m=8:s=10]';
 
-export function readEmbeddedMpvSessionOptions(): EmbeddedMpvSessionOptions {
+/**
+ * Mimet live rewind: how much of a channel mpv keeps in memory, watched and
+ * still to come. An 8 Mbit/s channel fits about four minutes in each. While
+ * paused, or after going back, the part to come grows, so both need the room.
+ */
+export const MIMET_LIVE_REWIND_OPTIONS: readonly string[] = [
+    'demuxer-max-back-bytes=250MiB',
+    'demuxer-max-bytes=250MiB',
+];
+
+export function readEmbeddedMpvSessionOptions(
+    live = false
+): EmbeddedMpvSessionOptions {
     const extraOptions = resolveEmbeddedMpvSessionOptionArguments(
         store.get(EMBEDDED_MPV_EXTRA_OPTIONS, '')
     );
@@ -50,6 +62,14 @@ export function readEmbeddedMpvSessionOptions(): EmbeddedMpvSessionOptions {
         extraOptions.push(
             ...pictureBoostOptions().filter(
                 (line) => !own.has(line.split('=')[0]) && !own.has('vf')
+            )
+        );
+    }
+    if (live) {
+        const own = new Set(extraOptions.map((line) => line.split('=')[0]));
+        extraOptions.push(
+            ...MIMET_LIVE_REWIND_OPTIONS.filter(
+                (line) => !own.has(line.split('=')[0])
             )
         );
     }

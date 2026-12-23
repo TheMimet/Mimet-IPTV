@@ -7,6 +7,12 @@ export interface ControlsTransportDeps {
     readonly reveal: () => void;
 }
 
+/** The ±10 s buttons: a film with a length, or a channel's own buffer. */
+export function canSkip(controller: PlayerController): boolean {
+    const { seek, liveRewind } = controller.capabilities();
+    return liveRewind || (seek && controller.state().canSeek);
+}
+
 /**
  * Transport-row actions besides play/pause: the ±10 s skip and the jump to
  * the live edge.
@@ -17,7 +23,7 @@ export class ControlsTransport {
     seekBy(deltaSeconds: number): void {
         this.deps.reveal();
         const controller = this.deps.controller();
-        if (!controller.capabilities().seek || !controller.state().canSeek) {
+        if (!canSkip(controller)) {
             return;
         }
         controller.commands.seekBy(deltaSeconds);

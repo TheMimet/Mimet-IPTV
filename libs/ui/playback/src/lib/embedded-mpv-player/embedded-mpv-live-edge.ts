@@ -1,5 +1,8 @@
 import { computed } from '@angular/core';
-import type { EmbeddedMpvSession } from '@iptvnator/shared/interfaces';
+import type {
+    EmbeddedMpvSession,
+    ResolvedPortalPlayback,
+} from '@iptvnator/shared/interfaces';
 
 /**
  * "Jump to live" for Embedded MPV: skip the backlog mpv has buffered for a
@@ -27,6 +30,16 @@ export const LIVE_EDGE_TARGET_SECONDS = 3;
  * seek past the end of the cache.
  */
 export const LIVE_EDGE_SETTLE_MS = 2000;
+
+/**
+ * Mimet: farther back than this counts as "behind live" and is shown. Below
+ * it lies the backlog every server sends on connect.
+ */
+export const BEHIND_LIVE_SECONDS = 45;
+
+/** An explicit flag, else "no content info": the main process agrees. */
+export const isLiveMpvPlayback = (playback: ResolvedPortalPlayback): boolean =>
+    playback.isLive ?? !playback.contentInfo;
 
 /** mpv `file-format` of a raw MPEG transport stream. */
 const MPEG_TS_CONTAINER = 'mpegts';
@@ -79,6 +92,14 @@ export class EmbeddedMpvLiveEdge {
      * never invalidates the capability set downstream.
      */
     readonly supported = computed(() => isLiveEdgeContainer(this.session()));
+    /** Whole seconds behind the broadcast; null while next to it. */
+    readonly behindSeconds = computed(() => {
+        const session = this.session();
+        const ahead = session?.stats?.bufferedAheadSeconds ?? 0;
+        return isLiveEdgeContainer(session) && ahead > BEHIND_LIVE_SECONDS
+            ? Math.round(ahead)
+            : null;
+    });
     private settledAt = 0;
 
     constructor(
@@ -99,6 +120,23 @@ export class EmbeddedMpvLiveEdge {
 
         this.settledAt = this.now() + LIVE_EDGE_SETTLE_MS;
         void this.seekBy(jumpSeconds);
+        return true;
+    }
+
+    /**
+     * Mimet live rewind: back within what mpv still holds (it stops at the
+     * oldest part by itself), forward at most to the live edge. Returns
+     * whether a seek was sent.
+     */
+    async seek(deltaSeconds: number): Promise<boolean> {
+        const session = this.session();
+        if (!this.supported() || !session || session.reconnect) return false;
+        if (deltaSeconds > 0) {
+            const most = liveEdgeJumpSeconds(session);
+            if (most === null) return false;
+            if (deltaSeconds >= most) return this.jump();
+        }
+        await this.seekBy(deltaSeconds);
         return true;
     }
 }

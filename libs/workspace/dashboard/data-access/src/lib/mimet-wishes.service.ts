@@ -93,6 +93,24 @@ export class MimetWishesService {
     }
 
     /**
+     * What the Android app found while it was closed. It has told the
+     * viewer already, so it is only remembered.
+     */
+    remember(rows: unknown, now = Date.now()): void {
+        const finds: Record<string, WishCandidate> = {};
+        for (const row of Array.isArray(rows) ? rows : []) {
+            if (!row?.key || !row.id) continue;
+            finds[String(row.key)] = {
+                id: String(row.id),
+                category: row.category ? String(row.category) : undefined,
+                title: String(row.title ?? ''),
+            };
+        }
+        takeNewFinds(this.store, finds, now);
+        notifyMimetListsChanged('wishes');
+    }
+
+    /**
      * Looks the list up in one source and answers what is new. A phone asks
      * the provider for its titles only when `asked` by the viewer; null
      * means it did not look.
