@@ -42,6 +42,9 @@
                     [attr.role]="chip.action ? 'menuitem' : 'menuitemradio'"
                     [attr.data-chip]="chip.id"
                     class="embedded-mpv-dock-panel__chip"
+                    [class.embedded-mpv-dock-panel__chip--wide]="
+                        panel().kind === 'subtitle-search'
+                    "
                     [class.embedded-mpv-dock-panel__chip--selected]="
                         chip.selected
                     "

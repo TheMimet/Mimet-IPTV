@@ -43,8 +43,7 @@
 }
 
 .embedded-mpv-dock-panel__status {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
     max-width: 45%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -89,6 +88,11 @@
     font: inherit;
     font-size: var(--app-text-sm);
     white-space: nowrap;
+}
+
+/* Release names tell apart only near their end. */
+.embedded-mpv-dock-panel__chip--wide {
+    max-width: 420px;
 }
 
 .embedded-mpv-dock-panel__chip:hover,
@@ -172,7 +176,7 @@
     );
 }
 
-@include bp.width-below(compact) {
+@include bp.width-below(laptop) {
     .embedded-mpv-dock-panel__chip--action {
         padding: 0 10px;
 
