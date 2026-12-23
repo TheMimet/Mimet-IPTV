@@ -2536,6 +2536,118 @@ Napi::Value SetAudioTrack(const Napi::CallbackInfo& info)
     return env.Undefined();
 }
 
+/** A refusal, such as a broken subtitle file, must not end the film: its reply is dropped. */
+constexpr uint64_t kQuietRequestId = iptvnator::kUpscaleRequestId;
+
+/** Sets one mpv property from a `(sessionId, value)` call. */
+template <typename Value>
+Napi::Value setSessionProperty(
+    const Napi::CallbackInfo& info,
+    const char* property,
+    mpv_format format,
+    Value value)
+{
+    Napi::Env env = info.Env();
+    const auto session =
+        getSessionOrThrow(env, info[0].As<Napi::String>().Utf8Value());
+    const int result = mpv_set_property_async(
+        session->handle,
+        kQuietRequestId,
+        property,
+        format,
+        &value
+    );
+    if (result < 0) {
+        throw Napi::Error::New(env, mpv_error_string(result));
+    }
+    return env.Undefined();
+}
+
+[[maybe_unused]] Napi::Value SetSubtitleDelay(const Napi::CallbackInfo& info)
+{
+    if (info.Length() < 2 || !info[0].IsString() || !info[1].IsNumber()) {
+        throw Napi::TypeError::New(info.Env(), "Expected session id and delay.");
+    }
+    return setSessionProperty<double>(
+        info,
+        "sub-delay",
+        MPV_FORMAT_DOUBLE,
+        std::clamp(info[1].As<Napi::Number>().DoubleValue(), -60.0, 60.0)
+    );
+}
+
+[[maybe_unused]] Napi::Value SetSubtitleStyle(const Napi::CallbackInfo& info)
+{
+    if (info.Length() < 2 || !info[0].IsString() || !info[1].IsObject()) {
+        throw Napi::TypeError::New(info.Env(), "Expected session id and style.");
+    }
+    const Napi::Object style = info[1].As<Napi::Object>();
+    const Napi::Value size = style.Get("sizePercent");
+    const Napi::Value color = style.Get("color");
+    const double scale =
+        size.IsNumber() ? size.As<Napi::Number>().DoubleValue() / 100.0 : 1.0;
+    // mpv's own default, so that going back to "default" undoes a pick.
+    const std::string colorText =
+        color.IsString() ? color.As<Napi::String>().Utf8Value() : "#FFFFFF";
+    setSessionProperty<double>(
+        info,
+        "sub-scale",
+        MPV_FORMAT_DOUBLE,
+        std::clamp(scale, 0.25, 4.0)
+    );
+    return setSessionProperty<const char*>(
+        info,
+        "sub-color",
+        MPV_FORMAT_STRING,
+        colorText.c_str()
+    );
+}
+
+/** Runs one mpv command for a session. */
+Napi::Value runSessionCommand(
+    const Napi::CallbackInfo& info,
+    const std::vector<std::string>& words)
+{
+    Napi::Env env = info.Env();
+    const auto session =
+        getSessionOrThrow(env, info[0].As<Napi::String>().Utf8Value());
+    std::vector<const char*> args;
+    for (const auto& word : words) {
+        args.push_back(word.c_str());
+    }
+    args.push_back(nullptr);
+    const int result =
+        mpv_command_async(session->handle, kQuietRequestId, args.data());
+    if (result < 0) {
+        throw Napi::Error::New(env, mpv_error_string(result));
+    }
+    return env.Undefined();
+}
+
+[[maybe_unused]] Napi::Value AddSubtitle(const Napi::CallbackInfo& info)
+{
+    if (info.Length() < 2 || !info[0].IsString() || !info[1].IsString()) {
+        throw Napi::TypeError::New(info.Env(), "Expected session id and file path.");
+    }
+    return runSessionCommand(
+        info, {"sub-add", info[1].As<Napi::String>().Utf8Value(), "select"});
+}
+
+/** Mimet: a second audio filter that only listens; without one it is taken out. */
+[[maybe_unused]] Napi::Value SetListenFilter(const Napi::CallbackInfo& info)
+{
+    if (info.Length() < 1 || !info[0].IsString()) {
+        throw Napi::TypeError::New(info.Env(), "Expected session id.");
+    }
+    const std::string label = "@mimet-listen";
+    if (info.Length() < 2 || !info[1].IsString()) {
+        return runSessionCommand(info, {"af", "remove", label});
+    }
+    return runSessionCommand(
+        info,
+        {"af", "add", label + ":" + info[1].As<Napi::String>().Utf8Value()});
+}
+
 [[maybe_unused]] Napi::Value StartRecording(const Napi::CallbackInfo& info)
 {
     Napi::Env env = info.Env();
@@ -2840,6 +2952,10 @@ Napi::Object Init(Napi::Env env, Napi::Object exports)
     exports.Set("setSubtitleTrack", Napi::Function::New(env, SetSubtitleTrack));
     exports.Set("setSpeed", Napi::Function::New(env, SetSpeed));
     exports.Set("setAspect", Napi::Function::New(env, SetAspect));
+    exports.Set("addSubtitle", Napi::Function::New(env, AddSubtitle));
+    exports.Set("setSubtitleDelay", Napi::Function::New(env, SetSubtitleDelay));
+    exports.Set("setSubtitleStyle", Napi::Function::New(env, SetSubtitleStyle));
+    exports.Set("setListenFilter", Napi::Function::New(env, SetListenFilter));
     exports.Set("startRecording", Napi::Function::New(env, StartRecording));
     exports.Set("stopRecording", Napi::Function::New(env, StopRecording));
 #endif

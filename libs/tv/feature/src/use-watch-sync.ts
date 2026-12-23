@@ -13,6 +13,7 @@ import {
     reminderSyncKey,
     watchSyncEndpoint,
     watchSyncKeyClass,
+    type WatchSyncAccount,
     type WatchSyncEntry,
 } from '@iptvnator/shared/interfaces';
 import {
@@ -43,6 +44,14 @@ const STOP_SETTLE_MS = 2_500;
 const SETTLE_MS = 4_000;
 
 import { hiddenOf, onHiddenChange, saveHidden } from './hidden-content';
+import { onChannelOrder } from './channel-order';
+import { onEpisodeCounts } from './use-new-episodes';
+import {
+    applyAutoplay,
+    applyHome,
+    autoplaySetting,
+    homeEntries,
+} from './watch-sync-home';
 import {
     onRemindersChange,
     remindersChanged,
@@ -54,7 +63,22 @@ type Logs = {
     settings: WatchSyncLog;
     reminders: WatchSyncLog;
     hidden: WatchSyncLog;
+    order: WatchSyncLog;
+    episodes: WatchSyncLog;
 };
+
+function openLogs(account: WatchSyncAccount): Logs {
+    const log = (name: string) =>
+        new WatchSyncLog(name, account, window.localStorage);
+    return {
+        favorites: log('fav'),
+        settings: log('set'),
+        reminders: log('rem'),
+        hidden: log('hid'),
+        order: log('ord'),
+        episodes: log('epi'),
+    };
+}
 
 /** Mimet: reminders and hidden categories/channels, as they are now. */
 function listEntries(sources: Source[], logs: Logs): WatchSyncEntry[] {
@@ -118,7 +142,12 @@ function extraEntries(
     if (text) settings.push({ key: SYNC_SETTING_TEXT, tag: text });
     if (prefs.size)
         settings.push({ key: SYNC_SETTING_SUBSIZE, tag: String(prefs.size) });
-    return entries.concat(logs.settings.observe(settings, false));
+    return entries.concat(
+        logs.settings.observe(
+            settings.concat(autoplaySetting(data, logs.settings)),
+            false
+        )
+    );
 }
 
 /** Settings another device changed, saved as this TV's own. */
@@ -185,32 +214,12 @@ export function useWatchSync(
                     ));
                 const logs =
                     s.logs[group.account.id] ||
-                    (s.logs[group.account.id] = {
-                        favorites: new WatchSyncLog(
-                            'fav',
-                            group.account,
-                            window.localStorage
-                        ),
-                        settings: new WatchSyncLog(
-                            'set',
-                            group.account,
-                            window.localStorage
-                        ),
-                        reminders: new WatchSyncLog(
-                            'rem',
-                            group.account,
-                            window.localStorage
-                        ),
-                        hidden: new WatchSyncLog(
-                            'hid',
-                            group.account,
-                            window.localStorage
-                        ),
-                    });
+                    (s.logs[group.account.id] = openLogs(group.account));
                 const remote = await client.run(
                     tvWatchSyncEntries(latest.current, group.sources).concat(
                         extraEntries(latest.current, group.sources, logs),
-                        listEntries(group.sources, logs)
+                        listEntries(group.sources, logs),
+                        homeEntries(group.sources, logs.order, logs.episodes)
                     ),
                     mode === 'push'
                 );
@@ -221,6 +230,18 @@ export function useWatchSync(
                 const settings = of('setting');
                 const reminders = of('reminder');
                 const hiddenItems = of('hidden');
+                const order = of('order');
+                const episodes = of('episodes');
+                if (order.length || episodes.length) {
+                    s.applying = true;
+                    try {
+                        applyHome(group.sources, order, episodes);
+                    } finally {
+                        s.applying = false;
+                    }
+                    order.forEach((entry) => logs.order.accept(entry));
+                    episodes.forEach((entry) => logs.episodes.accept(entry));
+                }
                 if (reminders.length || hiddenItems.length) {
                     s.applying = true;
                     try {
@@ -247,6 +268,7 @@ export function useWatchSync(
                     } finally {
                         s.applying = false;
                     }
+                    await update((d) => applyAutoplay(d, settings));
                     settings.forEach((entry) => logs.settings.accept(entry));
                 }
                 if (remote.length)
@@ -345,12 +367,22 @@ export function useWatchSync(
         knownFavorites.current = favoriteKeys;
         if (before !== null && before !== favoriteKeys) settled();
     }, [favoriteKeys, storageReady]);
+    const autoplay = data.seriesAutoplay !== false;
+    const knownAutoplay = useRef<boolean | null>(null);
+    useEffect(() => {
+        if (!storageReady) return;
+        const before = knownAutoplay.current;
+        knownAutoplay.current = autoplay;
+        if (before !== null && before !== autoplay) settled();
+    }, [autoplay, storageReady]);
     useEffect(() => {
         if (!storageReady) return;
         const offs = [
             onTrackPreferences(settled),
             onRemindersChange(settled),
             onHiddenChange(settled),
+            onChannelOrder(settled),
+            onEpisodeCounts(settled),
         ];
         return () => offs.forEach((off) => off());
     }, [storageReady]);

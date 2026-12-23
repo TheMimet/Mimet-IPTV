@@ -11,10 +11,12 @@ export const MONTHLY_WRITES = 1200;
 
 const ACCOUNT = /^[a-f0-9]{64}$/;
 // Positions (v:, e:), favorites (fv:, fs:, fl:), hidden categories and
-// channels (hl:, hv:, hs:, hc:), reminders (r:) and settings (p:name).
+// channels (hl:, hv:, hs:, hc:), reminders (r:), settings (p:name), the
+// channel order (o:live) and episode counts (n:<series id>).
 const KEY =
-    /^(?:(?:[ve]|f[vsl]|h[lvsc]):[A-Za-z0-9_.:-]{1,64}|r:[A-Za-z0-9_-]{1,40}\.\d{1,10}|p:[a-z]{1,16})$/;
+    /^(?:(?:[ve]|f[vsl]|h[lvsc]):[A-Za-z0-9_.:-]{1,64}|r:[A-Za-z0-9_-]{1,40}\.\d{1,10}|p:[a-z]{1,16}|o:live|n:\d{1,12})$/;
 const POSITION = /^[ve]:/;
+const OLDEST = 31 * 86400000;
 
 export function validAccount(value) {
     return typeof value === 'string' && ACCOUNT.test(value);
@@ -41,7 +43,9 @@ export function incomingItems(items, now) {
             d: number(item.d, 1e6),
             w: item.w === 1 ? 1 : 0,
             // A clock can only go back so far: a month is plenty.
-            t: now - number(item.age, 31 * 86400000),
+            t: now - number(item.age, OLDEST),
+            // The device had it before it first synced: when is not known.
+            unsure: number(item.age, OLDEST) === OLDEST,
             m: sealed,
         });
     }
@@ -67,7 +71,8 @@ export function mergeItems(doc, incoming) {
     let changed = false;
     for (const item of incoming) {
         const old = doc.items[item.k];
-        if (old && old.t >= item.t) continue;
+        if (old && (old.t >= item.t || (item.unsure && !POSITION.test(item.k))))
+            continue;
         doc.items[item.k] = {
             s: item.s,
             d: item.d,

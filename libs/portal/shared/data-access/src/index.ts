@@ -19,3 +19,4 @@ export * from './lib/second-stream-epg.service';
 export * from './lib/second-stream-vod.service';
 
 export { SECOND_STREAM_HISTORY } from './lib/second-stream-collection.service';
+export * from './lib/collection/xtream-channel-order';

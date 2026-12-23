@@ -120,6 +120,8 @@ export interface NativeEmbeddedMpvAddon {
     addSubtitle?(sessionId: string, filePath: string): void;
     setSubtitleDelay?(sessionId: string, seconds: number): void;
     setSubtitleStyle?(sessionId: string, style: EmbeddedMpvSubtitleStyle): void;
+    /** Mimet: an audio filter that only listens; without one it is taken out. */
+    setListenFilter?(sessionId: string, filter?: string): void;
     setSpeed?(sessionId: string, speed: number): void;
     setAspect?(sessionId: string, aspect: string): void;
     startRecording?(sessionId: string, targetPath: string): void;
@@ -383,6 +385,7 @@ export class EmbeddedMpvNativeService {
             externalSubtitles: typeof addon?.addSubtitle === 'function',
             subtitleDelay: typeof addon?.setSubtitleDelay === 'function',
             subtitleStyle: typeof addon?.setSubtitleStyle === 'function',
+            subtitleSync: typeof addon?.setListenFilter === 'function',
         };
     }
 
@@ -863,6 +866,17 @@ export class EmbeddedMpvNativeService {
         // is the one place the limits are defined.
         addon.setSubtitleDelay(sessionId, clampSubtitleDelay(seconds));
         return this.refreshSession(sessionId);
+    }
+
+    /** Mimet: the user's own subtitle file, for the automatic timing. */
+    externalSubtitle(sessionId: string): string | null {
+        return this.sessions.get(sessionId)?.externalSubtitlePath ?? null;
+    }
+
+    setListenFilter(sessionId: string, filter: string | null): void {
+        const addon = this.getAddon();
+        if (filter) addon.setListenFilter?.(sessionId, filter);
+        else addon.setListenFilter?.(sessionId);
     }
 
     setSubtitleStyle(

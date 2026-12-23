@@ -12,7 +12,6 @@ import {
     WatchSyncLog,
     WatchSyncSchedule,
     watchSyncKeyClass,
-    parseWatchSyncKey,
     watchSyncEndpoint,
     watchSyncAccount,
     type Playlist,
@@ -25,7 +24,18 @@ import {
     loadXtreamRecentOperations,
     type IXtreamDataSource,
 } from '@iptvnator/portal/xtream/data-access';
-import { DashboardDataService } from '@iptvnator/workspace/dashboard/data-access';
+import {
+    DashboardDataService,
+    MimetNewEpisodesService,
+} from '@iptvnator/workspace/dashboard/data-access';
+import { UnifiedFavoritesDataService } from '@iptvnator/portal/shared/data-access';
+import {
+    applyEpisodes,
+    applyOrder,
+    episodeEntries,
+    orderEntries,
+} from './mimet-sync-home';
+import { describePositions } from './mimet-watch-sync-titles';
 import { positionEntries, positionFromEntry } from './mimet-watch-sync-map';
 import { MimetWatchStatsTracker, watchStatsTitle } from './mimet-watch-stats';
 import {
@@ -74,7 +84,16 @@ export class MimetWatchSync {
     private readonly settingsStore = inject(SettingsStore);
     private readonly db = inject(DatabaseService);
     private readonly userData = inject(USER_DATA_STORAGE);
+    private readonly favorites = inject(UnifiedFavoritesDataService);
+    private readonly newEpisodes = inject(MimetNewEpisodesService);
     private readonly settings: SettingsAccess = {
+        home: {
+            read: () => ({
+                seriesAutoplay: this.settingsStore.seriesAutoplay?.(),
+                dashboardRails: this.settingsStore.dashboardRails?.(),
+            }),
+            save: (change) => this.settingsStore.updateSettings(change),
+        },
         extraOptions: () => this.settingsStore.embeddedMpvExtraOptions?.(),
         saveExtraOptions: (value) =>
             this.settingsStore.updateSettings({
@@ -91,6 +110,8 @@ export class MimetWatchSync {
             settings: WatchSyncLog;
             reminders: WatchSyncLog;
             hidden: WatchSyncLog;
+            order: WatchSyncLog;
+            episodes: WatchSyncLog;
         }
     >();
     private running = false;
@@ -157,27 +178,15 @@ export class MimetWatchSync {
     private logsFor(group: Group) {
         let logs = this.logs.get(group.account.id);
         if (!logs) {
+            const log = (name: string) =>
+                new WatchSyncLog(name, group.account, window.localStorage);
             logs = {
-                favorites: new WatchSyncLog(
-                    'fav',
-                    group.account,
-                    window.localStorage
-                ),
-                settings: new WatchSyncLog(
-                    'set',
-                    group.account,
-                    window.localStorage
-                ),
-                reminders: new WatchSyncLog(
-                    'rem',
-                    group.account,
-                    window.localStorage
-                ),
-                hidden: new WatchSyncLog(
-                    'hid',
-                    group.account,
-                    window.localStorage
-                ),
+                favorites: log('fav'),
+                settings: log('set'),
+                reminders: log('rem'),
+                hidden: log('hid'),
+                order: log('ord'),
+                episodes: log('epi'),
             };
             this.logs.set(group.account.id, logs);
         }
@@ -197,7 +206,14 @@ export class MimetWatchSync {
             group.playlists,
             logs.hidden
         ).catch(() => []);
+        const order = await orderEntries(
+            this.favorites,
+            group.playlists,
+            logs.order
+        ).catch(() => []);
         return favorites.concat(
+            order,
+            episodeEntries(window.localStorage, group.playlists, logs.episodes),
             settingEntries(window.localStorage, this.settings, logs.settings),
             reminderEntries(logs.reminders),
             hidden
@@ -268,7 +284,11 @@ export class MimetWatchSync {
                     });
                 this.clients.set(group.account.id, client);
                 const positions = await this.local(group);
-                await this.describe(group, client.pending(positions));
+                await describePositions(
+                    this.dataSource,
+                    group.playlists[0]._id,
+                    client.pending(positions)
+                );
                 const entries = positions.concat(await this.extras(group));
                 const remote = await client.run(entries, mode === 'push');
                 const of = (kind: string) =>
@@ -277,6 +297,7 @@ export class MimetWatchSync {
                 if (moved.length) await this.apply(group, moved);
                 await this.applyExtras(group, of('favorite'), of('setting'));
                 await this.applyLists(group, of('reminder'), of('hidden'));
+                await this.applyHome(group, of('order'), of('episodes'));
             }
         } catch (error) {
             console.warn('[MimetWatchSync] skipped', (error as Error)?.message);
@@ -298,51 +319,6 @@ export class MimetWatchSync {
         await tracker.record(local, (key) =>
             watchStatsTitle(this.dataSource, playlistId, key)
         );
-    }
-
-    /** Titles and artwork for what goes up, so the TV can show it. */
-    private async describe(group: Group, pending: WatchSyncEntry[]) {
-        const playlistId = group.playlists[0]._id;
-        const positions = new Map(
-            (await this.dataSource.getAllPlaybackPositions(playlistId)).map(
-                (p) => [`${p.contentType}:${p.contentXtreamId}`, p]
-            )
-        );
-        for (const entry of pending) {
-            const parsed = parseWatchSyncKey(entry.key);
-            if (!parsed) continue;
-            const id = Number(parsed.id);
-            if (parsed.kind === 'movie') {
-                const row = await this.dataSource
-                    .getContentByXtreamId(id, playlistId, 'movie')
-                    .catch(() => null);
-                entry.meta = {
-                    kind: 'movie',
-                    title: row?.title ?? '',
-                    poster: row?.poster_url || undefined,
-                    backdrop: row?.backdrop_url || undefined,
-                };
-                continue;
-            }
-            const position = positions.get(`episode:${id}`);
-            const series = position?.seriesXtreamId;
-            if (!series) continue;
-            const row = await this.dataSource
-                .getContentByXtreamId(series, playlistId, 'series')
-                .catch(() => null);
-            entry.meta = {
-                kind: 'episode',
-                title: position.episodeNumber
-                    ? `${position.episodeNumber}. Bölüm`
-                    : (row?.title ?? ''),
-                poster: row?.poster_url || undefined,
-                backdrop: row?.backdrop_url || undefined,
-                series: String(series),
-                seriesTitle: row?.title || undefined,
-                season: String(position.seasonNumber ?? 1),
-                episode: position.episodeNumber,
-            };
-        }
     }
 
     private async applyExtras(
@@ -398,6 +374,20 @@ export class MimetWatchSync {
                     () => this.store.currentPlaylist()?.id === current
                 )
                 .catch(() => undefined);
+    }
+
+    /** Channel order and the episodes seen, as another device has them. */
+    private async applyHome(
+        group: Group,
+        order: WatchSyncEntry[],
+        episodes: WatchSyncEntry[]
+    ) {
+        const logs = this.logsFor(group);
+        await applyOrder(this.favorites, group.playlists, order);
+        order.forEach((entry) => logs.order.accept(entry));
+        applyEpisodes(window.localStorage, group.playlists, episodes);
+        episodes.forEach((entry) => logs.episodes.accept(entry));
+        if (episodes.length) this.newEpisodes.refresh();
     }
 
     /** Saves what the others played and puts it in Continue watching. */

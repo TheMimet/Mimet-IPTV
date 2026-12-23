@@ -95,6 +95,11 @@ export class WatchSyncLog {
         });
     }
 
+    /** Whether this key was ever here, so that a value set back to normal travels too. */
+    knows(key: string): boolean {
+        return !!this.read()[key];
+    }
+
     /** What another device changed, now taken over here. */
     accept(entry: WatchSyncEntry) {
         const rows = this.read();

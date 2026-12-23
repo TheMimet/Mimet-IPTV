@@ -225,6 +225,32 @@
                             <mat-icon>restart_alt</mat-icon>
                         </button>
                     </div>
+                    @if (state().subtitleSync; as sync) {
+                        <button
+                            type="button"
+                            class="player-settings__option player-settings__option--action"
+                            data-test-id="player-controls-sync-subtitle"
+                            (click)="controller().commands.syncSubtitles?.()"
+                        >
+                            <span>{{
+                                (sync === 'listening'
+                                    ? 'MIMET_PLAYER.SUBTITLE_SYNC_STOP'
+                                    : 'MIMET_PLAYER.SUBTITLE_SYNC'
+                                ) | translate
+                            }}</span>
+                            <mat-icon>{{
+                                sync === 'listening' ? 'stop' : 'graphic_eq'
+                            }}</mat-icon>
+                        </button>
+                        @if (sync !== 'ready') {
+                            <p class="player-settings__hint" role="status">
+                                {{
+                                    'MIMET_PLAYER.SUBTITLE_SYNC_' +
+                                        sync.toUpperCase() | translate
+                                }}
+                            </p>
+                        }
+                    }
                 </div>
             }
 

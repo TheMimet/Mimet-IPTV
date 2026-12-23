@@ -27,3 +27,7 @@ export { HomeRowStages } from './home-row-stages';
 export { PlaybackTime } from './playback-clock';
 export { newestRows } from './newest-rows';
 export { useColourKeys } from './use-colour-keys';
+export {
+    applyHome as applySyncedHome,
+    homeEntries as syncedHomeEntries,
+} from './watch-sync-home';

@@ -25,6 +25,7 @@ import type {
 import type {
     MimetOpenTarget,
     MimetScheduledRecording,
+    MimetSubtitleSyncResult,
     MimetTaskbarAction,
     MimetTaskbarState,
 } from './mimet-desktop';
@@ -1545,6 +1546,11 @@ export interface ElectronBridgeApi {
         text: string,
         name: string
     ) => Promise<EmbeddedMpvSession | null>;
+    /** Mimet: finds the subtitle delay from the film's sound; `on: false` stops. */
+    mimetSubtitleSync?: (
+        sessionId: string,
+        on: boolean
+    ) => Promise<MimetSubtitleSyncResult>;
     setEmbeddedMpvSubtitleDelay?: (
         sessionId: string,
         seconds: number

@@ -240,6 +240,17 @@ export const initialData = (): UserData => ({
 });
 export const identity = (source: Source, kind: Kind, id: unknown) =>
     JSON.stringify([source.id, source.provider, kind, String(id)]);
+/** The provider's own id inside an identity, or empty. */
+export function providerIdOf(id: string): string {
+    try {
+        const parts: unknown = JSON.parse(id);
+        return Array.isArray(parts) && parts.length === 4
+            ? String(parts[3])
+            : '';
+    } catch {
+        return '';
+    }
+}
 export function httpUrl(value: string): string {
     const url = new URL(value.trim());
     if (!/^https?:$/.test(url.protocol) || url.username || url.password)

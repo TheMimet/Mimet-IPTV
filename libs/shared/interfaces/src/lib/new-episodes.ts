@@ -96,3 +96,33 @@ export function seeSeriesEpisodes(
     const updated = markSeen(recordCount(counts, seriesId, n, now), seriesId);
     writeEpisodeCounts(store, key, updated);
 }
+
+/** Counts shared with the other devices; the most recently checked ones. */
+const SHARED_COUNTS = 150;
+
+/** `<listed>/<seen>` per series, for the shared sync. */
+export function sharedCounts(
+    counts: EpisodeCounts
+): { id: string; tag: string }[] {
+    return Object.keys(counts)
+        .sort((a, b) => counts[b].checked - counts[a].checked)
+        .slice(0, SHARED_COUNTS)
+        .map((id) => ({ id, tag: `${counts[id].n}/${counts[id].seen}` }));
+}
+
+/**
+ * What another device knows of a series: its count, and the episodes seen
+ * there. Opening a series on one device so clears its badge everywhere.
+ */
+export function mergeSharedCount(
+    counts: EpisodeCounts,
+    id: string,
+    tag: string | undefined
+): EpisodeCounts {
+    const match = /^(\d{1,6})\/(\d{1,6})$/.exec(tag || '');
+    if (!match) return counts;
+    const known = counts[id];
+    const n = Number(match[1]);
+    const seen = Math.min(n, Math.max(Number(match[2]), known?.seen ?? 0));
+    return { ...counts, [id]: { n, seen, checked: known?.checked ?? 0 } };
+}

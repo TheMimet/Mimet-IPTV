@@ -17,7 +17,12 @@ export type WatchSyncKeyClass =
     | 'favorite'
     | 'setting'
     | 'reminder'
-    | 'hidden';
+    | 'hidden'
+    | 'order'
+    | 'episodes';
+
+/** The viewer's own order of the favorite channels. */
+export const SYNC_CHANNEL_ORDER = 'o:live';
 
 /** What a key names, or null for something this app does not know. */
 export function watchSyncKeyClass(key: string): WatchSyncKeyClass | null {
@@ -26,6 +31,8 @@ export function watchSyncKeyClass(key: string): WatchSyncKeyClass | null {
     if (/^f[vsl]:.+$/.test(text)) return 'favorite';
     if (/^p:[a-z]{1,16}$/.test(text)) return 'setting';
     if (/^r:[A-Za-z0-9_-]{1,40}\.\d{1,10}$/.test(text)) return 'reminder';
+    if (text === SYNC_CHANNEL_ORDER) return 'order';
+    if (/^n:\d{1,12}$/.test(text)) return 'episodes';
     if (/^h[lvsc]:[A-Za-z0-9_.:-]{1,64}$/.test(text)) return 'hidden';
     return null;
 }
@@ -53,6 +60,10 @@ export const SYNC_SETTING_AUDIO = 'p:audio';
 export const SYNC_SETTING_TEXT = 'p:text';
 /** Subtitle size in the desktop player's units (MPV sub-font-size, 38 = normal). */
 export const SYNC_SETTING_SUBSIZE = 'p:subsize';
+/** Play the next episode by itself: `1` or `0`. */
+export const SYNC_SETTING_AUTOPLAY = 'p:autoplay';
+/** Which rows the desktop and phone dashboard shows. */
+export const SYNC_SETTING_RAILS = 'p:rails';
 export const SUBTITLE_SIZE_NORMAL = 38;
 
 const LANGUAGE_CODES: Record<string, string> = {
@@ -100,9 +111,30 @@ export function parseFavoriteMeta(value: unknown): WatchSyncFavoriteMeta | undef
     return meta;
 }
 
+/** Provider ids of the channels in order; long lists keep their first part. */
+export function channelOrderTag(ids: readonly string[]): string {
+    let tag = '';
+    for (const id of ids) {
+        if (!/^\d{1,12}$/.test(id)) continue;
+        const next = tag ? `${tag},${id}` : id;
+        if (next.length > ORDER_LENGTH) break;
+        tag = next;
+    }
+    return tag;
+}
+
+export function channelOrderIds(tag: string | undefined): string[] {
+    return String(tag || '')
+        .split(',')
+        .filter((id) => /^\d{1,12}$/.test(id));
+}
+
+/** Fits the service's limit for one sealed value. */
+const ORDER_LENGTH = 2400;
+
 export function parseSettingValue(value: unknown): string | undefined {
     if (!value || typeof value !== 'object') return undefined;
     const v = (value as Record<string, unknown>)['v'];
-    return typeof v === 'string' && v.length <= 40 ? v : undefined;
+    return typeof v === 'string' && v.length <= ORDER_LENGTH ? v : undefined;
 }
 

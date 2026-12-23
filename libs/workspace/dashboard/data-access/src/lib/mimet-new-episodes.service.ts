@@ -127,6 +127,14 @@ export class MimetNewEpisodesService {
         );
     }
 
+    /** Shows the badges again after another device's counts came in. */
+    refresh(): void {
+        const { id } = this.state();
+        if (!id) return;
+        const counts = readEpisodeCounts(this.store, episodeCountsKey(id));
+        this.state.set({ id, counts });
+    }
+
     stop(): void {
         this.run?.abort();
         this.run = null;
