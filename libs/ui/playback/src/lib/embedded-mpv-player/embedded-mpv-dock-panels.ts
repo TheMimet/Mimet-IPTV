@@ -1,24 +1,30 @@
 import { Signal, computed } from '@angular/core';
 import { EmbeddedMpvAudioTrack } from '@iptvnator/shared/interfaces';
 import { ASPECT_PRESETS, SPEED_PRESETS } from './embedded-mpv-format.utils';
+import type { EmbeddedMpvDockSubtitles } from './embedded-mpv-dock-subtitles';
 import type { EmbeddedMpvMenuState } from './embedded-mpv-ui-state';
 
 export type EmbeddedMpvDockPanelKind =
-    | 'audio'
-    | 'subtitle'
-    | 'speed'
-    | 'aspect';
+    'audio' | 'subtitle' | 'speed' | 'aspect';
 
 export interface EmbeddedMpvDockChip {
     readonly id: string;
     readonly label: string;
     readonly selected: boolean;
+    readonly icon?: string;
+    /** A command, not a choice: no radio role or check mark. */
+    readonly action?: boolean;
 }
 
 export interface EmbeddedMpvDockPanelView {
-    readonly kind: EmbeddedMpvDockPanelKind;
+    readonly kind:
+        EmbeddedMpvDockPanelKind | 'subtitle-search' | 'subtitle-timing';
     readonly title: string;
     readonly chips: readonly EmbeddedMpvDockChip[];
+    /** Commands pinned after the scrolling chips. */
+    readonly actions?: readonly EmbeddedMpvDockChip[];
+    /** A short line before the chips: searching, loaded, an error. */
+    readonly status?: string;
 }
 
 /** Chip id representing the "subtitles off" (-1) selection. */
@@ -26,6 +32,7 @@ export const SUBTITLES_OFF_CHIP_ID = 'off';
 
 export interface EmbeddedMpvDockPanelDeps {
     readonly menus: EmbeddedMpvMenuState;
+    readonly subtitles: EmbeddedMpvDockSubtitles;
     readonly audioTracks: Signal<EmbeddedMpvAudioTrack[]>;
     readonly subtitleTracks: Signal<EmbeddedMpvAudioTrack[]>;
     readonly selectedSubtitleTrackId: Signal<number | null>;
@@ -85,6 +92,7 @@ export class EmbeddedMpvDockPanelState {
         if (panelOpen) {
             return;
         }
+        this.deps.subtitles.view.set('tracks');
         const kind = this.openerKind;
         this.openerKind = null;
         if (!kind) {
@@ -102,7 +110,12 @@ export class EmbeddedMpvDockPanelState {
             case 'audio':
                 this.deps.selectAudioTrack(Number(chipId));
                 return;
+            case 'subtitle-search':
+            case 'subtitle-timing':
+                this.deps.subtitles.select(chipId);
+                return;
             case 'subtitle':
+                if (this.deps.subtitles.select(chipId)) return;
                 this.deps.selectSubtitleTrack(
                     chipId === SUBTITLES_OFF_CHIP_ID ? -1 : Number(chipId)
                 );
@@ -116,7 +129,10 @@ export class EmbeddedMpvDockPanelState {
         }
     }
 
+    /** Back arrow: a subtitle tool returns to the tracks first. */
     close(): void {
+        if (this.deps.menus.subtitleOpen() && this.deps.subtitles.back())
+            return;
         this.deps.closePanels();
     }
 
@@ -143,19 +159,21 @@ export class EmbeddedMpvDockPanelState {
                 title: this.deps.translateLabel(
                     'EMBEDDED_MPV.PLAYER.AUDIO_TRACKS'
                 ),
-                chips: this.deps
-                    .audioTracks()
-                    .map((track, index) => ({
-                        id: String(track.id),
-                        label: this.deps.audioTrackLabel(track, index),
-                        selected: track.selected === true,
-                    })),
+                chips: this.deps.audioTracks().map((track, index) => ({
+                    id: String(track.id),
+                    label: this.deps.audioTrackLabel(track, index),
+                    selected: track.selected === true,
+                })),
             };
         }
         if (menus.subtitleOpen()) {
+            const tool = this.deps.subtitles.panel();
+            if (tool) return tool;
             return {
                 kind: 'subtitle',
-                title: this.deps.translateLabel('EMBEDDED_MPV.PLAYER.SUBTITLES'),
+                title: this.deps.translateLabel(
+                    'EMBEDDED_MPV.PLAYER.SUBTITLES'
+                ),
                 chips: [
                     {
                         id: SUBTITLES_OFF_CHIP_ID,
@@ -170,6 +188,7 @@ export class EmbeddedMpvDockPanelState {
                         selected: track.selected === true,
                     })),
                 ],
+                actions: this.deps.subtitles.trackActions(),
             };
         }
         if (menus.speedOpen()) {

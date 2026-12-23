@@ -3120,6 +3120,18 @@
         "RESET": "Reset to default"
     },
     "MIMET_PLAYER": {
+        "DOCK_SEARCH": "Find subtitles",
+        "DOCK_FILE": "Open file",
+        "DOCK_TIMING": "Timing",
+        "DOCK_LOADED": "Loaded",
+        "DOCK_DELAY": "Delay: {{delay}}",
+        "DOCK_EARLIER": "0.5 s earlier",
+        "DOCK_LATER": "0.5 s later",
+        "DOCK_SIZE": "Size: {{size}}%",
+        "DOCK_SYNC": "Match to the sound",
+        "DOCK_SYNC_STOP": "Stop",
+        "DOCK_SYNC_LISTENING": "Listening to the film, keep watching (1-3 min)",
+        "DOCK_SYNC_UNSURE": "No match found. Try again in a scene with talking",
         "SKIP_INTRO": "Skip intro",
         "NEXT_EPISODE": "Next episode",
         "LIVE_BACKUP": "{{failed}} did not respond. Switched to a backup stream: {{backup}}",
