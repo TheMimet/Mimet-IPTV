@@ -298,4 +298,14 @@ test('subtitle relay puts the film that was asked for first', () => {
         ['2', '1']
     );
     assert.deepEqual(ids([entry(1, 'Inception', 'x')], 'Başlangıç'), ['1']);
+    assert.deepEqual(
+        ids(
+            [
+                entry(1, 'Inception', 'x'),
+                entry(2, 'Another', 'Başlangıç kısmı eksik'),
+            ],
+            'Başlangıç'
+        ),
+        ['1', '2']
+    );
 });

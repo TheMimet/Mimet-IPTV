@@ -834,7 +834,7 @@ export async function addXtreamPortal(
     await clickDialogCategoryOption(
         dialog,
         /xtream(\s+credentials)?/i,
-        'mat-button-toggle[value="xtream"]'
+        '[data-method="xtream"]'
     );
 
     await setInputValue(dialog.locator('#title'), name);
@@ -850,7 +850,7 @@ export async function addXtreamPortal(
         }
     }
     const addButton = dialog
-        .getByRole('button', { name: /^(add|add source)$/i })
+        .getByRole('button', { name: /^(add|add source|ekle|kaynak ekle)$/i })
         .last();
 
     await expect(addButton).toBeEnabled({ timeout: 10000 });

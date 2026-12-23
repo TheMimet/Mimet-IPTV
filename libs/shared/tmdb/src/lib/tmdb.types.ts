@@ -227,6 +227,16 @@ export interface TmdbPersonDetails {
     };
 }
 
+/** One row of `/search/person` */
+export interface TmdbPersonSearchResult {
+    id: number;
+    name?: string;
+    original_name?: string;
+    popularity?: number;
+    profile_path?: string | null;
+    known_for?: { title?: string; name?: string }[];
+}
+
 export type TmdbDetails = TmdbMovieDetails | TmdbTvDetails;
 
 /** `/discover/{movie,tv}` page; extends the search shape with paging */

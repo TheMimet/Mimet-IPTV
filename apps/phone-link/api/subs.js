@@ -112,6 +112,8 @@ function closeness(entry, asked) {
     const film = a.feature_details ?? {};
     const names = [film.title, film.movie_name, film.parent_title].map(words);
     if (names.some((name) => name.join(' ') === asked.join(' '))) return 2;
+    // One or two words also turn up in uploaders' notes; that proves nothing.
+    if (asked.length < 3) return 0;
     const known = new Set([...names.flat(), ...words(a.release)]);
     return asked.every((word) => known.has(word)) ? 1 : 0;
 }
