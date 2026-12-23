@@ -122,7 +122,6 @@ export class MimetHomeComponent implements OnInit {
 
     readonly cards = MIMET_HOME_CARDS;
 
-    /** Mimet: weekly watch time on this device. */
     openStats() {
         this.openDialog(MimetWatchStatsComponent, '640px');
     }
@@ -155,9 +154,8 @@ export class MimetHomeComponent implements OnInit {
     readonly sources = computed(() => sortHomeSources(this.playlists()));
     private readonly pickedId = signal<string | null>(null);
     readonly activeSource = computed(() => {
-        const sources = this.sources();
-        const picked = this.pickedId();
-        return sources.find((s) => s._id === picked) ?? sources[0] ?? null;
+        const [first = null, ...rest] = this.sources();
+        return rest.find((s) => s._id === this.pickedId()) ?? first;
     });
     readonly searchOpen = signal(false);
     readonly scrolled = signal(false);
@@ -365,8 +363,7 @@ export class MimetHomeComponent implements OnInit {
         feedAndroidWidget(
             this.data,
             () => this.activeSource()?._id,
-            this.continueRow,
-            this.kindLabel
+            this.continueRow
         );
         inject(DestroyRef).onDestroy(() => this.newEpisodes.stop());
     }

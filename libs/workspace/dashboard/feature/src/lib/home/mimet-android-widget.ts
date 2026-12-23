@@ -4,9 +4,11 @@ import {
     sendAndroidWidget,
     type AndroidWidgetEntry,
 } from '@iptvnator/services';
-import type { DashboardDataService } from '@iptvnator/workspace/dashboard/data-access';
+import type {
+    DashboardDataService,
+    DashboardFavoriteItem,
+} from '@iptvnator/workspace/dashboard/data-access';
 import type { CinemaCard } from './cinema/cinema-card.model';
-import { favoriteCards } from './cinema/cinema-cards';
 
 /** A card as the phone's widget shows it; a tap goes on playing. */
 export const widgetEntry = (card: CinemaCard): AndroidWidgetEntry => ({
@@ -19,6 +21,21 @@ export const widgetEntry = (card: CinemaCard): AndroidWidgetEntry => ({
     state: card.playLink ? card.playState : card.state,
 });
 
+/** A favorite channel; a tap opens the channel list and plays it. */
+export const channelEntry = (
+    item: DashboardFavoriteItem
+): AndroidWidgetEntry => ({
+    id: `live:${item.xtream_id}`,
+    title: item.title,
+    image: item.poster_url,
+    link: ['/workspace', 'xtreams', item.playlist_id, 'live'],
+    state: {
+        openXtreamLiveItemId: Number(item.xtream_id),
+        openXtreamLivePlaylistId: item.playlist_id,
+        openXtreamLiveTitle: item.title,
+    },
+});
+
 /**
  * Keeps the phone's home screen widget in step with the start screen: what
  * goes on, and the favorite channels. Call from an injection context.
@@ -26,8 +43,7 @@ export const widgetEntry = (card: CinemaCard): AndroidWidgetEntry => ({
 export function feedAndroidWidget(
     data: DashboardDataService,
     sourceId: () => string | undefined,
-    resume: Signal<readonly CinemaCard[]>,
-    kindLabel: (type: string) => string
+    resume: Signal<readonly CinemaCard[]>
 ): void {
     if (!isAndroidApp()) return;
     effect(() => {
@@ -41,7 +57,7 @@ export function feedAndroidWidget(
         sendAndroidWidget(
             localStorage,
             resume().map(widgetEntry),
-            favoriteCards(channels, data, kindLabel).map(widgetEntry)
+            channels.map(channelEntry)
         );
     });
 }
