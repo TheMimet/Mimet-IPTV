@@ -469,7 +469,10 @@
                         </button>
                     }
 
-                    @if (capabilities().subtitles && hasSubtitleTracks()) {
+                    @if (
+                        capabilities().subtitles &&
+                        (hasSubtitleTracks() || dockSubtitles.canAdd())
+                    ) {
                         <button
                             mat-icon-button
                             type="button"

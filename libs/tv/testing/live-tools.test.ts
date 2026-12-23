@@ -256,3 +256,46 @@ test('shared episode counts: count, badge and seen on the series page', () => {
     shared.seeSeriesEpisodes(store, 'p1', 'other', 4, 3);
     assert.equal(shared.readEpisodeCounts(store, key).other, undefined);
 });
+
+test('subtitle relay puts the film that was asked for first', () => {
+    const entry = (
+        id: number,
+        title: string,
+        release: string,
+        language = 'tr'
+    ) => ({
+        attributes: {
+            language,
+            release,
+            download_count: 1000 - id,
+            feature_details: { title },
+            files: [{ file_id: id }],
+        },
+    });
+    const ids = (data: unknown[], title: string) =>
+        results({ data }, 'tr,en', title).map((i: { id: string }) => i.id);
+    // A long title found word for word drops the look-alikes.
+    assert.deepEqual(
+        ids(
+            [
+                entry(1, 'Another House', 'Another.House.2020'),
+                entry(2, 'The Long Lost House', 'x264', 'en'),
+                entry(3, '', 'The.Long.Lost.House.2026.1080p'),
+            ],
+            'The Long: Lost House'
+        ),
+        ['2', '3']
+    );
+    // A short one only moves up; a Turkish name keeps the original film.
+    assert.deepEqual(
+        ids(
+            [
+                entry(1, 'Inception', 'Inception.2010'),
+                entry(2, 'Başlangıç', 'yerli'),
+            ],
+            'Baslangic'
+        ),
+        ['2', '1']
+    );
+    assert.deepEqual(ids([entry(1, 'Inception', 'x')], 'Başlangıç'), ['1']);
+});

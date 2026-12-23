@@ -1,5 +1,6 @@
 <div class="embedded-mpv-dock-panel" (keydown)="onPanelKeydown($event)">
     <button
+        #back
         mat-icon-button
         type="button"
         class="embedded-mpv-dock-panel__back"
@@ -14,6 +15,16 @@
 
     <span class="embedded-mpv-dock-panel__title">{{ panel().title }}</span>
 
+    @if (panel().status) {
+        <span
+            class="embedded-mpv-dock-panel__status"
+            role="status"
+            data-test-id="embedded-mpv-dock-panel-status"
+            [title]="panel().status"
+            >{{ panel().status }}</span
+        >
+    }
+
     <div class="embedded-mpv-dock-panel__ribbon-shell">
         <div
             #ribbon
@@ -24,26 +35,28 @@
             (scroll)="onRibbonScroll()"
             (wheel)="onRibbonWheel($event)"
         >
-            @for (
-                chip of panel().chips;
-                track chip.id;
-                let index = $index
-            ) {
+            @for (chip of panel().chips; track chip.id; let index = $index) {
                 <button
                     #chip
                     type="button"
-                    role="menuitemradio"
+                    [attr.role]="chip.action ? 'menuitem' : 'menuitemradio'"
+                    [attr.data-chip]="chip.id"
                     class="embedded-mpv-dock-panel__chip"
+                    [class.embedded-mpv-dock-panel__chip--wide]="
+                        panel().kind === 'subtitle-search'
+                    "
                     [class.embedded-mpv-dock-panel__chip--selected]="
                         chip.selected
                     "
-                    [attr.aria-checked]="chip.selected"
+                    [attr.aria-checked]="chip.action ? null : chip.selected"
                     [attr.tabindex]="chipTabIndex(chip.selected, index)"
                     [title]="chip.label"
                     (click)="chipSelected.emit(chip.id)"
                 >
                     @if (chip.selected) {
                         <mat-icon aria-hidden="true">check</mat-icon>
+                    } @else if (chip.icon) {
+                        <mat-icon aria-hidden="true">{{ chip.icon }}</mat-icon>
                     }
                     <span class="embedded-mpv-dock-panel__chip-label">{{
                         chip.label
@@ -62,4 +75,20 @@
             aria-hidden="true"
         ></div>
     </div>
+
+    @for (action of panel().actions ?? []; track action.id) {
+        <button
+            type="button"
+            class="embedded-mpv-dock-panel__chip embedded-mpv-dock-panel__chip--action"
+            [attr.data-chip]="action.id"
+            [attr.aria-label]="action.label"
+            [title]="action.label"
+            (click)="chipSelected.emit(action.id)"
+        >
+            <mat-icon aria-hidden="true">{{ action.icon }}</mat-icon>
+            <span class="embedded-mpv-dock-panel__chip-label">{{
+                action.label
+            }}</span>
+        </button>
+    }
 </div>

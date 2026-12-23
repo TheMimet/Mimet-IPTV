@@ -15,10 +15,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import type {
-    EmbeddedMpvDockPanelKind,
-    EmbeddedMpvDockPanelView,
-} from './embedded-mpv-dock-panels';
+import type { EmbeddedMpvDockPanelView } from './embedded-mpv-dock-panels';
 
 /**
  * Horizontal chip panel that morphs the native-view embedded MPV dock row:
@@ -44,12 +41,15 @@ export class EmbeddedMpvDockPanelComponent implements OnDestroy {
     readonly canScrollEnd = signal(false);
 
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-    private readonly ribbon =
-        viewChild<ElementRef<HTMLDivElement>>('ribbon');
+    private readonly ribbon = viewChild<ElementRef<HTMLDivElement>>('ribbon');
+    private readonly back = viewChild('back', {
+        read: ElementRef<HTMLButtonElement>,
+    });
     private readonly chips =
         viewChildren<ElementRef<HTMLButtonElement>>('chip');
 
-    private lastRevealedKind: EmbeddedMpvDockPanelKind | null = null;
+    private lastRevealedKind: EmbeddedMpvDockPanelView['kind'] | null = null;
+    private lastEmptyKind: EmbeddedMpvDockPanelView['kind'] | null = null;
     private destroyed = false;
 
     constructor() {
@@ -59,7 +59,10 @@ export class EmbeddedMpvDockPanelComponent implements OnDestroy {
             const hasChips = panel.chips.length > 0;
             untracked(() => {
                 const isNewPanel = kind !== this.lastRevealedKind;
-                this.lastRevealedKind = kind;
+                // Search results arrive later: the first chips take the focus.
+                const isNewWait = !hasChips && kind !== this.lastEmptyKind;
+                this.lastRevealedKind = hasChips ? kind : null;
+                this.lastEmptyKind = hasChips ? null : kind;
                 queueMicrotask(() => {
                     if (this.destroyed) {
                         return;
@@ -67,6 +70,8 @@ export class EmbeddedMpvDockPanelComponent implements OnDestroy {
                     this.updateScrollState();
                     if (isNewPanel && hasChips) {
                         this.focusAndRevealSelectedChip();
+                    } else if (isNewWait) {
+                        this.back()?.nativeElement.focus();
                     }
                 });
             });
@@ -162,8 +167,9 @@ export class EmbeddedMpvDockPanelComponent implements OnDestroy {
     private focusAndRevealSelectedChip(): void {
         const chips = this.chips().map((chip) => chip.nativeElement);
         const selected =
-            chips.find((chip) => chip.getAttribute('aria-checked') === 'true') ??
-            chips[0];
+            chips.find(
+                (chip) => chip.getAttribute('aria-checked') === 'true'
+            ) ?? chips[0];
         if (!selected) {
             return;
         }

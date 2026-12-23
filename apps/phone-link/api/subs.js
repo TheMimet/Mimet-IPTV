@@ -92,12 +92,46 @@ export function searchParams(url) {
         .join('&');
 }
 
-export function results(body, languages) {
+const words = (text) =>
+    String(text || '')
+        .toLowerCase()
+        .replace(/ı/g, 'i')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean);
+
+/**
+ * How well an entry names the title asked for: 2 the film itself, 1 every
+ * word is there, 0 another one. OpenSubtitles also answers with titles that
+ * share only a word or two.
+ */
+function closeness(entry, asked) {
+    if (!asked.length) return 0;
+    const a = entry?.attributes ?? {};
+    const film = a.feature_details ?? {};
+    const names = [film.title, film.movie_name, film.parent_title].map(words);
+    if (names.some((name) => name.join(' ') === asked.join(' '))) return 2;
+    const known = new Set([...names.flat(), ...words(a.release)]);
+    return asked.every((word) => known.has(word)) ? 1 : 0;
+}
+
+export function results(body, languages, title = '') {
+    const asked = words(title);
     const order = languages.split(',');
-    const items = (Array.isArray(body?.data) ? body.data : [])
+    const all = Array.isArray(body?.data) ? body.data : [];
+    // Three words or more found together are surely the film: the rest goes.
+    // A shorter title only moves up, since a Turkish name ("Baslangic") may
+    // belong to one film and still be meant for another ("Inception").
+    const sure =
+        asked.length > 2 && all.some((entry) => closeness(entry, asked) > 0);
+    const close = new Map();
+    const items = all
+        .filter((entry) => !sure || closeness(entry, asked) > 0)
         .map((entry) => {
             const a = entry?.attributes ?? {};
             const file = Array.isArray(a.files) ? a.files[0] : undefined;
+            if (file) close.set(String(file.file_id), closeness(entry, asked));
             return file?.file_id
                 ? {
                       id: String(file.file_id),
@@ -118,7 +152,12 @@ export function results(body, languages) {
         return index < 0 ? order.length : index;
     };
     return items
-        .sort((a, b) => rank(a) - rank(b) || b.downloads - a.downloads)
+        .sort(
+            (a, b) =>
+                close.get(b.id) - close.get(a.id) ||
+                rank(a) - rank(b) ||
+                b.downloads - a.downloads
+        )
         .slice(0, 25);
 }
 
@@ -133,7 +172,12 @@ async function search(url) {
     if (!reply.ok) return answer(502, { error: 'search' });
     const languages = /languages=([^&]*)/.exec(query)?.[1] ?? 'tr,en';
     return answer(200, {
-        items: results(await reply.json(), decodeURIComponent(languages)),
+        items: results(
+            await reply.json(),
+            decodeURIComponent(languages),
+            // An id already names the film.
+            /tmdb_id=/.test(query) ? '' : (url.searchParams.get('q') ?? '')
+        ),
     });
 }
 

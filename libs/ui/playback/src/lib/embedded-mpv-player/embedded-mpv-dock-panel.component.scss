@@ -42,6 +42,16 @@
     white-space: nowrap;
 }
 
+.embedded-mpv-dock-panel__status {
+    flex: 0 0 auto;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--embedded-mpv-text);
+    font-size: var(--app-text-sm);
+    white-space: nowrap;
+}
+
 .embedded-mpv-dock-panel__ribbon-shell {
     position: relative;
     flex: 1 1 auto;
@@ -78,6 +88,11 @@
     font: inherit;
     font-size: var(--app-text-sm);
     white-space: nowrap;
+}
+
+/* Release names tell apart only near their end. */
+.embedded-mpv-dock-panel__chip--wide {
+    max-width: 420px;
 }
 
 .embedded-mpv-dock-panel__chip:hover,
@@ -161,7 +176,15 @@
     );
 }
 
-@include bp.width-below(compact) {
+@include bp.width-below(laptop) {
+    .embedded-mpv-dock-panel__chip--action {
+        padding: 0 10px;
+
+        .embedded-mpv-dock-panel__chip-label {
+            display: none;
+        }
+    }
+
     .embedded-mpv-dock-panel__title {
         display: none;
     }
