@@ -63,6 +63,20 @@ kurmadı.
 Yeni bir sürüm çıktığında yalnızca 1. adımı, ardından `ares-install` ve
 `ares-launch` satırlarını tekrarlayın. Ayarlarınız ve kaynaklarınız korunur.
 
+#### Telefondaki Mimet IPTV ile güncelleme (0.40.0 ve sonrası)
+
+TV'de Mimet IPTV bir kez kurulduktan sonra Termux gerekmez:
+
+1. TV'yi açın. Telefon ve TV aynı Wi-Fi ağında olmalı.
+2. Android uygulamasında **TV kumandası** sayfasını açın, en alttaki
+   **TV'yi güncelle** düğmesine basın.
+3. İlk seferde TV'deki Developer Mode uygulamasında **Key Server**'ı açıp
+   ekrandaki Passphrase'i telefona yazın. Sonraki güncellemelerde sorulmaz.
+
+Telefon en yeni `.ipk` dosyasını indirir, doğrular, TV'ye kurar ve uygulamayı
+açar. TV bulunamazsa IP adresini elle yazabilirsiniz. Bu yol çalışmazsa
+yukarıdaki Termux komutları geçerlidir.
+
 #### Aphanes (alternatif)
 
 **Aphanes** (<https://github.com/symonxdd/aphanes/releases>) Android'den
@@ -109,3 +123,9 @@ Filmler ve diziler otomatik olarak yerleşik oynatıcıda açılır. Üst
 çubuktaki **Ses** ve **Altyazı** düğmeleriyle dublaj ve altyazı seçilir.
 Geri tuşu uygulamaya döner. Yeni sürümü kurmak için yeni APK'yı aynı şekilde
 açmanız yeterli; veriler korunur.
+
+### Ana ekran widget'ı
+
+Telefonun ana ekranında boş bir yere basılı tutup **Widget'lar → Mimet IPTV**
+seçin. Widget, kaldığınız film ve bölümleri ve favori kanallarınızı gösterir;
+dokununca doğrudan açılır. İçerik, uygulamanın ana sayfası açıldıkça yenilenir.
