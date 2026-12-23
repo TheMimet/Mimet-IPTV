@@ -12,9 +12,10 @@ export const MONTHLY_WRITES = 1200;
 const ACCOUNT = /^[a-f0-9]{64}$/;
 // Positions (v:, e:), favorites (fv:, fs:, fl:), hidden categories and
 // channels (hl:, hv:, hs:, hc:), reminders (r:), settings (p:name), the
-// channel order (o:live) and episode counts (n:<series id>).
+// channel order (o:live), episode counts (n:<series id>) and awaited titles
+// (w:m<TMDB id>, w:s<TMDB id>, w:t<name>, w:n<series id>.<season>).
 const KEY =
-    /^(?:(?:[ve]|f[vsl]|h[lvsc]):[A-Za-z0-9_.:-]{1,64}|r:[A-Za-z0-9_-]{1,40}\.\d{1,10}|p:[a-z]{1,16}|o:live|n:\d{1,12})$/;
+    /^(?:(?:[ve]|f[vsl]|h[lvsc]):[A-Za-z0-9_.:-]{1,64}|r:[A-Za-z0-9_-]{1,40}\.\d{1,10}|p:[a-z]{1,16}|o:live|n:\d{1,12}|w:(?:[ms]\d{1,10}|t[a-z0-9]{1,16}|n\d{1,12}\.\d{1,3}))$/;
 const POSITION = /^[ve]:/;
 const OLDEST = 31 * 86400000;
 
