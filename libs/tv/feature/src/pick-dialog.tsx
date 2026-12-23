@@ -18,6 +18,14 @@ let lastChoice: PickChoice = { genre: '', score: 0, length: 'any' };
 
 type Suggestion = { media: Media; film?: PickedFilm['film'] };
 
+/** The year, unless the source's title already says it. */
+function yearOf({ media, film }: Suggestion) {
+    const year = film?.year ?? media.year;
+    return year && mediaTitle(media).indexOf(String(year)) < 0
+        ? String(year).slice(0, 4)
+        : '';
+}
+
 function Chips<T extends string | number>({
     label,
     options,
@@ -147,7 +155,7 @@ export function PickDialog({
                             <h3>{mediaTitle(current.media)}</h3>
                             <p class="muted">
                                 {[
-                                    film?.year ?? current.media.year,
+                                    yearOf(current),
                                     film?.minutes && `${film.minutes} dakika`,
                                     film &&
                                         `Rotten Tomatoes eleştirmen puanı %${film.critics}`,

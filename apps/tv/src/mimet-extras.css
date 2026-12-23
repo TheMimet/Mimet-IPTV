@@ -373,3 +373,14 @@
     color: #46d369;
     opacity: 1;
 }
+/* The Home buttons stay on one line, so the rows keep their place. */
+.hero .actions {
+    flex-wrap: nowrap;
+}
+.hero .actions button {
+    flex: none;
+    min-height: 68px;
+    padding: 0 26px;
+    font-size: 25px;
+    white-space: nowrap;
+}

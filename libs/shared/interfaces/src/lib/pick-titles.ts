@@ -37,7 +37,7 @@ export const PICK_LENGTHS: readonly {
     tr: string;
     en: string;
 }[] = [
-    { id: 'any', tr: 'Süre farketmez', en: 'Any length' },
+    { id: 'any', tr: 'Farketmez', en: 'Any' },
     { id: 'short', tr: '100 dakikadan kısa', en: 'Under 100 min' },
     { id: 'medium', tr: '100–130 dakika', en: '100–130 min' },
     { id: 'long', tr: '130 dakikadan uzun', en: 'Over 130 min' },

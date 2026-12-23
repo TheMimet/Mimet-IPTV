@@ -9,7 +9,7 @@ import {
     tmdbPosterUrl,
     toTmdbLanguage,
 } from '@iptvnator/shared/tmdb';
-import { TvDialog } from '@iptvnator/tv/ui';
+import { restoreFocus, TvDialog } from '@iptvnator/tv/ui';
 import { sizedArtwork, type Media } from '@iptvnator/tv/util';
 import {
     dropWish,
@@ -112,6 +112,8 @@ export function WishesDialog({
         if (saved) {
             setResults(undefined);
             setQuery('');
+            // The pressed row is gone; the remote must not lose its place.
+            restoreFocus('wish-query');
         }
     };
     const search = async () => {
@@ -229,7 +231,10 @@ export function WishesDialog({
                             ) : null}
                             <button
                                 data-focus={`wish-drop-${wish.key}`}
-                                onClick={() => dropWish(wish.key)}
+                                onClick={() => {
+                                    dropWish(wish.key);
+                                    restoreFocus('wish-query');
+                                }}
                             >
                                 Kaldır
                             </button>
