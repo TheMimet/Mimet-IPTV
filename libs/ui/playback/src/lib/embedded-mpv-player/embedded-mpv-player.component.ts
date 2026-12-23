@@ -27,6 +27,7 @@ import {
     ResolvedPortalPlayback,
 } from '@iptvnator/shared/interfaces';
 import { sameTimelineSegments } from '../player-controls/chapter-timeline-segments';
+import { subtitleRequestFor } from '../player-controls/subtitle-search-list.component';
 import { PlayerControlsComponent } from '../player-controls/player-controls.component';
 import type {
     PlayerMediaTitle,
@@ -42,6 +43,7 @@ import { embeddedMpvTimelineSegments } from './embedded-mpv-chapter-segments';
 import { EmbeddedMpvControlsAdapter } from './embedded-mpv-controls.adapter';
 import { EmbeddedMpvDockPanelComponent } from './embedded-mpv-dock-panel.component';
 import { EmbeddedMpvDockPanelState } from './embedded-mpv-dock-panels';
+import { EmbeddedMpvDockSubtitles } from './embedded-mpv-dock-subtitles';
 import { EmbeddedMpvLegacyInteractions } from './embedded-mpv-legacy-interactions';
 import { EmbeddedMpvOverlayVisibilityService } from './embedded-mpv-overlay-visibility.service';
 import { EmbeddedMpvSessionController } from './embedded-mpv-session-controller';
@@ -441,6 +443,22 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         togglePaused: () => this.togglePaused(),
     });
 
+    readonly dockSubtitles = new EmbeddedMpvDockSubtitles({
+        capabilities: this.sharedControls.capabilities,
+        state: this.sharedControls.state,
+        commands: this.sharedControls.commands,
+        request: () => {
+            const title = this.mediaTitle() ?? {
+                primary: this.playback().title,
+            };
+            return title.primary ? subtitleRequestFor(title) : null;
+        },
+        translate: (key, params) => {
+            this.translationsTick();
+            return this.translate.instant(key, params);
+        },
+    });
+
     constructor() {
         this.legacyInteractions = new EmbeddedMpvLegacyInteractions({
             isAvailable: () => !this.isFrameCopyEngine(),
@@ -459,6 +477,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
         this.dockPanels = new EmbeddedMpvDockPanelState({
             menus: this.menus,
+            subtitles: this.dockSubtitles,
             audioTracks: this.audioTracks,
             subtitleTracks: this.subtitleTracks,
             selectedSubtitleTrackId: this.selectedSubtitleTrackId,

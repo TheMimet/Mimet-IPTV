@@ -161,8 +161,11 @@ export interface PlayerControlsCommands {
     setSubtitleTrack(id: number): void; // -1 = off
     /** Opens the engine's subtitle file picker; loads + selects the file. */
     addExternalSubtitleFile(): void;
-    /** Mimet: loads subtitle text found online (SRT/VTT) and selects it. */
-    loadSubtitleText?(text: string, name: string): void;
+    /**
+     * Mimet: loads subtitle text found online (SRT/VTT) and selects it;
+     * false when the player could not take it.
+     */
+    loadSubtitleText?(text: string, name: string): void | Promise<boolean>;
     setSubtitleDelay(seconds: number): void;
     /** Mimet: starts the automatic subtitle timing, or stops it. */
     syncSubtitles?(): void;

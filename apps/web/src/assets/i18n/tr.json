@@ -3115,6 +3115,18 @@
         "RESET": "Varsayılana dön"
     },
     "MIMET_PLAYER": {
+        "DOCK_SEARCH": "Altyazı ara",
+        "DOCK_FILE": "Dosya aç",
+        "DOCK_TIMING": "Zamanlama",
+        "DOCK_LOADED": "Yüklendi",
+        "DOCK_DELAY": "Gecikme: {{delay}}",
+        "DOCK_EARLIER": "0,5 sn erken",
+        "DOCK_LATER": "0,5 sn geç",
+        "DOCK_SIZE": "Boyut: %{{size}}",
+        "DOCK_SYNC": "Sese göre ayarla",
+        "DOCK_SYNC_STOP": "Durdur",
+        "DOCK_SYNC_LISTENING": "Film dinleniyor, izlemeye devam edin (1-3 dk)",
+        "DOCK_SYNC_UNSURE": "Eşleşme bulunamadı. Konuşmalı bir sahnede tekrar deneyin",
         "SKIP_INTRO": "İntroyu atla",
         "NEXT_EPISODE": "Sonraki bölüm",
         "LIVE_BACKUP": "{{failed}} yanıt vermedi. Yedek yayına geçildi: {{backup}}",

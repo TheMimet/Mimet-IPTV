@@ -86,16 +86,20 @@ export class EmbeddedMpvSubtitleSettings {
     }
 
     /** Mimet: subtitle text found online, handed to mpv through a temp file. */
-    addSubtitleText(text: string, name: string): void {
+    async addSubtitleText(text: string, name: string): Promise<boolean> {
         const id = this.controller.sessionId();
         const add = window.electron?.addEmbeddedMpvSubtitleText;
-        if (!id || !add) return;
-        void add(id, text, name)
-            .then(() => {
-                // A new file starts on time; the delay row then corrects it.
-                this.setDelay(0);
-                this.sync.set('ready');
-            })
-            .catch(() => undefined);
+        if (!id || !add) return false;
+        try {
+            await add(id, text, name);
+        } catch {
+            return false;
+        }
+        // Another film came on meanwhile: its own delay stays.
+        if (this.controller.sessionId() !== id) return false;
+        // A new file starts on time; the delay row then corrects it.
+        this.setDelay(0);
+        this.sync.set('ready');
+        return true;
     }
 }
