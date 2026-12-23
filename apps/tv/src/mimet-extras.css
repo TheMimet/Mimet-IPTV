@@ -237,3 +237,150 @@
 .smooth-mode {
     margin-top: 32px;
 }
+
+/* Mimet: the dialogs behind the Home buttons (home-tools.tsx). */
+.tv-dialog.home-tool {
+    width: 1320px;
+}
+.home-tool h3 {
+    margin: 18px 0 12px;
+    font-size: 28px;
+}
+.home-tool .tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+}
+.home-tool .tool-chips > span {
+    width: 90px;
+    font-size: 22px;
+}
+.tv-picker-options .tool-chips button,
+.tv-picker-options .tool-actions button,
+.tv-picker-options .match-channels button,
+.tv-picker-options .wish-search button,
+.tv-picker-options .wish-item button {
+    width: auto;
+    min-height: 0;
+    margin: 0 12px 12px 0;
+    padding: 10px 22px;
+    font-size: 22px;
+}
+.home-tool .tool-chips button.is-on {
+    background: #fff;
+    color: #111;
+}
+.home-tool .tool-actions {
+    display: flex;
+    margin-top: 8px;
+}
+.home-tool .pick-card {
+    display: flex;
+    align-items: center;
+    margin-bottom: 22px;
+    padding: 20px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+}
+.home-tool .pick-card img {
+    flex-shrink: 0;
+    width: 150px;
+    height: 225px;
+    margin-right: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+.home-tool .pick-card h3 {
+    margin-top: 0;
+    font-size: 38px;
+}
+.home-tool .match-row {
+    display: flex;
+    margin-bottom: 14px;
+    padding: 16px 20px 6px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+}
+.home-tool .match-row.is-live {
+    background: rgba(229, 9, 20, 0.2);
+}
+.home-tool .match-time {
+    flex-shrink: 0;
+    width: 130px;
+    font-size: 30px;
+}
+.home-tool .match-sides {
+    flex: 1;
+    min-width: 0;
+    font-size: 30px;
+}
+.home-tool .match-sides small,
+.home-tool .calendar-row small,
+.home-tool .wish-row small,
+.home-tool .wish-item small {
+    display: block;
+    margin-top: 4px;
+    font-size: 20px;
+    opacity: 0.75;
+}
+.home-tool .match-channels {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+.home-tool .calendar-row > span:first-child {
+    text-align: left;
+}
+.home-tool .wish-search {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+}
+.home-tool .wish-search input {
+    flex: 1;
+    min-width: 0;
+    margin: 0 12px 12px 0;
+}
+.home-tool .wish-row img {
+    flex-shrink: 0;
+    width: 54px;
+    height: 81px;
+    margin-right: 20px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+.home-tool .wish-row > span:nth-last-child(2) {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+.home-tool .wish-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 14px 8px 2px 20px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 26px;
+}
+.home-tool .wish-item > span {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 12px;
+}
+.home-tool .wish-item small.is-found {
+    color: #46d369;
+    opacity: 1;
+}
+/* The Home buttons stay on one line, so the rows keep their place. */
+.hero .actions {
+    flex-wrap: nowrap;
+}
+.hero .actions button {
+    flex: none;
+    min-height: 68px;
+    padding: 0 26px;
+    font-size: 25px;
+    white-space: nowrap;
+}

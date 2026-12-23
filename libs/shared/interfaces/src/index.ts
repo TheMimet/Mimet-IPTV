@@ -157,3 +157,7 @@ export * from './lib/critic-scores';
 export * from './lib/popular-titles';
 export * from './lib/live-channel-name';
 export * from './lib/new-episodes';
+export * from './lib/wish-list';
+export * from './lib/pick-titles';
+export * from './lib/match-finder';
+export * from './lib/series-calendar';

@@ -86,6 +86,15 @@ export function provideMimetWatchSync() {
                 .catch(() => undefined);
         }, START_DELAY_MS);
         window.setTimeout(() => {
+            import('./mimet-wish-alerts')
+                .then(({ MimetWishAlerts }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetWishAlerts().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }, START_DELAY_MS);
+        window.setTimeout(() => {
             if (!window.electron?.mimetTrashDownload) return;
             import('./mimet-night-downloads')
                 .then(({ MimetNightDownloads }) =>

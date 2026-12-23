@@ -666,14 +666,16 @@ const electronApi: ElectronBridgeApi = {
         bounds: EmbeddedMpvBounds,
         title?: string,
         initialVolume?: number,
-        subtitlesOff?: boolean
+        subtitlesOff?: boolean,
+        live?: boolean
     ): Promise<EmbeddedMpvSession> =>
         ipcRenderer.invoke(
             'EMBEDDED_MPV_CREATE_SESSION',
             bounds,
             title,
             initialVolume,
-            subtitlesOff
+            subtitlesOff,
+            live
         ),
     loadEmbeddedMpvPlayback: (
         sessionId: string,

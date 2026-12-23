@@ -39,7 +39,10 @@ import { mapEmbeddedMpvControlsStatus } from './embedded-mpv-controls-status';
 import { EmbeddedMpvSessionController } from './embedded-mpv-session-controller';
 import { EmbeddedMpvSubtitleSettings } from './embedded-mpv-subtitle-settings';
 import { toPlayerStreamStats } from './embedded-mpv-stream-stats';
-import { EmbeddedMpvLiveEdge } from './embedded-mpv-live-edge';
+import {
+    EmbeddedMpvLiveEdge,
+    isLiveMpvPlayback,
+} from './embedded-mpv-live-edge';
 
 type VolumeController = Pick<
     EmbeddedMpvSessionController,
@@ -146,6 +149,7 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
             seriesNavigation: !isLive && context.seriesNavigation() !== null,
             streamStats: this.hasStreamStats(),
             liveEdge: isLive && this.liveEdge.supported(),
+            liveRewind: isLive && this.liveEdge.supported(),
         };
     });
 
@@ -179,6 +183,7 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
             positionSeconds: Math.max(0, session?.positionSeconds ?? 0),
             durationSeconds,
             isLive,
+            behindLiveSeconds: isLive ? this.liveEdge.behindSeconds() : null,
             canSeek: !isLive && (durationSeconds ?? 0) > 0,
             volume:
                 this.volumeController().session()?.volume ?? readStoredVolume(),
@@ -246,7 +251,7 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
     readonly commands: PlayerControlsCommands = {
         togglePlay: () => void this.controller.togglePaused(),
         seekTo: (seconds) => void this.controller.seekTo(seconds),
-        seekBy: (deltaSeconds) => void this.controller.seekBy(deltaSeconds),
+        seekBy: (deltaSeconds) => void this.seekBy(deltaSeconds),
         setVolume: (value) => {
             if (this.configuredContext()?.volumeCommandsEnabled?.() !== false)
                 void this.volumeController().applyVolume(value);
@@ -319,10 +324,15 @@ export class EmbeddedMpvControlsAdapter implements PlayerController {
     }
 
     private isLivePlayback(playback: ResolvedPortalPlayback): boolean {
-        if (typeof playback.isLive === 'boolean') {
-            return playback.isLive;
-        }
-        return !playback.contentInfo;
+        return isLiveMpvPlayback(playback);
+    }
+
+    /** Returns whether a seek was sent; a live channel stays inside its buffer. */
+    seekBy(deltaSeconds: number): Promise<boolean> {
+        const playback = this.configuredContext()?.playback();
+        return playback && this.isLivePlayback(playback)
+            ? this.liveEdge.seek(deltaSeconds)
+            : this.controller.seekBy(deltaSeconds);
     }
 
     /** Returns whether a seek was sent. */

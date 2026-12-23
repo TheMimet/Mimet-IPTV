@@ -163,7 +163,9 @@ describe('EmbeddedMpvSessionController', () => {
             { x: 10.6, y: 20.5, width: 640, height: 360 },
             'Example Movie',
             0.7,
-            false
+            false,
+            // Without content info a playback counts as live.
+            true
         );
         expect(electron.loadEmbeddedMpvPlayback).toHaveBeenCalledWith(
             'mpv-1',

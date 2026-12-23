@@ -1,5 +1,9 @@
+import { effect, untracked } from '@angular/core';
 import type { Router } from '@angular/router';
-import type { FollowedSeries } from '@iptvnator/workspace/dashboard/data-access';
+import type {
+    FollowedSeries,
+    MimetNewEpisodesService,
+} from '@iptvnator/workspace/dashboard/data-access';
 import type { CinemaCard } from './cinema/cinema-card.model';
 
 type RowItem = { type: string; xtream_id: string | number };
@@ -31,4 +35,27 @@ export function pickSeriesOnce(wanted: (id: string) => boolean) {
             seen.add(id);
             return wanted(id);
         });
+}
+
+/** Checks the series of the rows for new episodes whenever they change. */
+export function watchFollowedSeries(
+    episodes: MimetNewEpisodesService,
+    sourceId: () => string | null,
+    items: () => readonly RowItem[],
+    followed: () => readonly FollowedSeries[]
+): void {
+    let checked = '';
+    effect(() => {
+        const id = sourceId();
+        const series = items()
+            .filter((item) => item.type === 'series')
+            .map((item) => String(item.xtream_id));
+        const key = `${id}|${series.join(',')}`;
+        if (key === checked) return;
+        checked = key;
+        untracked(() => {
+            episodes.check(id, series);
+            void episodes.follow(id, followed()).catch(() => undefined);
+        });
+    });
 }

@@ -22,6 +22,8 @@ function watchSyncFunction(): Plugin {
                     resolve(root, 'api/ratings.js'),
                     // Mimet: popular.js lists what is popular there now.
                     resolve(root, 'api/popular.js'),
+                    // Mimet: pick.js lists scored films of a genre.
+                    resolve(root, 'api/pick.js'),
                     // Mimet: trakt.js holds the one Trakt connection.
                     resolve(root, 'api/trakt.js'),
                 ],

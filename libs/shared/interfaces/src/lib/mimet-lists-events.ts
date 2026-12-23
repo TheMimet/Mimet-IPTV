@@ -1,8 +1,8 @@
 /**
- * Mimet: tells the open screens that reminders or hidden channels changed
+ * Mimet: tells the open screens that reminders, hidden channels or wishes changed
  * (here or through the sync). Module-level listeners; no DOM needed.
  */
-export type MimetListName = 'reminders' | 'hidden';
+export type MimetListName = 'reminders' | 'hidden' | 'wishes';
 const listeners: ((name: MimetListName) => void)[] = [];
 
 export function onMimetListsChanged(

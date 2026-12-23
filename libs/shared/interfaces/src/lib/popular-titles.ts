@@ -143,8 +143,15 @@ export class PopularTitleMatcher<T> {
         });
     }
 
-    /** `item` is made only for a match; undefined rejects that copy. */
-    visit(title: string, year: unknown, item: () => T | undefined): void {
+    /**
+     * `item` is made only for a match, with its place in the list; undefined
+     * rejects that copy.
+     */
+    visit(
+        title: string,
+        year: unknown,
+        item: (index: number) => T | undefined
+    ): void {
         const key = titleKey(title);
         // "Dune 2021": a year at the end is a tag, unless it is the name.
         const tail = key.match(/^(.+) ((?:19|20)\d{2})$/);
@@ -164,7 +171,7 @@ export class PopularTitleMatcher<T> {
             const rank = apart === 0 ? 0 : apart === null ? 1 : 2;
             const kept = this.found[index];
             if (kept && kept.rank <= rank) continue;
-            const match = item();
+            const match = item(index);
             if (match !== undefined) this.found[index] = { item: match, rank };
         }
     }

@@ -40,12 +40,7 @@ public final class MimetNotices {
                     : EPISODES.equals(channel) ? NotificationManager.IMPORTANCE_DEFAULT : NotificationManager.IMPORTANCE_LOW);
             context.getSystemService(NotificationManager.class).createNotificationChannel(entry);
         }
-        // The address only tells two notifications apart; Android ignores extras for that.
-        Intent intent = new Intent(context, MainActivity.class)
-            .setAction("org.tvshell.iptvnator.OPEN")
-            .setData(new Uri.Builder().scheme("mimet-open").path(open).build())
-            .putExtra(EXTRA_OPEN, open)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent intent = openIntent(context, open);
         return new NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.mimet_ic_notice)
             .setContentTitle(title)
@@ -54,6 +49,16 @@ public final class MimetNotices {
             .setPriority(REMINDERS.equals(channel) ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(PendingIntent.getActivity(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    /** Opens the app on one of its own pages. */
+    static Intent openIntent(Context context, String open) {
+        // The address only tells two of them apart; Android ignores extras for that.
+        return new Intent(context, MainActivity.class)
+            .setAction("org.tvshell.iptvnator.OPEN")
+            .setData(new Uri.Builder().scheme("mimet-open").path(open).build())
+            .putExtra(EXTRA_OPEN, open)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
     static void post(Context context, int id, Notification notification) {

@@ -13,3 +13,4 @@ export type { TmdbSeasonClient } from './lib/tmdb-season-client';
 export * from './lib/tmdb-episode-title';
 export * from './lib/tmdb-person';
 export * from './lib/tmdb-person-client';
+export * from './lib/mimet-titles';

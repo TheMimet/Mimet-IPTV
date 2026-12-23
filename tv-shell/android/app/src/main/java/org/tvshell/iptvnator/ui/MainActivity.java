@@ -55,6 +55,9 @@ import org.tvshell.iptvnator.backend.ShellSite;
 import org.tvshell.iptvnator.mimet.MimetAlerts;
 import org.tvshell.iptvnator.mimet.MimetDownloads;
 import org.tvshell.iptvnator.mimet.MimetNotices;
+import org.tvshell.iptvnator.mimet.MimetTvUpdate;
+import org.tvshell.iptvnator.mimet.MimetWidget;
+import org.tvshell.iptvnator.mimet.MimetWishes;
 import org.tvshell.iptvnator.server.TvShellServer;
 
 import java.util.Collections;
@@ -992,7 +995,7 @@ public class MainActivity extends ComponentActivity {
             + ";window.iptvnatorAndroidScopedCheckpoints=true;window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
     }
 
-    /** Mimet: downloads, reminders and followed series of the page. */
+    /** Mimet: downloads, reminders, followed series, awaited titles and the widget of the page. */
     void onMimetRequest(String command, String message) {
         // Only the app's own page: a server page has no business with files on the phone.
         if (loadsRemotePage()) return;
@@ -1016,6 +1019,23 @@ public class MainActivity extends ComponentActivity {
                 case "series":
                     MimetAlerts.setSeries(this, args.getString(1), args.getJSONArray(2));
                     if (args.getJSONArray(2).length() > 0) MimetNotices.askOnce(this);
+                    break;
+                case "wishes":
+                    JSONArray found = MimetWishes.set(this, args.getJSONObject(1));
+                    if (MimetWishes.waiting(this)) MimetNotices.askOnce(this);
+                    if (found.length() > 0)
+                        js("window.dispatchEvent(new CustomEvent('iptvnator:android-wishes',{detail:JSON.parse("
+                            + JSONObject.quote(found.toString()) + ")}))");
+                    break;
+                case "tv":
+                    MimetTvUpdate tv = MimetTvUpdate.get(this);
+                    tv.setListener(state -> js("window.dispatchEvent(new CustomEvent('iptvnator:android-tv',{detail:JSON.parse("
+                        + JSONObject.quote(state.toString()) + ")}))"));
+                    JSONArray given = args.optJSONArray(2);
+                    tv.handle(args.getString(1), given == null ? new JSONArray() : given);
+                    break;
+                case "widget":
+                    MimetWidget.set(this, args.getJSONObject(1));
                     break;
             }
         } catch (JSONException | RuntimeException e) {
@@ -1561,6 +1581,7 @@ public class MainActivity extends ComponentActivity {
         if (serverInspection != null) serverInspection.cancel();
         if (updater != null) updater.close();
         MimetDownloads.get(this).setListener(null);
+        MimetTvUpdate.get(this).setListener(null);
         MimetDownloads.get(this).setStreaming("page", false);
         if (isFinishing()) accessFlow.cancel();
         else accessFlow.detach();

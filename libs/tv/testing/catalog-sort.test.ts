@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
     hydrateUserData,
     initialData,
+    normalizeCatalogSort,
+    providerRating,
     sortCatalog,
     Source,
 } from '@iptvnator/tv/util';
@@ -224,4 +226,21 @@ test('M3U without added metadata retains source order for recent and sorts title
         'Title 60'
     );
     provider.dispose();
+});
+
+test('sorting by score puts unrated titles last, newest first among equals', () => {
+    const items = [
+        { title: 'None', rating: 0, addedAt: 9 },
+        { title: 'Old', rating: 7, addedAt: 1 },
+        { title: 'New', rating: 7, addedAt: 5 },
+        { title: 'Best', rating: 9.1 },
+    ];
+    assert.deepEqual(
+        sortCatalog(items, 'rating').map((x) => x.title),
+        ['Best', 'New', 'Old', 'None']
+    );
+    assert.equal(normalizeCatalogSort('rating'), 'rating');
+    assert.equal(providerRating({ rating: '7.4' }), 7.4);
+    assert.equal(providerRating({ rating: 'N/A' }), 0);
+    assert.equal(providerRating({ rating: 87 }), 0);
 });

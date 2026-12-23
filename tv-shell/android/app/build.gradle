@@ -70,7 +70,8 @@ android {
 
     packaging {
         resources {
-            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*']
+            // jsch and jspecify both ship an OSGi manifest at the same path.
+            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF']
         }
     }
 
@@ -122,12 +123,14 @@ dependencies {
     // java.io.tmpdir, which on Android is the app-private cache dir. Request bodies are
     // capped in TvShellServer before NanoHTTPD parses them.
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    // Mimet: SSH to the LG TV in Developer Mode, to update its app from the phone.
+    implementation 'com.github.mwiede:jsch:2.27.7'
 }
 
 // Pure-Java origin and redirect rules run without an emulator or Android stubs.
 def hostedTestClasses = layout.buildDirectory.dir('hostedConnectionTests')
 tasks.register('compileHostedConnectionTests', JavaCompile) {
-    source fileTree('src/main/java') { include '**/LayoutPolicy.java', '**/HostedOrigin.java', '**/HostedAccessRedirect.java', '**/HostedServerDiscovery.java', '**/PairingLink.java', '**/PairingTransport.java', '**/PairingAttempts.java', '**/QrImageDecoder.java', '**/NativeCheckpointMetadata.java', '**/EpisodeMoments.java', '**/AppVersion.java', '**/DownloadRules.java' }
+    source fileTree('src/main/java') { include '**/LayoutPolicy.java', '**/HostedOrigin.java', '**/HostedAccessRedirect.java', '**/HostedServerDiscovery.java', '**/PairingLink.java', '**/PairingTransport.java', '**/PairingAttempts.java', '**/QrImageDecoder.java', '**/NativeCheckpointMetadata.java', '**/EpisodeMoments.java', '**/AppVersion.java', '**/DownloadRules.java', '**/WishRules.java', '**/TvInstallRules.java' }
     source fileTree('src/test/java') { include '**/LayoutPolicyTest.java', '**/HostedOriginTest.java', '**/HostedAccessRedirectTest.java', '**/HostedServerDiscoveryTest.java', '**/PairingLinkTest.java', '**/PairingTransportTest.java', '**/PairingAttemptsTest.java', '**/PairingQrTest.java', '**/NativeCheckpointMetadataTest.java', '**/MimetRulesTest.java' }
     classpath = configurations.hostedTestRuntime
     destinationDirectory = hostedTestClasses

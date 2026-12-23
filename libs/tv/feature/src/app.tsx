@@ -19,7 +19,7 @@ function withExtras(rows: HomeRow[], extras: HomeRow[]) {
     return rows.slice(0, 1).concat(extras, rows.slice(1));
 }
 import { openWhileFocused } from './nav-open';
-import { pickSurprise } from './home-surprise';
+import { useHomeTools } from './home-tools';
 import { StartupSplash, useStartupSplash } from './startup-splash';
 import { PageHeader } from './page-header';
 import { Favorites } from './favorites';
@@ -151,10 +151,13 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home' && !settingsStart.current && homeRows.length > 0
     );
     const reminderAlerts = useReminderAlerts(tv);
-    const surprising = useRef<AbortController>();
-    useEffect(() => {
-        if (r.view !== 'home') surprising.current?.abort();
-    }, [r.view]);
+    const homeTools = useHomeTools(
+        tv,
+        homeActions,
+        feature,
+        homeRows,
+        !!reminderAlerts.due
+    );
     // Mimet: read on every change of screen, so the setting works at once.
     const smooth = smoothMode();
     const cinematic = r.view === 'home' || r.view === 'detail';
@@ -307,36 +310,8 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             suggestions ? [...popular, suggestions] : popular
                         )}
                         badge={newEpisodes.badge}
-                        surprise={() => {
-                            // One pick at a time; a second press waits for the first.
-                            if (surprising.current) return;
-                            const controller = new AbortController();
-                            surprising.current = controller;
-                            const inProgress = feature.history.reduce<string[]>(
-                                (ids, p) =>
-                                    ids.concat(
-                                        p.item.id,
-                                        p.item.parentId ?? ''
-                                    ),
-                                []
-                            );
-                            pickSurprise(
-                                tv.guideClient,
-                                homeRows,
-                                tv.home,
-                                inProgress,
-                                controller.signal
-                            )
-                                .then((pick) => {
-                                    if (pick && !controller.signal.aborted)
-                                        homeActions.open(pick);
-                                })
-                                .catch(() => undefined)
-                                .then(() => {
-                                    if (surprising.current === controller)
-                                        surprising.current = undefined;
-                                });
-                        }}
+                        surprise={homeTools.surprise}
+                        tools={homeTools.tools}
                         actions={homeActions}
                         detailsBusy={seriesDetails.busy || homeActions.pending}
                     />
@@ -402,6 +377,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
             />
             <LiveOverlay tv={tv} browse={browse} overlay={overlay} />
             <ReminderCard alerts={reminderAlerts} />
+            {homeTools.dialog}
         </div>
     );
 }

@@ -7,10 +7,6 @@ import {
     WatchSyncLog,
     WatchSyncSchedule,
     syncLanguage,
-    applyHiddenEntries,
-    applyRemoteReminders,
-    hiddenSyncKeys,
-    reminderSyncKey,
     watchSyncEndpoint,
     watchSyncKeyClass,
     type WatchSyncAccount,
@@ -43,7 +39,9 @@ const STOP_SETTLE_MS = 2_500;
 /** Several quick changes (cycling tracks, a few favorites) go up once. */
 const SETTLE_MS = 4_000;
 
-import { hiddenOf, onHiddenChange, saveHidden } from './hidden-content';
+import { onHiddenChange } from './hidden-content';
+import { applyLists, listEntries } from './watch-sync-lists';
+import { onWishesChange } from './wishes';
 import { onChannelOrder } from './channel-order';
 import { onEpisodeCounts } from './use-new-episodes';
 import {
@@ -52,16 +50,13 @@ import {
     autoplaySetting,
     homeEntries,
 } from './watch-sync-home';
-import {
-    onRemindersChange,
-    remindersChanged,
-    tvReminders,
-} from './use-reminders';
+import { onRemindersChange } from './use-reminders';
 
 type Logs = {
     favorites: WatchSyncLog;
     settings: WatchSyncLog;
     reminders: WatchSyncLog;
+    wishes: WatchSyncLog;
     hidden: WatchSyncLog;
     order: WatchSyncLog;
     episodes: WatchSyncLog;
@@ -74,47 +69,11 @@ function openLogs(account: WatchSyncAccount): Logs {
         favorites: log('fav'),
         settings: log('set'),
         reminders: log('rem'),
+        wishes: log('wis'),
         hidden: log('hid'),
         order: log('ord'),
         episodes: log('epi'),
     };
-}
-
-/** Mimet: reminders and hidden categories/channels, as they are now. */
-function listEntries(sources: Source[], logs: Logs): WatchSyncEntry[] {
-    const reminders = tvReminders();
-    const byKey: Record<string, (typeof reminders)[number]> = {};
-    reminders.forEach((r) => (byKey[reminderSyncKey(r)] = r));
-    const reminderEntries = logs.reminders.observe(
-        Object.keys(byKey).map((key) => ({ key }))
-    );
-    reminderEntries.forEach((entry) => {
-        if (entry.watched && byKey[entry.key])
-            entry.reminder = byKey[entry.key];
-    });
-    const hidden: Record<string, true> = {};
-    sources.forEach((source) =>
-        hiddenSyncKeys(hiddenOf(source.id)).forEach((k) => (hidden[k] = true))
-    );
-    return reminderEntries.concat(
-        logs.hidden.observe(Object.keys(hidden).map((key) => ({ key })))
-    );
-}
-
-function applyLists(
-    sources: Source[],
-    reminders: WatchSyncEntry[],
-    hidden: WatchSyncEntry[]
-) {
-    if (
-        reminders.length &&
-        applyRemoteReminders(window.localStorage, reminders, Date.now())
-    )
-        remindersChanged();
-    if (hidden.length)
-        sources.forEach((source) =>
-            saveHidden(source.id, applyHiddenEntries(hiddenOf(source.id), hidden))
-        );
 }
 
 /** Favorites and settings as they are now, with their change times. */
@@ -230,6 +189,7 @@ export function useWatchSync(
                 const settings = of('setting');
                 const reminders = of('reminder');
                 const hiddenItems = of('hidden');
+                const wishes = of('wish');
                 const order = of('order');
                 const episodes = of('episodes');
                 if (order.length || episodes.length) {
@@ -242,15 +202,17 @@ export function useWatchSync(
                     order.forEach((entry) => logs.order.accept(entry));
                     episodes.forEach((entry) => logs.episodes.accept(entry));
                 }
-                if (reminders.length || hiddenItems.length) {
+                if (reminders.length || hiddenItems.length || wishes.length) {
                     s.applying = true;
                     try {
-                        applyLists(group.sources, reminders, hiddenItems);
+                        applyLists(group.sources, logs, {
+                            reminders,
+                            hidden: hiddenItems,
+                            wishes,
+                        });
                     } finally {
                         s.applying = false;
                     }
-                    reminders.forEach((entry) => logs.reminders.accept(entry));
-                    hiddenItems.forEach((entry) => logs.hidden.accept(entry));
                 }
                 if (positions.length || favorites.length)
                     await update((d) =>
@@ -381,6 +343,7 @@ export function useWatchSync(
             onTrackPreferences(settled),
             onRemindersChange(settled),
             onHiddenChange(settled),
+            onWishesChange(settled),
             onChannelOrder(settled),
             onEpisodeCounts(settled),
         ];

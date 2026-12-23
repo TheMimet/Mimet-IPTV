@@ -32,7 +32,7 @@ import { ControlsStreamStats } from './controls-stream-stats';
 import { ControlsSurface } from './controls-surface';
 import { ControlsTimeline } from './controls-timeline';
 import { ControlsTimelineLabel } from './controls-timeline-label';
-import { ControlsTransport } from './controls-transport';
+import { canSkip, ControlsTransport } from './controls-transport';
 import { ControlsUpNext } from './controls-up-next';
 import { ControlsVisibility } from './controls-visibility';
 import {
@@ -201,6 +201,7 @@ export class PlayerControlsComponent implements OnDestroy {
         settingsOpen: this.settings.isOpen,
         segments: this.timelineSegments,
     });
+    readonly canSkip = computed(() => canSkip(this.controller()));
     private readonly controllerVolume = computed(() => this.state().volume);
     readonly timeline = new ControlsTimeline(this.state, this.timelineSegments);
     readonly timelineLabel = new ControlsTimelineLabel({
@@ -258,7 +259,7 @@ export class PlayerControlsComponent implements OnDestroy {
             isAvailable: () => this.shortcutsEnabled() && this.showControls(),
             hostElement: () => this.host,
             canTogglePaused: () => this.vm.canTogglePlay(),
-            canSeek: () => this.capabilities().seek && this.state().canSeek,
+            canSeek: () => this.canSkip(),
             canAdjustVolume: () => this.capabilities().volume,
             canToggleFullscreen: () => this.vm.canFullscreen(),
             captureInlineEscape: true,

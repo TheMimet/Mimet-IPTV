@@ -140,6 +140,12 @@
                     (pressed)="heroPresenter.openTrailer()"
                 />
             }
+            <app-mimet-season-wish
+                [seriesId]="item.series_id"
+                [title]="item.info.name"
+                [poster]="item.info.cover"
+                [episodes]="item.episodes"
+            />
             <app-detail-icon-button
                 [label]="
                     (isFavorite()

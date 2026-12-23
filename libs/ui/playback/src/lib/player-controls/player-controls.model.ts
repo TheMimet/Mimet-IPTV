@@ -33,6 +33,8 @@ export interface PlayerControlsCapabilities {
      * enables it for live MPEG-TS only.
      */
     liveEdge: boolean;
+    /** Mimet: a live channel can go back inside what the engine still holds. */
+    liveRewind: boolean;
 }
 
 // Canonical shape lives in @iptvnator/shared/interfaces so the Electron main
@@ -113,6 +115,8 @@ export interface PlayerControlsState {
     positionSeconds: number;
     durationSeconds: number | null;
     isLive: boolean;
+    /** Mimet: how far a paused or rewound channel is behind; null near live. */
+    behindLiveSeconds?: number | null;
     canSeek: boolean;
     volume: number; // 0..1
     audioTracks: PlayerTrack[];

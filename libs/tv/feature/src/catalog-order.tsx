@@ -45,6 +45,7 @@ export function CatalogOrder({
                 }}
                 options={[
                     { value: 'recent', label: 'Recently added' },
+                    { value: 'rating', label: 'Puana göre' },
                     { value: 'title', label: 'Title · A–Z' },
                     { value: 'provider', label: 'Provider order' },
                 ]}
@@ -54,11 +55,14 @@ export function CatalogOrder({
 }
 export function CatalogSortNotice({ tv }: { tv: TvModel }) {
     const kind = tv.route.kind;
-    if (
-        (kind !== 'movie' && kind !== 'series') ||
-        tv.data.catalogSort[kind] !== 'recent'
-    )
-        return null;
+    if (kind !== 'movie' && kind !== 'series') return null;
+    if (tv.data.catalogSort[kind] === 'rating')
+        return (
+            <p class="muted">
+                Kaynağının verdiği puana göre sıralı; puanı olmayanlar sonda.
+            </p>
+        );
+    if (tv.data.catalogSort[kind] !== 'recent') return null;
     const provider = tv.data.sources.find(
         (s) => s.id === tv.data.activeId
     )?.provider;

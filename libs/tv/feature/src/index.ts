@@ -31,3 +31,12 @@ export {
     applyHome as applySyncedHome,
     homeEntries as syncedHomeEntries,
 } from './watch-sync-home';
+export { loadMatches } from './todays-matches';
+export { personTitles } from './use-person-titles';
+export { checkWishes, saveWish, tvWishesDue } from './wishes';
+export { pickFilms } from './pick-films';
+export { seriesFacts } from './calendar-dialog';
+export {
+    applyLists as applySyncedLists,
+    listEntries,
+} from './watch-sync-lists';

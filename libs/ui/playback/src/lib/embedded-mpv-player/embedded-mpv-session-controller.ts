@@ -16,6 +16,7 @@ import {
     ResolvedPortalPlayback,
     watchEmbeddedMpvSupport,
 } from '@iptvnator/shared/interfaces';
+import { isLiveMpvPlayback } from './embedded-mpv-live-edge';
 import { TranslateService } from '@ngx-translate/core';
 import { EmbeddedMpvCommandRunner } from './embedded-mpv-command-runner';
 import { measureBounds } from './embedded-mpv-format.utils';
@@ -257,7 +258,8 @@ export class EmbeddedMpvSessionController {
                 measureBounds(host),
                 playback.title,
                 initialVolume,
-                subtitlesOff
+                subtitlesOff,
+                isLiveMpvPlayback(playback)
             );
 
             if (disposed) {

@@ -108,11 +108,12 @@ handleEmbeddedMpv(
         bounds: EmbeddedMpvBounds,
         title?: string,
         initialVolume?: number,
-        subtitlesOff?: boolean
+        subtitlesOff?: boolean,
+        live?: boolean
     ) => {
         // Apply an explicit Off at initialization; async sid and loadfile
         // commands can run out of order in libmpv.
-        const options = readEmbeddedMpvSessionOptions();
+        const options = readEmbeddedMpvSessionOptions(live === true);
         return getService().createSession(
             bounds,
             title,

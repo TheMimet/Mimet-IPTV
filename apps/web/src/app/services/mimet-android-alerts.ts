@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { PORTAL_PLAYBACK_POSITIONS } from '@iptvnator/portal/shared/util/tokens';
 import {
     ANDROID_OPEN_EVENT,
+    androidWidgetPage,
     postToAndroid,
     setAndroidDownloadResume,
 } from '@iptvnator/services';
@@ -56,7 +57,8 @@ export const resumeSeconds = (
 /**
  * Mimet: the web half of the Android app's notifications and downloads.
  * Hands the reminders over, so Android can tell about them while the app
- * is closed, and opens the page a tapped notification asks for.
+ * is closed, and opens the page a tapped notification
+ * or the home screen widget asks for.
  */
 export class MimetAndroidAlerts {
     private readonly router = inject(Router);
@@ -94,8 +96,13 @@ export class MimetAndroidAlerts {
             window.iptvnatorAndroidOpen = undefined;
             if (typeof address !== 'string') return;
             const channel = reminderChannel(address);
+            const page = androidWidgetPage(window.localStorage, address);
             this.zone.run(() => {
-                if (channel) void reminders.open(channel);
+                if (page)
+                    void this.router.navigate(page.link, {
+                        state: page.state,
+                    });
+                else if (channel) void reminders.open(channel);
                 else void this.router.navigateByUrl(address);
             });
         };

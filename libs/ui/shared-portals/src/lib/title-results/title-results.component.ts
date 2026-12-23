@@ -10,6 +10,8 @@ import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActorCrewJob } from '@iptvnator/services';
+import { titleWish, type Wish } from '@iptvnator/shared/interfaces';
+import { MimetWishButtonComponent } from './mimet-wish-button.component';
 
 /**
  * One entry of the shared title-results grid (actor filmography, Discover
@@ -41,7 +43,12 @@ export type TitleResultsScope = 'portal' | 'global';
  */
 @Component({
     selector: 'app-title-results',
-    imports: [MatIcon, MatProgressSpinnerModule, TranslatePipe],
+    imports: [
+        MatIcon,
+        MatProgressSpinnerModule,
+        MimetWishButtonComponent,
+        TranslatePipe,
+    ],
     templateUrl: './title-results.component.html',
     styleUrls: ['./title-results.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +65,9 @@ export class TitleResultsComponent<T extends TitleResultItem> {
     readonly scope = input<TitleResultsScope>('portal');
     readonly emptyMessageKey = input('XTREAM.ACTOR_NO_RESULTS');
 
+    /** Mimet: offers "tell me when it arrives" under unavailable titles. */
+    readonly canAwait = input(false);
+
     readonly itemClicked = output<T>();
     readonly scopeChanged = output<TitleResultsScope>();
 
@@ -68,6 +78,19 @@ export class TitleResultsComponent<T extends TitleResultItem> {
         return job === 'Creator'
             ? 'XTREAM.CREW_JOB_CREATOR'
             : 'XTREAM.CREW_JOB_DIRECTOR';
+    }
+
+    wishOf(item: T & { originalTitle?: string | null }): Wish | null {
+        return titleWish(
+            item.mediaType === 'movie' ? 'movie' : 'series',
+            [item.title, item.originalTitle],
+            {
+                tmdbId: item.tmdbId,
+                year: item.year ?? undefined,
+                poster: item.posterUrl ?? undefined,
+            },
+            Date.now()
+        );
     }
 
     /**

@@ -234,6 +234,10 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         () =>
             !this.isLivePlayback() && (this.session()?.durationSeconds ?? 0) > 0
     );
+    /** Mimet: the ±10 s buttons also go back inside a live channel's buffer. */
+    readonly canSkip = computed(
+        () => this.canSeek() || this.sharedControls.capabilities().liveRewind
+    );
     readonly canFullscreen = computed(
         () =>
             typeof document !== 'undefined' &&
@@ -751,7 +755,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
     async seekBy(deltaSeconds: number): Promise<void> {
         this.legacyInteractions.revealControls();
-        const ok = await this.controller.seekBy(deltaSeconds);
+        const ok = await this.sharedControls.seekBy(deltaSeconds);
         if (ok) {
             this.feedback.flash(
                 deltaSeconds >= 0 ? 'forward_10' : 'replay_10',

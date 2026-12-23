@@ -3,6 +3,8 @@
  * settings) and how their sealed values are read. Plain ES2015: runs on the
  * LG TV (Chromium 53) too. See watch-sync.ts.
  */
+import { isWishKey } from './wish-list';
+
 /** What another device needs to list and open a favorite. */
 export interface WatchSyncFavoriteMeta {
     kind: 'movie' | 'series' | 'live';
@@ -19,7 +21,8 @@ export type WatchSyncKeyClass =
     | 'reminder'
     | 'hidden'
     | 'order'
-    | 'episodes';
+    | 'episodes'
+    | 'wish';
 
 /** The viewer's own order of the favorite channels. */
 export const SYNC_CHANNEL_ORDER = 'o:live';
@@ -33,6 +36,7 @@ export function watchSyncKeyClass(key: string): WatchSyncKeyClass | null {
     if (/^r:[A-Za-z0-9_-]{1,40}\.\d{1,10}$/.test(text)) return 'reminder';
     if (text === SYNC_CHANNEL_ORDER) return 'order';
     if (/^n:\d{1,12}$/.test(text)) return 'episodes';
+    if (isWishKey(text)) return 'wish';
     if (/^h[lvsc]:[A-Za-z0-9_.:-]{1,64}$/.test(text)) return 'hidden';
     return null;
 }

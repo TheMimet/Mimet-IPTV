@@ -55,6 +55,8 @@ test('a downloaded Xtream list keeps only the fields the TV reads from a list', 
             year: '2020',
             releaseDate: '2020-02-02',
             tmdb_id: '123',
+            // Mimet: the list can be sorted by it.
+            rating: '7.1',
             stream_icon: art('poster'),
             backdrop_path: art('one'),
             genre: 'Drama',

@@ -39,6 +39,7 @@ import {
     reminderMeta,
     type ProgramReminder,
 } from './program-reminders';
+import { wishFromSync, wishMeta, type Wish } from './wish-list';
 export * from './watch-sync-keys';
 export * from './watch-sync-log';
 
@@ -122,6 +123,8 @@ export interface WatchSyncEntry {
     favorite?: WatchSyncFavoriteMeta;
     /** Programme reminder (`r:` keys), travels sealed. */
     reminder?: ProgramReminder;
+    /** Awaited title (`w:` keys), travels sealed. */
+    wish?: Wish;
     /** Setting value (travels sealed). */
     tag?: string;
 }
@@ -354,6 +357,7 @@ export class WatchSync {
                     entry.meta ||
                     entry.favorite ||
                     (entry.reminder ? reminderMeta(entry.reminder) : undefined) ||
+                    (entry.wish ? wishMeta(entry.wish) : undefined) ||
                     (entry.tag !== undefined ? { v: entry.tag } : undefined);
                 if (sealed) item.m = sealPhoneLink(this.account.key, sealed);
                 return item;
@@ -436,6 +440,14 @@ export class WatchSync {
                       )
                     : null;
                 if (reminder) remote.reminder = reminder;
+            }
+            if (kind === 'wish' && remote.watched && item.m) {
+                const wish = wishFromSync(
+                    item.k,
+                    openPhoneLink(this.account.key, item.m),
+                    remote.updated
+                );
+                if (wish) remote.wish = wish;
             }
             apply.push(remote);
         }

@@ -139,6 +139,10 @@
                     }
                 </div>
             }
+            <app-mimet-tools
+                [playlistId]="activeSource()!._id"
+                [series]="followed()"
+            />
             @if (continueRow().length > 0) {
                 <lib-cinema-row
                     [label]="'MIMET_HOME.CONTINUE' | translate"

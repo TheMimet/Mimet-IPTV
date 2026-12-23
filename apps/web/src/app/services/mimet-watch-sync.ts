@@ -14,6 +14,7 @@ import {
     watchSyncKeyClass,
     watchSyncEndpoint,
     watchSyncAccount,
+    wishSyncEntries,
     type Playlist,
     type WatchSyncAccount,
     type WatchSyncEntry,
@@ -48,6 +49,7 @@ import {
 import {
     applyHiddenToPlaylists,
     applyReminderEntries,
+    applyWishEntries,
     hiddenEntries,
     reminderEntries,
 } from './mimet-sync-lists';
@@ -112,6 +114,7 @@ export class MimetWatchSync {
             hidden: WatchSyncLog;
             order: WatchSyncLog;
             episodes: WatchSyncLog;
+            wishes: WatchSyncLog;
         }
     >();
     private running = false;
@@ -187,6 +190,7 @@ export class MimetWatchSync {
                 hidden: log('hid'),
                 order: log('ord'),
                 episodes: log('epi'),
+                wishes: log('wis'),
             };
             this.logs.set(group.account.id, logs);
         }
@@ -216,6 +220,7 @@ export class MimetWatchSync {
             episodeEntries(window.localStorage, group.playlists, logs.episodes),
             settingEntries(window.localStorage, this.settings, logs.settings),
             reminderEntries(logs.reminders),
+            wishSyncEntries(window.localStorage, logs.wishes),
             hidden
         );
     }
@@ -297,6 +302,10 @@ export class MimetWatchSync {
                 if (moved.length) await this.apply(group, moved);
                 await this.applyExtras(group, of('favorite'), of('setting'));
                 await this.applyLists(group, of('reminder'), of('hidden'));
+                const wishes = of('wish');
+                applyWishEntries(wishes);
+                const { wishes: log } = this.logsFor(group);
+                wishes.forEach((entry) => log.accept(entry));
                 await this.applyHome(group, of('order'), of('episodes'));
             }
         } catch (error) {

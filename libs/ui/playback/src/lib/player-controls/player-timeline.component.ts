@@ -44,6 +44,8 @@ export class PlayerTimelineComponent {
     /** Seeking is possible right now. */
     readonly canSeek = input(false);
     readonly isLive = input(false);
+    /** Seconds behind the broadcast after a pause or rewind. */
+    readonly behindLive = input<number | null>(null);
     /** `−7:03`, or null without a finite duration. */
     readonly remaining = input<string | null>(null);
     readonly recordingStatus = input<string | null>(null);

@@ -16,7 +16,7 @@ import {
     identity,
     withSeriesContext,
 } from '@iptvnator/tv/util';
-import { catchupAddress, xtreamGuide } from './xtream-guide';
+import { catchupAddress, xtreamDaySchedule, xtreamGuide } from './xtream-guide';
 import type { XtreamVodDetails } from '@iptvnator/shared/interfaces';
 import type { ProviderGateway } from './gateway';
 import { validList, type CatalogCache } from './catalog-cache';
@@ -365,6 +365,9 @@ export class XtreamProvider implements ProviderClient {
     }
     epg(item: Media, signal: AbortSignal) {
         return xtreamGuide(this.client, item, signal);
+    }
+    daySchedule(item: Media, signal: AbortSignal) {
+        return xtreamDaySchedule(this.client, item, signal);
     }
     async resolve(item: Media, signal: AbortSignal) {
         const catchup = catchupAddress(this.client, item);

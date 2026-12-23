@@ -7,10 +7,7 @@ import {
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { registerWorkspaceBack } from '@iptvnator/portal/shared/data-access';
-import {
-    ActorFilmographyCredit,
-    ActorProfile,
-} from '@iptvnator/services';
+import { ActorFilmographyCredit, ActorProfile } from '@iptvnator/services';
 import {
     TitleResultsComponent,
     TitleResultsScope,
@@ -31,11 +28,7 @@ export type ActorViewScope = TitleResultsScope;
 
 @Component({
     selector: 'app-actor-view',
-    imports: [
-        MatProgressSpinnerModule,
-        TranslatePipe,
-        TitleResultsComponent,
-    ],
+    imports: [MatProgressSpinnerModule, TranslatePipe, TitleResultsComponent],
     templateUrl: './actor-view.component.html',
     styleUrls: ['./actor-view.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +44,9 @@ export class ActorViewComponent {
     /** Shows the this-portal/all-portals scope switch (Electron only) */
     readonly showScopeToggle = input(false);
     readonly scope = input<ActorViewScope>('portal');
+
+    /** Mimet: offers "tell me when it arrives" under unavailable titles. */
+    readonly canAwait = input(false);
 
     readonly itemClicked = output<ActorViewItem>();
     /** The workspace header's Back on this page. */
