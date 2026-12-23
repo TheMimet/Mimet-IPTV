@@ -147,6 +147,11 @@ export interface VodSourceCandidate {
      * reach it).
      */
     categoryLanguage?: string | null;
+    /**
+     * Mimet: the category a copy inside the playlist on screen sits in. Copies
+     * often share one title, and then this is all that tells them apart.
+     */
+    categoryName?: string | null;
 
     /** ISO timestamp of the last failed playback attempt, if any. */
     lastFailedAt?: string;

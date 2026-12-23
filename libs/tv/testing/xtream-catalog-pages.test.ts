@@ -131,10 +131,15 @@ test('Xtream catalog pages reuse the row order and expand only the requested pag
     const { client, store, reads } = provider();
     const signal = new AbortController().signal;
     const first = await client.catalog('movie', '', 0, '', signal, 'title');
-    assert.equal(reads.artwork, 60, 'only page one reads artwork');
+    assert.equal(
+        reads.artwork,
+        rows.length + 60,
+        'each poster is compared once to join copies, then page one shows its own'
+    );
     reads.title = 0;
+    reads.artwork = 0;
     const second = await client.catalog('movie', '', 1, '', signal, 'title');
-    assert.equal(reads.artwork, 120);
+    assert.equal(reads.artwork, 60, 'page two reads only its own artwork');
     assert.equal(reads.title, 60, 'page two reads titles only for its items');
     assert.notEqual(second.items[0].id, first.items[0].id);
     assert.equal(store.reads, 1, 'the list is loaded once');
@@ -227,7 +232,11 @@ test('Xtream keeps the last categories when the provider answers them with a pag
     stale();
     assert.deepEqual(await names(), [], 'an empty list is an answer');
     setCategories([{ category_id: '9', category_name: 'New' }]);
-    assert.deepEqual(await names(), [], 'a fresh answer is reused for ten minutes');
+    assert.deepEqual(
+        await names(),
+        [],
+        'a fresh answer is reused for ten minutes'
+    );
 });
 
 test('an updated Xtream list lets the replaced one go', async () => {

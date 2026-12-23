@@ -384,6 +384,15 @@
     font-size: 25px;
     white-space: nowrap;
 }
+/* A film's copies: the name first, what tells it apart below. */
+.film-versions {
+    white-space: nowrap;
+}
+.tv-card-options small {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--tv-type-meta);
+}
 
 /* Actors above the search results */
 .search-people {

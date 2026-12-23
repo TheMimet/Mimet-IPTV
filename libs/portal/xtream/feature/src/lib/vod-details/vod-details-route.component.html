@@ -159,6 +159,25 @@
             }
         }
     }
+    <!-- Mimet: lists show a film once, so its versions are offered here. -->
+    @if (multiSource.hasAlternatives()) {
+        <app-vod-sources-chip
+            variant="secondary"
+            data-testid="vod-versions"
+            [sources]="multiSource.sources()"
+            [title]="multiSourceTitle()"
+            [count]="multiSource.sources().length"
+            [matchKind]="multiSource.matchKind()"
+            [autoFailoverEnabled]="multiSource.autoFailoverEnabled()"
+            [autoFailoverSupported]="autoFailoverSupported()"
+            [showPin]="isElectron()"
+            [playbackLive]="playbackLive()"
+            (playRequested)="playFromSource($event)"
+            (pinRequested)="pinSource($event)"
+            (checkRequested)="checkSource($event)"
+            (autoFailoverToggled)="setAutoFailover($event)"
+        />
+    }
     <app-vod-more-menu
         [tmdbMatch]="tmdbMatch()"
         [sections]="menu.sections()"

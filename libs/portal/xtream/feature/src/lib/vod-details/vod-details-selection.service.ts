@@ -8,6 +8,7 @@ import {
     XtreamStore,
 } from '@iptvnator/portal/xtream/data-access';
 import {
+    extractYear,
     getXtreamVodInfo,
     XtreamCategory,
     XtreamVodDetails,
@@ -18,6 +19,7 @@ import {
     hasUsableXtreamVodMetadata,
 } from './vod-details-fallback.util';
 import { resolveVodMultiSourceMovie } from './vod-multi-source-identity';
+import { findPlaylistCopies } from './vod-playlist-copies';
 
 type XtreamVodIdentityItem = XtreamVodDetails & {
     readonly id?: number | string;
@@ -166,7 +168,7 @@ export class VodDetailsSelectionService {
             category_name?: string;
         } | null;
 
-        return resolveVodMultiSourceMovie({
+        const movie = resolveVodMultiSourceMovie({
             playlistId: this.xtreamStore.currentPlaylist()?.id,
             // `title` is the alias the Xtream data source actually writes
             // (createPlaylist maps name -> title), so reading only `name`
@@ -180,6 +182,28 @@ export class VodDetailsSelectionService {
             containerExtension:
                 this.selectedItem()?.movie_data?.container_extension,
             categoryName: category?.name ?? category?.category_name ?? null,
+        });
+        return movie && { ...movie, copies: this.playlistCopies() };
+    });
+    /** Mimet: other copies of this film in the same playlist, see there. */
+    private readonly playlistCopies = computed(() => {
+        const item = this.selectedCatalogItem();
+        const playlist = this.xtreamStore.currentPlaylist();
+        const title = item?.title ?? item?.name;
+        if (!item || !playlist || !title) return [];
+        return findPlaylistCopies({
+            playlistId: playlist.id,
+            playlistName: playlist.name ?? playlist.title ?? playlist.id,
+            contentId: this.selectedVodId(),
+            title,
+            poster: item.poster_url ?? item.stream_icon,
+            year: extractYear(this.selectedVodInfo()?.releasedate),
+            // Never a copy from a category the user hid.
+            streams:
+                this.xtreamStore.vodStreamsPlaylistId() === playlist.id
+                    ? this.xtreamStore.getVisibleContentByType()('vod')
+                    : [],
+            categories: this.scopedVodCategories(),
         });
     });
     readonly selectedVodInfo = computed(() => {

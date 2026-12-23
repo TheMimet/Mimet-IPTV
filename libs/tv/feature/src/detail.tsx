@@ -17,6 +17,7 @@ import {
 } from '@iptvnator/tv/util';
 import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
+import { FilmVersions } from './film-versions';
 import { openTrailer } from './trailer';
 import { SeasonWishButton } from './wish-buttons';
 import { useEpisodeMetadata } from './use-episode-metadata';
@@ -167,6 +168,7 @@ export function Detail({
                                 ▶ Fragman
                             </button>
                         ) : null}
+                        <FilmVersions tv={tv} item={item} />
                         <SeasonWishButton
                             item={item}
                             episodes={tv.episodes}

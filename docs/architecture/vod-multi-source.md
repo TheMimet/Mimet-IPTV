@@ -13,7 +13,7 @@ current source is dead, serves an unsupported codec, or buffers badly.
 | ------------- | ------------------------------------------------------------------------------------------------- |
 | Source types  | **Xtream ↔ Xtream only**                                                                          |
 | Content       | Movies only — series are not offered a source chip                                                |
-| Environment   | **Electron only** — the chip renders nothing in the PWA                                           |
+| Environment   | Other playlists: **Electron only**. Versions in the same playlist: every build (see below)        |
 | Auto-failover | Opt-in, **off by default** (`Settings.vodAutoFailover`); offered only on the built-in web players |
 | Pin scope     | Per movie (a global portal priority is out of scope)                                              |
 | Stream probe  | HEAD → reachable + latency, sent with the playlist's own playback headers. **No codec probing**   |
@@ -32,6 +32,24 @@ nothing about the other.
 `provenance: 'probe'` means reachability and latency only. There is deliberately
 no feature flag for codec probing: it would gate a code path with no binary
 behind it.
+
+## Versions in the same playlist
+
+Film lists show each film once (`film-copies.util.ts` decides what one film is:
+same name after quality and language tags are removed, different years stay
+apart, or same poster and year). The copies hidden behind a card are offered on
+the film's page by the same sources menu:
+
+- PC and phone: `collapseXtreamFilms` builds the list, `findPlaylistCopies`
+  reads the copies from the loaded catalog, and the host merges them ahead of
+  what discovery finds. No database is involved, so the PWA has them too.
+  Pinning stays Electron only.
+- A card carries the furthest progress of its copies and opens the one watched
+  last. Favorites and positions stay per stream.
+- TV: `filmsOnce` joins the rows while ordering a page (lists over 2000 films
+  join only identical names, for the TV's processor) and
+  `XtreamProvider.versions` reads titles already at hand, never a download.
+- Series, live channels and cross-source search results are not collapsed.
 
 ## The honesty rule
 
@@ -714,7 +732,8 @@ indistinguishable — so the PWA cannot answer these questions honestly rather
 than merely lacking a convenience.
 
 Every entry point is gated on a bridge `typeof` check (`isAvailable`), matching
-`CatalogTitleMatchService`. In the PWA the chip renders nothing and the
+`CatalogTitleMatchService`. In the PWA the chip shows only versions
+from the same playlist and the
 auto-failover setting is hidden.
 
 ## Resuming a pinned copy

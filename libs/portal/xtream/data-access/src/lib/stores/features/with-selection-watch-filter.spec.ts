@@ -21,7 +21,9 @@ const TestStore = signalStore(
         serialStreams: [{ xtream_id: 120, category_id: '1' }],
         serialCategories: [{ category_id: '1' }],
     }),
-    withState<PlaybackPositionsState & { currentPlaylist: { id: string } | null }>({
+    withState<
+        PlaybackPositionsState & { currentPlaylist: { id: string } | null }
+    >({
         currentPlaylist: { id: 'a' },
         playbackPositions: positions,
         seriesPositions: new Map(),
@@ -144,5 +146,38 @@ describe('movie catalog watch filter', () => {
         store.resetSelection();
         expect(store.watchStateFilter()).toBeNull();
         expect(store.savedCatalogScrolls()).toEqual([]);
+    });
+    it('shows each film once, paged and filtered as one film', () => {
+        const copy = (xtream_id: number, title: string, added: number) => ({
+            xtream_id,
+            category_id: '1',
+            title,
+            rating: 8,
+            added: String(added),
+        });
+        patchState(store, {
+            vodStreams: [
+                copy(1, 'Orbit Road (2026)', 5),
+                copy(2, 'Orbit Road [TR SUB] (2026)', 9),
+                copy(3, 'Orbit Road (1990)', 7),
+                copy(4, 'Night Ferry (2026)', 8),
+                copy(5, 'Orbit Road (2026)', 6),
+            ],
+            playbackPositions: new Map([['vod_1', watched(1)]]),
+        });
+        const shown = () =>
+            store.getPaginatedContent().map((row) => row.xtream_id);
+        expect(shown()).toEqual([2, 4, 3]);
+        expect(
+            store
+                .filmCopies()
+                .get(2)
+                ?.map((row) => row.xtream_id)
+        ).toEqual([2, 5, 1]);
+        // The oldest copy was watched, so the film is.
+        store.setWatchStateFilter('watched');
+        expect(shown()).toEqual([2]);
+        store.setWatchStateFilter('unwatched');
+        expect(shown()).toEqual([4, 3]);
     });
 });

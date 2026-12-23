@@ -11,7 +11,10 @@ import {
     ContentCardComponent,
     ContentRailShellComponent,
 } from '@iptvnator/portal/shared/ui';
-import { toXtreamRecentlyAddedTimestamp } from '@iptvnator/shared/interfaces';
+import {
+    toXtreamRecentlyAddedTimestamp,
+    uniqueFilms,
+} from '@iptvnator/shared/interfaces';
 import { XtreamStore } from '@iptvnator/portal/xtream/data-access';
 import { ContentType } from '@iptvnator/portal/xtream/data-access';
 
@@ -34,6 +37,8 @@ interface RecentlyAddedItem {
 // scroll without taking the whole viewport.
 const SKELETON_CARDS_PER_RAIL = [1, 2, 3, 4, 5, 6] as const;
 const RECENTLY_ADDED_ITEMS_LIMIT = 30;
+/** Providers list a film up to a dozen times; look this far for 30 films. */
+const COPIES_LOOKED_THROUGH = 20;
 
 @Component({
     selector: 'app-recently-added',
@@ -59,7 +64,14 @@ export class RecentlyAddedComponent {
     );
     readonly recentlyAddedVod = computed(() =>
         this.getRecentlyAdded(
-            this.getVisibleContentByType('vod') as RecentlyAddedItem[]
+            this.getVisibleContentByType('vod') as RecentlyAddedItem[],
+            false,
+            // Mimet: copies of one film take one place.
+            (items) =>
+                uniqueFilms(items, (item) => ({
+                    title: item.title ?? item.name ?? '',
+                    poster: item.poster_url ?? item.stream_icon,
+                }))
         )
     );
     readonly recentlyAddedSeries = computed(() =>
@@ -130,11 +142,12 @@ export class RecentlyAddedComponent {
 
     private getRecentlyAdded<T extends RecentlyAddedItem>(
         items: T[],
-        isSeries = false
+        isSeries = false,
+        unique: (newest: T[]) => T[] = (newest) => newest
     ): T[] {
         const nowMs = Date.now();
 
-        return items
+        const newest = items
             .map((item) => ({
                 item,
                 sortTimestamp: this.getSortTimestamp(item, isSeries, nowMs),
@@ -143,8 +156,9 @@ export class RecentlyAddedComponent {
             .sort((a, b) => {
                 return b.sortTimestamp - a.sortTimestamp;
             })
-            .slice(0, RECENTLY_ADDED_ITEMS_LIMIT)
+            .slice(0, RECENTLY_ADDED_ITEMS_LIMIT * COPIES_LOOKED_THROUGH)
             .map(({ item }) => item);
+        return unique(newest).slice(0, RECENTLY_ADDED_ITEMS_LIMIT);
     }
 
     getDate(item: RecentlyAddedItem, isSeries = false): number {

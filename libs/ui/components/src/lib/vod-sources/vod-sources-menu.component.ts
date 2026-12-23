@@ -156,14 +156,16 @@ export class VodSourcesMenuComponent {
      */
     readonly groups = computed(() => groupVodSources(this.visibleSources()));
 
-    private readonly expanded = signal<ReadonlySet<string>>(new Set());
+    private readonly toggled = signal<ReadonlySet<string>>(new Set());
 
     isExpanded(key: string): boolean {
-        return this.expanded().has(key);
+        // Mimet: a lone source's copies are what the menu was opened for.
+        const open = this.groups().length === 1;
+        return this.toggled().has(key) !== open;
     }
 
     toggleGroup(key: string): void {
-        this.expanded.update((keys) => {
+        this.toggled.update((keys) => {
             const next = new Set(keys);
             if (!next.delete(key)) {
                 next.add(key);

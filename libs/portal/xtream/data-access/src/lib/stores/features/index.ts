@@ -6,3 +6,10 @@ export * from './with-portal.feature';
 export * from './with-search.feature';
 export * from './with-selection.feature';
 export * from './with-tmdb-episode-metadata.feature';
+export type { XtreamSelectionItem } from './with-selection.models';
+export {
+    lastWatchedXtreamCopy,
+    readXtreamFilm,
+    xtreamCopyIds,
+} from './xtream-film-copies';
+export { furthestVodPosition } from './xtream-vod-watch-filter';

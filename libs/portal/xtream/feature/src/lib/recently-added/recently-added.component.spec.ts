@@ -144,6 +144,31 @@ describe('RecentlyAddedComponent', () => {
         expect(titles).not.toContain('Future Provider Item');
     });
 
+    it('shows a film once however many copies arrived, and leaves series alone', () => {
+        const copies = ['Orbit Road (2026)', 'Orbit Road [TR SUB] (2026)'];
+        store.vodStreams.set([
+            ...Array.from({ length: 40 }, (_, index) =>
+                createItem(index + 1, { title: copies[index % 2] })
+            ),
+            createItem(90, {
+                title: 'Night Ferry (2026)',
+                added: toEpochSeconds('2026-05-17T00:00:00.000Z'),
+            }),
+        ]);
+        store.serialStreams.set([
+            createItem(1, { title: 'Same Show' }),
+            createItem(2, { title: 'Same Show' }),
+        ]);
+        const component = TestBed.runInInjectionContext(
+            () => new RecentlyAddedComponent()
+        );
+        expect(component.recentlyAddedVod().map((item) => item.title)).toEqual([
+            'Orbit Road (2026)',
+            'Night Ferry (2026)',
+        ]);
+        expect(component.recentlyAddedSeries()).toHaveLength(2);
+    });
+
     it('updates all recently added rails when category visibility changes', () => {
         const visibleLive = createItem(1, { title: 'Visible Live' });
         const hiddenLive = createItem(2, {

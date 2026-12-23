@@ -1,4 +1,4 @@
-import type { Media } from '@iptvnator/tv/util';
+import { artwork, rows, text, type Media } from '@iptvnator/tv/util';
 type Row = Record<string, unknown>;
 
 /**
@@ -100,3 +100,14 @@ export async function episodeExtension(
     const ext = match ? match.raw['container_extension'] : undefined;
     return ext === undefined || ext === null ? '' : String(ext);
 }
+
+/** Categories as a list offers them: id and name only. */
+export const categoryChoices = (categories: unknown) =>
+    rows(categories).map((r) => ({
+        id: text(r.category_id),
+        name: text(r.category_name),
+    }));
+
+/** Providers send one picture or a list of them; the first is shown. */
+export const firstArtwork = (value: unknown) =>
+    artwork(Array.isArray(value) ? value[0] : value);

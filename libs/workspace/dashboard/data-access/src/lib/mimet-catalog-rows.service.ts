@@ -5,12 +5,7 @@ import {
     type XtreamCategoryFromDb,
     type XtreamContentItem,
 } from '@iptvnator/portal/xtream/data-access';
-import {
-    addedSeconds,
-    MIMET_ROW_ITEM_LIMIT,
-    toMimetRowItem,
-    type MimetCatalogRow,
-} from './mimet-catalog-row.util';
+import { newestRowItems, type MimetCatalogRow } from './mimet-catalog-row.util';
 import { readMimetPhoneRows } from './mimet-phone-rows';
 import { MimetPopularRowsService } from './mimet-popular-rows.service';
 
@@ -18,12 +13,6 @@ const MOVIE_ROW_LIMIT = 8;
 const SERIES_ROW_LIMIT = 6;
 /** Categories smaller than this make a thin row; skip them. */
 const MIN_ROW_SIZE = 4;
-
-function newestFirst(items: readonly XtreamContentItem[]): XtreamContentItem[] {
-    return [...items].sort(
-        (a, b) => addedSeconds(b.added) - addedSeconds(a.added)
-    );
-}
 
 /** The newest titles of the visible categories, as one row. */
 export function buildMimetNewestRow(
@@ -36,11 +25,10 @@ export function buildMimetNewestRow(
             .filter((category) => !category.hidden && !category.locked)
             .map((category) => String(category.id))
     );
-    const items = newestFirst(
+    const items = newestRowItems(
+        kind,
         content.filter((item) => visible.has(String(item.category_id)))
-    )
-        .slice(0, MIMET_ROW_ITEM_LIMIT)
-        .map(toMimetRowItem);
+    );
     return items.length >= MIN_ROW_SIZE
         ? { key: `newest:${kind}`, kind, title: '', newest: true, items }
         : null;
@@ -68,16 +56,17 @@ export function buildMimetCatalogRows(
     for (const category of categories) {
         if (rows.length >= rowLimit) break;
         if (category.hidden || category.locked) continue;
-        const items = byCategory.get(String(category.id)) ?? [];
+        const items = newestRowItems(
+            kind,
+            byCategory.get(String(category.id)) ?? []
+        );
         if (items.length < MIN_ROW_SIZE) continue;
         rows.push({
             key: `${kind}:${category.id}`,
             kind,
             title: category.name,
             newest: false,
-            items: newestFirst(items)
-                .slice(0, MIMET_ROW_ITEM_LIMIT)
-                .map(toMimetRowItem),
+            items,
         });
     }
     return rows;
