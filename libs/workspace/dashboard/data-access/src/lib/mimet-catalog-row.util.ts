@@ -1,4 +1,5 @@
 import type { XtreamContentItem } from '@iptvnator/portal/xtream/data-access';
+import { uniqueFilms } from '@iptvnator/shared/interfaces';
 
 /** One title on a category row of the Mimet start screen. */
 export interface MimetCatalogRowItem {
@@ -26,6 +27,27 @@ export const MIMET_ROW_ITEM_LIMIT = 24;
 export function addedSeconds(value: string | null | undefined): number {
     const seconds = Number(value);
     return Number.isFinite(seconds) ? seconds : 0;
+}
+
+/** Providers list a film up to a dozen times; look this far for a full row. */
+const COPIES_LOOKED_THROUGH = 20;
+
+/** The newest titles of a row; copies of one film take one place. */
+export function newestRowItems(
+    kind: 'movie' | 'series',
+    content: readonly XtreamContentItem[]
+): MimetCatalogRowItem[] {
+    const newest = [...content]
+        .sort((a, b) => addedSeconds(b.added) - addedSeconds(a.added))
+        .slice(0, MIMET_ROW_ITEM_LIMIT * COPIES_LOOKED_THROUGH);
+    const shown =
+        kind === 'movie'
+            ? uniqueFilms(newest, (item) => ({
+                  title: item.title,
+                  poster: item.poster_url,
+              }))
+            : newest;
+    return shown.slice(0, MIMET_ROW_ITEM_LIMIT).map(toMimetRowItem);
 }
 
 export function toMimetRowItem(item: XtreamContentItem): MimetCatalogRowItem {

@@ -191,6 +191,9 @@ export function buildVodSourceCopyTags(
             : null;
 
     const tags: (VodSourceRowTag | null)[] = [
+        source.categoryName
+            ? { id: 'category', tone: 'neutral', text: source.categoryName }
+            : null,
         differing('quality', source.quality, primary.quality),
         differing('codec', source.codec, primary.codec),
         differing('container', source.container, primary.container),

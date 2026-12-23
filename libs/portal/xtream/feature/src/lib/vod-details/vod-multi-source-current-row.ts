@@ -34,6 +34,7 @@ export function currentSourceRow(
         matchConfidence: 'exact',
         year: movie.year ?? null,
         categoryLanguage: routeCategoryLanguage(movie),
+        categoryName: movie.categoryName ?? null,
     };
 
     return movie.metadata ? applyApiMetadata(row, movie.metadata) : row;

@@ -81,7 +81,7 @@ export class VodSourceDiscoveryService {
             });
 
             return {
-                sources: (rows ?? []).map(toCandidate),
+                sources: (rows ?? []).map(toVodSourceCandidate),
                 matchKind: 'title-year',
             };
         } catch (error) {
@@ -91,7 +91,9 @@ export class VodSourceDiscoveryService {
     }
 }
 
-function toCandidate(row: VodSourceCandidateRow): VodSourceCandidate {
+export function toVodSourceCandidate(
+    row: VodSourceCandidateRow
+): VodSourceCandidate {
     // Everything inferable at this point comes from the title string, so it is
     // all `provenance: 'parsed'`. Facts arrive later, from `get_vod_info`.
     const parsed = parseTitleMetadata(row.title);

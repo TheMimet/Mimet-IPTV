@@ -88,7 +88,19 @@ const source = (): Source => ({
     password: 'password',
 });
 const lists: Record<string, Record<string, unknown>[]> = {
-    get_vod_streams: make('vod', 300),
+    get_vod_streams: [
+        ...make('vod', 300),
+        // Three copies of one film, two of them side by side.
+        ...['Orbit Road', 'Orbit Road [TR SUB]', 'Orbit Road - TrDub'].map(
+            (name, i) => ({
+                stream_id: 901 + i,
+                name: `${name} (2026)`,
+                category_id: i < 2 ? '10' : '11',
+                container_extension: 'mkv',
+                added: String(1700000500 + i),
+            })
+        ),
+    ],
     get_series: make('series', 200),
     get_live_streams: make('live', 200),
 };
@@ -214,6 +226,18 @@ for (const service of [true, false])
         const signal = new AbortController().signal;
         await client.connect(signal);
         assert.equal(client.titlesReady?.('movie'), false, 'not gathered yet');
+
+        // One card per film; its copies come from the category on screen.
+        const newest = await client.catalog('movie', '10', 0, '', signal);
+        const orbit = newest.items.filter((m) => /Orbit/.test(m.title));
+        assert.equal(orbit.length, 1);
+        const before = asked.length;
+        const copies = await client.versions?.(orbit[0], signal);
+        assert.deepEqual(
+            copies?.map((m) => m.providerId),
+            ['901', '902']
+        );
+        assert.equal(asked.length, before, 'copies ask the provider nothing');
 
         for (const kind of ['movie', 'series', 'live'] as Kind[]) {
             assert.equal(client.listReady?.(kind), false, kind);

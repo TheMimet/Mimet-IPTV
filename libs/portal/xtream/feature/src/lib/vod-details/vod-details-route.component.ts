@@ -28,6 +28,7 @@ import {
     SimilarRailComponent,
     type SimilarRailItem,
     VodMoreMenuComponent,
+    VodSourcesChipComponent,
     favoriteIcon,
     scrollToCastCrewRow,
 } from '@iptvnator/ui/components';
@@ -104,6 +105,7 @@ import { VodMultiSourceHostService } from './vod-multi-source-host.service';
         MetaChipComponent,
         SimilarRailComponent,
         VodMoreMenuComponent,
+        VodSourcesChipComponent,
     ],
 })
 export class VodDetailsRouteComponent implements OnInit, OnDestroy {

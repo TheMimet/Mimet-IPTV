@@ -5,6 +5,7 @@ import {
 import {
     extractYear,
     releaseTagYear,
+    type VodSourceCandidate,
     type XtreamVodInfo,
     type XtreamVodStream,
 } from '@iptvnator/shared/interfaces';
@@ -36,6 +37,11 @@ export interface VodMultiSourceMovie {
      * `metadata`: it describes presentation, not which film this is.
      */
     categoryName?: string | null;
+    /**
+     * Mimet: other copies of the film in this same playlist. Part of the movie
+     * key, because the catalog they are read from can load after the page.
+     */
+    copies?: readonly VodSourceCandidate[];
 }
 
 type CatalogItem =
@@ -117,6 +123,7 @@ export function vodMultiSourceMovieKey(movie: VodMultiSourceMovie): string {
         movie.title,
         movie.year ?? '',
         movie.tmdbId ?? '',
+        ...(movie.copies ?? []).map((copy) => copy.contentId),
     ].join(':');
 }
 

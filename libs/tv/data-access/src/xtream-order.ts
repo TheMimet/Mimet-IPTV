@@ -1,3 +1,4 @@
+import { filmsOnce } from './xtream-versions';
 import { xtreamCatalogTimestamp } from '@iptvnator/portal/xtream/client';
 import {
     CatalogSort,
@@ -71,7 +72,8 @@ export class XtreamCatalogOrder {
                         : undefined,
             });
         }
-        const sorted = sortCatalog(matching, order).map(({ raw }) => raw);
+        const all = sortCatalog(matching, order).map(({ raw }) => raw);
+        const sorted = kind === 'movie' ? filmsOnce(all) : all;
         if (this.reuse && keep())
             this.orders.set(type, { key, data, order: sorted });
         return sorted;

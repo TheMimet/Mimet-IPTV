@@ -1,5 +1,6 @@
 import { Provider, Injectable, computed, inject } from '@angular/core';
 import {
+    getPortalPlaybackProgressPercent,
     PortalCatalogFacade,
     PortalCatalogItemProgress,
     PortalCatalogPlaylistMeta,
@@ -10,7 +11,12 @@ import {
     watchStateFromProgressPercent,
 } from '@iptvnator/portal/shared/util';
 import { createLogger } from '@iptvnator/portal/shared/util/logger';
-import { XtreamStore } from '@iptvnator/portal/xtream/data-access';
+import {
+    furthestVodPosition,
+    lastWatchedXtreamCopy,
+    xtreamCopyIds,
+    XtreamStore,
+} from '@iptvnator/portal/xtream/data-access';
 
 const SORT_STORAGE_KEY = 'xtream-category-sort-mode';
 
@@ -185,7 +191,18 @@ export class XtreamCatalogFacadeService implements PortalCatalogFacade<
         });
     }
 
-    selectItem(item: Record<string, unknown>): string[] | null {
+    selectItem(shown: Record<string, unknown>): string[] | null {
+        // A card can stand for several copies: open the one last watched.
+        const copies = this.xtreamStore
+            .filmCopies()
+            .get(Number(shown['xtream_id']));
+        const item: Record<string, unknown> =
+            (copies &&
+                lastWatchedXtreamCopy(
+                    copies,
+                    this.xtreamStore.playbackPositions()
+                )) ??
+            shown;
         const xtreamId = item['xtream_id'];
         if (xtreamId === undefined || xtreamId === null) {
             return null;
@@ -221,7 +238,12 @@ export class XtreamCatalogFacadeService implements PortalCatalogFacade<
             };
         }
 
-        const progress = this.xtreamStore.getProgressPercent(itemId, 'vod');
+        const progress = getPortalPlaybackProgressPercent(
+            furthestVodPosition(
+                xtreamCopyIds(this.xtreamStore.filmCopies(), itemId),
+                this.xtreamStore.playbackPositions()
+            )
+        );
         return {
             progress,
             watchState: watchStateFromProgressPercent(progress),

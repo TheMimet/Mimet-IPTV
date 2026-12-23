@@ -11,6 +11,11 @@ import { RuntimeCapabilitiesService } from '@iptvnator/services';
 import type { PortalWatchStateFilter } from '@iptvnator/portal/shared/util/tokens';
 import type { PlaybackPositionsState } from './with-playback-positions.feature';
 import { filterXtreamVodByWatchState } from './xtream-vod-watch-filter';
+import {
+    collapseXtreamFilms,
+    countXtreamFilms,
+    xtreamCopyIds,
+} from './xtream-film-copies';
 import { ContentType } from '../../xtream-state';
 import {
     CATALOG_INITIAL_WINDOW,
@@ -131,7 +136,7 @@ export function withSelection() {
                 )
             );
             const vodItemCounts = computed(() =>
-                buildCountMap(
+                countXtreamFilms(
                     (store as ParentSelectionStoreLike).vodStreams?.() || []
                 )
             );
@@ -154,9 +159,7 @@ export function withSelection() {
             const selectedTypeContentReady = computed(
                 () => selectedTypeContentState() === 'ready'
             );
-            const selectedTypeCountsReady = computed(() =>
-                selectedTypeContentReady()
-            );
+            const selectedTypeCountsReady = selectedTypeContentReady;
 
             // ---------------------------------------------------------------------------
             // Stable filter + sort intermediate.
@@ -194,8 +197,16 @@ export function withSelection() {
                 return filterBySearchTerm(filtered, searchTerm);
             });
 
+            // Mimet: a provider's copies of one film make one card.
+            const filmList = computed(() =>
+                collapseXtreamFilms(
+                    filteredAndSortedContent(),
+                    store.selectedContentType()
+                )
+            );
+
             const watchFilteredContent = computed(() => {
-                const content = filteredAndSortedContent();
+                const { items: content, copies } = filmList();
                 const filter = store.watchStateFilter();
                 if (store.selectedContentType() !== 'vod' || filter === null)
                     return content;
@@ -208,7 +219,8 @@ export function withSelection() {
                 return filterXtreamVodByWatchState(
                     content,
                     filter,
-                    store.playbackPositions()
+                    store.playbackPositions(),
+                    (id) => xtreamCopyIds(copies, id)
                 );
             });
 
@@ -242,6 +254,9 @@ export function withSelection() {
                 getVisibleContentByType: computed(
                     () => getVisibleContentForType
                 ),
+
+                /** Copies behind each shown film that has more than one. */
+                filmCopies: computed(() => filmList().copies),
 
                 /**
                  * Get the selected item by ID from content
@@ -283,9 +298,7 @@ export function withSelection() {
                  * Reuses the `filteredAndSortedContent` intermediate to avoid
                  * duplicating the filter+sort work already done for pagination.
                  */
-                selectItemsFromSelectedCategory: computed(() =>
-                    watchFilteredContent()
-                ),
+                selectItemsFromSelectedCategory: watchFilteredContent,
 
                 /**
                  * Whether the filtered list extends beyond the current render

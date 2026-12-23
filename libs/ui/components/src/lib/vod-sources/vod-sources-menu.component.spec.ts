@@ -494,13 +494,6 @@ describe('VodSourcesMenuComponent', () => {
     });
 
     describe('copies expansion', () => {
-        function expandFirstGroup(): void {
-            fixture.debugElement
-                .query(By.css('.sources-menu__variants-toggle'))
-                .nativeElement.click();
-            fixture.detectChanges();
-        }
-
         const primaryCopy = createSource({
             id: 'a:xtream:1',
             playlistId: 'a',
@@ -519,9 +512,44 @@ describe('VodSourcesMenuComponent', () => {
             container: { value: 'mp4', provenance: 'api' },
         });
 
+        it('opens the copies of a lone source at once', () => {
+            const copies = () =>
+                fixture.debugElement.queryAll(By.css('app-vod-source-copy-row'))
+                    .length;
+            render([primaryCopy, hdCopy]);
+            expect(copies()).toBe(2);
+            fixture.debugElement
+                .query(By.css('.sources-menu__variants-toggle'))
+                .nativeElement.click();
+            fixture.detectChanges();
+            expect(copies()).toBe(0);
+        });
+
+        it('keeps the copies of several sources folded', () => {
+            render([
+                primaryCopy,
+                hdCopy,
+                createSource({ id: 'b:xtream:3', playlistId: 'b' }),
+            ]);
+            expect(
+                fixture.debugElement.queryAll(By.css('app-vod-source-copy-row'))
+            ).toHaveLength(0);
+        });
+
+        it('names the category of every copy, the first one included', () => {
+            render([
+                { ...primaryCopy, categoryName: 'Subtitled films' },
+                { ...hdCopy, categoryName: 'Dubbed films' },
+            ]);
+            const text = fixture.debugElement
+                .queryAll(By.css('app-vod-source-copy-row'))
+                .map((el) => el.nativeElement.textContent);
+            expect(text[0]).toContain('Subtitled films');
+            expect(text[1]).toContain('Dubbed films');
+        });
+
         it('lists every copy with a language chip and the raw stream title', () => {
             render([primaryCopy, hdCopy]);
-            expandFirstGroup();
 
             const copies = fixture.debugElement.queryAll(
                 By.css('app-vod-source-copy-row')
@@ -549,7 +577,6 @@ describe('VodSourcesMenuComponent', () => {
 
         it('shows only tags that differ from the parent copy', () => {
             render([primaryCopy, hdCopy]);
-            expandFirstGroup();
 
             const copyTags = fixture.debugElement
                 .queryAll(By.css('app-vod-source-copy-row .source-tag'))
@@ -561,7 +588,6 @@ describe('VodSourcesMenuComponent', () => {
 
         it('marks the parent-identical copy with "same as above" instead of tags', () => {
             render([primaryCopy, hdCopy]);
-            expandFirstGroup();
 
             const sameNotes = fixture.debugElement.queryAll(
                 By.css('.copy-row__same')
@@ -578,7 +604,6 @@ describe('VodSourcesMenuComponent', () => {
                 played.push(id)
             );
             render([primaryCopy, hdCopy]);
-            expandFirstGroup();
 
             fixture.debugElement
                 .queryAll(By.css('.copy-row__action--play'))[1]

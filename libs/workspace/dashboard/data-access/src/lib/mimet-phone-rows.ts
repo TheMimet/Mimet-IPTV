@@ -3,9 +3,7 @@ import type {
     XtreamContentItem,
 } from '@iptvnator/portal/xtream/data-access';
 import {
-    addedSeconds,
-    MIMET_ROW_ITEM_LIMIT,
-    toMimetRowItem,
+    newestRowItems,
     type MimetCatalogRow,
     type MimetCatalogRowItem,
 } from './mimet-catalog-row.util';
@@ -101,7 +99,7 @@ export async function readMimetPhoneRows(
             if (!failed && (!row || now - row.at > KEEP_MS)) {
                 try {
                     const content = await request.load(kind, category.id);
-                    row = { at: now, items: phoneItems(content) };
+                    row = { at: now, items: phoneItems(kind, content) };
                 } catch {
                     // Yesterday's rows are better than none.
                     failed = true;
@@ -135,11 +133,11 @@ export async function readMimetPhoneRows(
 }
 
 function phoneItems(
+    kind: Kind,
     content: readonly XtreamContentItem[]
 ): MimetCatalogRowItem[] {
-    return [...content]
-        .sort((a, b) => addedSeconds(b.added) - addedSeconds(a.added))
-        .slice(0, MIMET_ROW_ITEM_LIMIT)
-        .map(toMimetRowItem)
-        .map((item) => ({ ...item, posterUrl: phonePoster(item.posterUrl) }));
+    return newestRowItems(kind, content).map((item) => ({
+        ...item,
+        posterUrl: phonePoster(item.posterUrl),
+    }));
 }

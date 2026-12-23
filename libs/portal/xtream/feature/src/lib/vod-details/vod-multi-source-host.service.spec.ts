@@ -131,6 +131,24 @@ describe('VodMultiSourceHostService', () => {
         );
     });
 
+    it('offers the versions in the same playlist without the desktop database', async () => {
+        discovery.isAvailable = false;
+        await loadMovie([], { ...MOVIE_A, copies: [ALT_TWO] });
+        expect(service.hasAlternatives()).toBe(true);
+        expect(rowFor(ALT_TWO.id)).toBeDefined();
+
+        await loadMovie([ALT_TWO], { ...MOVIE_B, copies: [] });
+        expect(service.hasAlternatives()).toBe(false);
+    });
+
+    it('lists a version once when the database finds it too', async () => {
+        await loadMovie([ALT_TWO, ALT_THREE], {
+            ...MOVIE_A,
+            copies: [ALT_TWO],
+        });
+        expect(service.alternativeCount()).toBe(2);
+    });
+
     it('counts only sources other than the playing one as alternatives', async () => {
         await loadMovie([]);
 

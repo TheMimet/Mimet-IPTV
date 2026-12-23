@@ -84,6 +84,38 @@ describe('buildMimetCatalogRows', () => {
     });
 });
 
+describe('copies of a film', () => {
+    const copies = [
+        ...items(1, 30).map((row) => ({ ...row, title: 'Orbit Road (2026)' })),
+        ...items(1, 5, 40),
+    ];
+
+    it('takes one place on a film row', () => {
+        const [row] = buildMimetCatalogRows(
+            'movie',
+            [category(1, 'First')],
+            copies.map((row, index) => ({
+                ...row,
+                title: index < 30 ? row.title : `Film ${index}`,
+                poster_url: '',
+            })),
+            1
+        );
+        expect(row.items).toHaveLength(6);
+        expect(new Set(row.items.map((item) => item.title)).size).toBe(6);
+    });
+
+    it('stays as listed on a series row', () => {
+        const [row] = buildMimetCatalogRows(
+            'series',
+            [category(1, 'First', { type: 'series' })],
+            copies,
+            1
+        );
+        expect(row.items).toHaveLength(MIMET_ROW_ITEM_LIMIT);
+    });
+});
+
 describe('buildMimetNewestRow', () => {
     it('takes the newest titles of visible categories only', () => {
         const row = buildMimetNewestRow(

@@ -6,8 +6,10 @@ import {
 } from '@iptvnator/portal/shared/util';
 import {
     XtreamPlaylistData,
+    XtreamSelectionItem,
     XtreamStore,
 } from '@iptvnator/portal/xtream/data-access';
+import type { PlaybackPositionData } from '@iptvnator/shared/interfaces';
 import { XtreamCatalogFacadeService } from './xtream-catalog-facade.service';
 
 const PLAYLIST_ONE: XtreamPlaylistData = {
@@ -54,6 +56,20 @@ describe('XtreamCatalogFacadeService', () => {
     const positionsPlaylistId = signal<string | null>(null);
     const currentPlaylist = signal<XtreamPlaylistData | null>(PLAYLIST_ONE);
 
+    const playbackPositions = signal(new Map<string, PlaybackPositionData>());
+    const filmCopies = signal(new Map<number, XtreamSelectionItem[]>());
+    const watchedTo = (id: number, positionSeconds: number, updatedAt = '') =>
+        [
+            `vod_${id}`,
+            {
+                contentXtreamId: id,
+                contentType: 'vod',
+                positionSeconds,
+                durationSeconds: 100,
+                updatedAt,
+            } as PlaybackPositionData,
+        ] as const;
+
     const xtreamStore = {
         selectedContentType: contentType,
         getSelectedCategory: selectedCategory,
@@ -90,12 +106,15 @@ describe('XtreamCatalogFacadeService', () => {
             minRating.set(value);
         }),
         hasSeriesProgress: jest.fn().mockReturnValue(false),
-        getProgressPercent: jest.fn().mockReturnValue(40),
+        playbackPositions,
+        filmCopies,
     };
 
     beforeEach(() => {
         localStorage.removeItem('xtream-category-sort-mode');
         contentType.set('vod');
+        playbackPositions.set(new Map());
+        filmCopies.set(new Map());
         watchStateFilter.set(null);
         positionsLoadState.set('idle');
         positionsPlaylistId.set(null);
@@ -124,7 +143,6 @@ describe('XtreamCatalogFacadeService', () => {
         xtreamStore.setContentSortMode.mockClear();
         xtreamStore.setMinRating.mockClear();
         xtreamStore.hasSeriesProgress.mockClear();
-        xtreamStore.getProgressPercent.mockClear();
 
         TestBed.configureTestingModule({
             providers: [
@@ -359,20 +377,43 @@ describe('XtreamCatalogFacadeService', () => {
         expect(xtreamStore.setMinRating).not.toHaveBeenCalled();
     });
 
+    it('lets a card stand for every copy of its film', () => {
+        const copies = [
+            { xtream_id: 1, category_id: 11, title: 'A' },
+            { xtream_id: 5, category_id: 12, title: 'A [TR SUB]' },
+        ] as XtreamSelectionItem[];
+        filmCopies.set(new Map([[1, copies]]));
+
+        selectedCategoryId.set(null);
+        expect(service.selectItem({ ...copies[0] })).toEqual(['11', '1']);
+
+        playbackPositions.set(
+            new Map([
+                watchedTo(1, 10, '2026-01-01T00:00:00Z'),
+                watchedTo(5, 95, '2026-01-02T00:00:00Z'),
+            ])
+        );
+        expect(service.getItemProgress({ xtream_id: 1 })).toEqual({
+            progress: 95,
+            watchState: 'watched',
+        });
+        expect(service.selectItem({ ...copies[0] })).toEqual(['12', '5']);
+    });
+
     it('maps movie progress and series episode rows onto one watch state', () => {
-        xtreamStore.getProgressPercent.mockReturnValue(40);
+        playbackPositions.set(new Map([watchedTo(1, 40)]));
         expect(service.getItemProgress({ xtream_id: 1 })).toEqual({
             progress: 40,
             watchState: 'in-progress',
         });
 
-        xtreamStore.getProgressPercent.mockReturnValue(95);
+        playbackPositions.set(new Map([watchedTo(1, 95)]));
         expect(service.getItemProgress({ xtream_id: 1 })).toEqual({
             progress: 95,
             watchState: 'watched',
         });
 
-        xtreamStore.getProgressPercent.mockReturnValue(0);
+        playbackPositions.set(new Map());
         expect(service.getItemProgress({ xtream_id: 1 })).toEqual({
             progress: 0,
             watchState: 'unwatched',

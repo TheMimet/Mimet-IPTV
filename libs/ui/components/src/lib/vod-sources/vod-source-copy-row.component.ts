@@ -57,7 +57,7 @@ export class VodSourceCopyRowComponent {
     readonly tags = computed(() =>
         this.isPrimaryCopy()
             ? buildVodSourceCopyTags(this.source(), this.source()).filter(
-                  (tag) => tag.id === 'probe'
+                  (tag) => tag.id === 'probe' || tag.id === 'category'
               )
             : buildVodSourceCopyTags(this.source(), this.primary())
     );

@@ -25,8 +25,14 @@ import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
 import { checkAccount } from './account-health';
 import { XtreamCatalogOrder } from './xtream-order';
-import { episodeExtension, slimXtreamRows } from './xtream-rows';
+import {
+    categoryChoices,
+    episodeExtension,
+    firstArtwork,
+    slimXtreamRows,
+} from './xtream-rows';
 import { TitleIndex, titleLines, withArtwork } from './xtream-titles';
+import { filmVersions } from './xtream-versions';
 import { walkTitles } from './xtream-walk';
 
 /** The whole list behind a kind; episodes come from their series. */
@@ -164,11 +170,7 @@ export class XtreamProvider implements ProviderClient {
             poster: artwork(raw.stream_icon ?? raw.cover),
             category: text(raw.category_id),
             categoryName,
-            backdrop: artwork(
-                Array.isArray(raw.backdrop_path)
-                    ? raw.backdrop_path[0]
-                    : raw.backdrop_path
-            ),
+            backdrop: firstArtwork(raw.backdrop_path),
             description: text(raw.plot ?? raw.description),
             year: text(raw.year ?? raw.releaseDate),
             raw,
@@ -204,10 +206,7 @@ export class XtreamProvider implements ProviderClient {
                   : this.lists.get(type, page === 0, signal),
             this.categories(type, signal),
         ]);
-        const categories = rows(categoryRows).map((r) => ({
-            id: text(r.category_id),
-            name: text(r.category_name),
-        }));
+        const categories = categoryChoices(categoryRows);
         const sorted = this.order.rows(
             type,
             data,
@@ -231,10 +230,7 @@ export class XtreamProvider implements ProviderClient {
     }
     async categoryList(kind: Kind, signal: AbortSignal) {
         const type = kind === 'movie' ? 'vod' : kind;
-        return rows(await this.categories(type, signal)).map((r) => ({
-            id: text(r.category_id),
-            name: text(r.category_name),
-        }));
+        return categoryChoices(await this.categories(type, signal));
     }
     /** Whether the whole list is at hand or can be read from the TV quickly. */
     listReady(kind: Kind) {
@@ -298,6 +294,18 @@ export class XtreamProvider implements ProviderClient {
                 : await this.lists.get(type, false, signal);
         await walkTitles(data, signal, visit, (raw) => this.media(raw, kind));
     }
+    /** Mimet: copies of a film among titles at hand; never a download. */
+    async versions(item: Media, signal: AbortSignal): Promise<Media[]> {
+        const titles =
+            this.lists.peek('vod') ??
+            (this.titles.ready('vod')
+                ? await this.titles.all('vod', signal)
+                : await this.pieces.get(`vod:${item.category}`));
+        const names = this.lists.recall('vod:categories');
+        return (await filmVersions(item, titles, names, signal)).map(
+            ({ raw, category }) => this.media(raw, 'movie', category)
+        );
+    }
     async details(item: Media, signal: AbortSignal): Promise<Media> {
         if (item.kind === 'episode') return item;
         const result = (await this.client.request(
@@ -315,11 +323,7 @@ export class XtreamProvider implements ProviderClient {
             description: text(info.plot ?? info.description),
             year: text(info.releasedate ?? info.releaseDate),
             poster: artwork(info.movie_image ?? info.cover) ?? item.poster,
-            backdrop: artwork(
-                Array.isArray(info.backdrop_path)
-                    ? info.backdrop_path[0]
-                    : info.backdrop_path
-            ),
+            backdrop: firstArtwork(info.backdrop_path),
         };
     }
     async episodes(item: Media, signal: AbortSignal): Promise<Media[]> {

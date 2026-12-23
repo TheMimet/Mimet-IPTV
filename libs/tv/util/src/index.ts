@@ -154,6 +154,8 @@ export interface ProviderClient {
             media: () => Media
         ) => boolean | void
     ): Promise<void>;
+    /** Mimet: a film's other copies (dubbed, subtitled, 4K), itself included. */
+    versions?(item: Media, signal: AbortSignal): Promise<Media[]>;
     details(item: Media, signal: AbortSignal): Promise<Media>;
     episodes(item: Media, signal: AbortSignal): Promise<Media[]>;
     epg(item: Media, signal: AbortSignal): Promise<Program[]>;

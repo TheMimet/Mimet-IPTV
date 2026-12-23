@@ -38,6 +38,7 @@ import {
     currentSourceRow,
     routeCategoryLanguage,
 } from './vod-multi-source-current-row';
+import { withCopies } from './vod-playlist-copies';
 import { probeSource } from './vod-multi-source-probe';
 import {
     pinnedSourceAwaitingPlay,
@@ -319,7 +320,8 @@ export class VodMultiSourceHostService {
         }
         this.pinKeys = pinKeysFor(movie);
 
-        if (!this.discovery.isAvailable) {
+        const copies = movie.copies ?? [];
+        if (!this.discovery.isAvailable && copies.length === 0) {
             return;
         }
 
@@ -336,13 +338,15 @@ export class VodMultiSourceHostService {
                 // remove, being the row the user can actually see.
                 this.pinKeys = { ...this.pinKeys, loaded: pin.matchKey };
             },
-            discover: (keepContentId) =>
-                this.discovery.discover({
+            discover: async (keepContentId) => {
+                const found = await this.discovery.discover({
                     title: movie.title,
                     year: movie.year,
                     currentPlaylistId: movie.playlistId,
                     keepContentId,
-                }),
+                });
+                return { ...found, sources: withCopies(copies, found.sources) };
+            },
             routeSource,
             publish: () => this.publish(),
         });
