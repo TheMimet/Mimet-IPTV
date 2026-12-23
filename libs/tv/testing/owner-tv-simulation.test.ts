@@ -24,7 +24,7 @@ import {
     type Wish,
 } from '@iptvnator/shared/interfaces';
 import type { Kind, Source } from '@iptvnator/tv/util';
-import { MemoryStore, NOW } from './catalog-fixtures';
+import { copiesOfOneFilm, MemoryStore, NOW } from './catalog-fixtures';
 
 /**
  * Every screen as the owner's LG TV uses it (13.8 MB storage, so no whole
@@ -88,19 +88,7 @@ const source = (): Source => ({
     password: 'password',
 });
 const lists: Record<string, Record<string, unknown>[]> = {
-    get_vod_streams: [
-        ...make('vod', 300),
-        // Three copies of one film, two of them side by side.
-        ...['Orbit Road', 'Orbit Road [TR SUB]', 'Orbit Road - TrDub'].map(
-            (name, i) => ({
-                stream_id: 901 + i,
-                name: `${name} (2026)`,
-                category_id: i < 2 ? '10' : '11',
-                container_extension: 'mkv',
-                added: String(1700000500 + i),
-            })
-        ),
-    ],
+    get_vod_streams: [...make('vod', 300), ...copiesOfOneFilm],
     get_series: make('series', 200),
     get_live_streams: make('live', 200),
 };

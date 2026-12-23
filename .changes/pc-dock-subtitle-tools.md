@@ -1,5 +1,5 @@
 ---
-type: fixed
+type: fix
 area: playback
 ---
 
