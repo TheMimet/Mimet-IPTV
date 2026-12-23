@@ -70,7 +70,8 @@ android {
 
     packaging {
         resources {
-            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*']
+            // jsch and jspecify both ship an OSGi manifest at the same path.
+            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF']
         }
     }
 
