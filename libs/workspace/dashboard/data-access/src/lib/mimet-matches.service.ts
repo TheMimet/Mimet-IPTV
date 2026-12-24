@@ -95,7 +95,7 @@ export class MimetMatchesService {
                         )
                     );
                     if (programs.length === 0) empty++;
-                    finder.add(channel, programs);
+                    finder.add(channel, programs, channel.name);
                 } catch {
                     failed++;
                 }

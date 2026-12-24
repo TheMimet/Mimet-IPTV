@@ -172,6 +172,8 @@ test('a match is told from the other sports programmes', () => {
         'Futbol - Haftanın Golleri',
         'Kuzeyspor - Güneyspor (Tekrar)',
         'Kuzeyspor - Güneyspor Maç Özeti',
+        'SUPER LIG: KUZEYSPOR - BANT -',
+        'Kuzeyspor - Güneyspor (Bant)',
         'Formula 1 - Katar Grand Prix',
         'Tenis - Wimbledon',
         'Stüdyo Futbol - 5. Bölüm',
@@ -214,6 +216,47 @@ test('one row per match: channels joined, over and tomorrow left out', () => {
     assert.equal(matchDayEnd(at(19)), at(4, 0, 24));
 });
 
+test('night repeats are left out, foreign night matches stay', () => {
+    // Fixed instants: 24 December in Türkiye, whatever the device's zone.
+    const tr = (hour: number, minute = 0) =>
+        Date.UTC(2026, 11, 24, hour - 3, minute);
+    const match = (title: string, start: number) => ({
+        title,
+        start,
+        end: start + 120 * 60000,
+    });
+    const finder = new MatchFinder<string>(tr(19));
+    finder.add('Spor', [
+        match('Kuzeyspor - Güneyspor', tr(19)),
+        match('North City - South United', tr(21)),
+        match('Doğuspor - Batı SK', tr(24)),
+        match('North City - South United', tr(24, 30)),
+        match('Kuzeyspor - Güneyspor', tr(24, 45)),
+        match('East Town - West Town', tr(24, 50)),
+        match('Dağspor - Ovaspor (Canlı)', tr(24, 55)),
+    ]);
+    finder.add(
+        'Genel',
+        [
+            match('Doğuspor - Batı SK', tr(20, 30)),
+            match('Ayşe Örnek - Tatlı Sohbet', tr(22)),
+        ],
+        'TR: A Haber HD'
+    );
+    assert.deepEqual(
+        finder.list().map((m) => [m.home, m.start]),
+        [
+            ['Kuzeyspor', tr(19)],
+            ['Doğuspor', tr(20, 30)],
+            ['North City', tr(21)],
+            ['East Town', tr(24, 50)],
+            ['Dağspor', tr(24, 55)],
+        ]
+    );
+    // "3 Bant" is billiards, not a recording.
+    assert.ok(parseMatchTitle('3 Bant Bilardo Kupası: Kuzey Efe - Güney Can'));
+});
+
 test('sports channels: Turkish ones first, one copy of each', () => {
     const channel = (name: string, category: string) => ({ name, category });
     assert.deepEqual(
@@ -222,9 +265,10 @@ test('sports channels: Turkish ones first, one copy of each', () => {
             channel('Sport One HD', 'UK SPORT'),
             channel('TR: Örnek Spor 1 FHD', 'TR SPOR'),
             channel('TR: Örnek Spor 1 HD', 'TR SPOR'),
+            channel('TR: A Haber HD', 'TR HABER'),
             channel('Örnek Spor', 'TR ULUSAL'),
         ]).map((c) => c.name),
-        ['TR: Örnek Spor 1 FHD', 'Örnek Spor', 'Sport One HD']
+        ['TR: Örnek Spor 1 FHD', 'Örnek Spor', 'TR: A Haber HD', 'Sport One HD']
     );
 });
 
