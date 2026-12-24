@@ -34,6 +34,13 @@ const MINUTE = 60000;
 const NOISE =
     /\b(haber\w*|bulten\w*|ozet\w*|magazin\w*|tekrar\w*|studyo\w*|belgesel\w*|bolum\w*|klasik\w*|dunyasi|analiz|yorum\w*|ozel|program\w*|gundem\w*|roportaj\w*|onu|oncesi|sonrasi|hikaye\w*|efsane\w*|en iyi\w*|en guzel\w*|haftanin|gol|goller\w*|highlights?|preview|review|replay|rerun|classics?|magazine|news|studio|documentary|episode|grand prix|gp|siralama|banttan|kanali|sezonu?|saati|kulubu|keyfi)\b/;
 const REPEAT = /\((t|r|tekrar|banttan|replay)\)|\btekrar\b|\bbanttan\b/i;
+/** "BANT": a recording. "3 Bant" is a kind of billiards. */
+const TAPE = /(^|[^\d\s])\s*\bbant\b/i;
+/** General channels that also show matches, by their base name. */
+const GENERAL =
+    /^(a haber|atv|trt 1|trt haber|tv ?8|tv ?8 5|kanal d|show tv|star tv)$/;
+const TURKISH_CLUB = /spor\b|\b(besiktas|fenerbahce|galatasaray|goztepe)\b/;
+const CLUB = /\b(fk|sk|fc)\b/;
 const SPORT =
     /\b(lig|ligi|league|kupa|kupasi|cup|sampiyona|sampiyonasi|sampiyonlar|championship|futbol|football|soccer|basketbol|basketball|voleybol|volleyball|hentbol|handball|tenis|tennis|hokey|hockey|nba|nfl|nhl|mlb|euroleague|eurocup|uefa|fifa|serie|laliga|la liga|bundesliga|ligue|eredivisie|wta|atp|ufc|boks|boxing|gures|golf|snooker|bilardo|turnuva|turnuvasi|maci|mac|canli|live|hafta|playoff|play off|final|grup)\b/;
 const CHANNEL =
@@ -72,7 +79,7 @@ export function parseMatchTitle(title: string): MatchTeams | null {
     const text = String(title || '')
         .replace(/\s+/g, ' ')
         .trim();
-    if (!text || REPEAT.test(text)) return null;
+    if (!text || REPEAT.test(text) || TAPE.test(text)) return null;
     // "Süper Lig | Galatasaray - Fenerbahçe | 17. Hafta": the part with a pair.
     const parts = text.split(/\s*[|:]\s+|\s+\|\s*|\s*,\s+/);
     for (let at = parts.length - 1; at >= 0; at--) {
@@ -98,6 +105,25 @@ export function parseMatchTitle(title: string): MatchTeams | null {
     return null;
 }
 
+/** A general channel that also shows matches, such as A Haber or TRT 1. */
+export function isGeneralMatchChannel(name: string): boolean {
+    return GENERAL.test(channelBaseName(name));
+}
+
+/**
+ * On a general channel "Name - Name" is mostly a show or its host, so the
+ * title has to name a club or a sport as well.
+ */
+function namesSport(title: string): boolean {
+    const key = plain(title);
+    return TURKISH_CLUB.test(key) || CLUB.test(key) || SPORT.test(key);
+}
+
+/** Between midnight and six in Türkiye (UTC+3 all year). */
+function isTurkishNight(time: number): boolean {
+    return new Date(time + 3 * 60 * MINUTE).getUTCHours() < 6;
+}
+
 /** Until when "today" lasts: late matches run past midnight. */
 export function matchDayEnd(now: number): number {
     const day = new Date(now);
@@ -116,7 +142,8 @@ export class MatchFinder<T> {
     constructor(private readonly now: number) {}
 
     /** How many broadcasts of the channel are matches still to see today. */
-    add(channel: T, programs: readonly GuideProgram[]): number {
+    add(channel: T, programs: readonly GuideProgram[], name = ''): number {
+        const general = isGeneralMatchChannel(name);
         const until = matchDayEnd(this.now);
         let count = 0;
         for (const program of programs) {
@@ -124,7 +151,7 @@ export class MatchFinder<T> {
             if (!(minutes >= 55 && minutes <= 300)) continue;
             if (program.end <= this.now || program.start >= until) continue;
             const teams = parseMatchTitle(program.title);
-            if (!teams) continue;
+            if (!teams || (general && !namesSport(program.title))) continue;
             count++;
             const same = this.found.find(
                 (m) =>
@@ -149,24 +176,35 @@ export class MatchFinder<T> {
         return count;
     }
 
-    /** Soonest first; a repeat is dropped when another showing says "live". */
+    /**
+     * Soonest first, without repeats: another showing says "live", or the
+     * broadcast is at night although no Turkish club plays then, or although
+     * the same match is on earlier.
+     */
     list(): FoundMatch<T>[] {
         return this.found
             .filter(
                 (match) =>
                     match.live ||
-                    !this.found.some(
-                        (other) =>
-                            other !== match &&
-                            other.live &&
-                            samePair(other, match)
-                    )
+                    (!(isTurkishNight(match.start) && hasTurkishClub(match)) &&
+                        !this.found.some(
+                            (other) =>
+                                other !== match &&
+                                (other.live ||
+                                    (isTurkishNight(match.start) &&
+                                        other.start < match.start)) &&
+                                samePair(other, match)
+                        ))
             )
             .sort(
                 (a, b) =>
                     a.start - b.start || b.channels.length - a.channels.length
             );
     }
+}
+
+function hasTurkishClub(match: MatchTeams): boolean {
+    return [match.home, match.away].some((s) => TURKISH_CLUB.test(plain(s)));
 }
 
 function samePair(a: MatchTeams, b: MatchTeams): boolean {
@@ -183,7 +221,8 @@ export interface SportsChannelSource {
 export const MATCH_CHANNEL_LIMIT = 60;
 
 /**
- * The sports channels to read, Turkish ones first; of the HD, FHD and 4K
+ * The channels to read: Turkish sports channels first, then the general ones
+ * that show matches too, then foreign sports channels; of the HD, FHD and 4K
  * copies of one channel only the first is read.
  */
 export function sportsChannels<T extends SportsChannelSource>(
@@ -196,9 +235,12 @@ export function sportsChannels<T extends SportsChannelSource>(
         );
     const seen = new Set<string>();
     const first: T[] = [];
+    const general: T[] = [];
     const rest: T[] = [];
     for (const channel of channels) {
+        const isGeneral = isGeneralMatchChannel(channel.name);
         if (
+            !isGeneral &&
             !isSportsName(channel.name) &&
             !isSportsName(channel.category ?? '')
         )
@@ -206,7 +248,10 @@ export function sportsChannels<T extends SportsChannelSource>(
         const key = channelBaseName(channel.name);
         if (!key || seen.has(key)) continue;
         seen.add(key);
-        (turkish(channel) ? first : rest).push(channel);
+        (isGeneral ? general : turkish(channel) ? first : rest).push(channel);
     }
-    return first.concat(rest).slice(0, limit);
+    return first
+        .slice(0, Math.max(0, limit - general.length))
+        .concat(general, rest)
+        .slice(0, limit);
 }

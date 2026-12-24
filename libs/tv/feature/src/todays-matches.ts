@@ -1,4 +1,5 @@
 import {
+    isGeneralMatchChannel,
     isHiddenCategory,
     isHiddenChannel,
     isSportsName,
@@ -42,7 +43,7 @@ async function channels(
             categories.map((c) => [c.id, isSportsName(c.name)])
         );
         await client.eachTitle('live', signal, (title, _year, media) => {
-            if (isSportsName(title)) {
+            if (isSportsName(title) || isGeneralMatchChannel(title)) {
                 const item = media();
                 add(item, names.get(item.category ?? '') ?? '');
                 return;
@@ -108,7 +109,7 @@ export async function loadMatches(
                     ? client.daySchedule(channel, signal)
                     : client.epg(channel, signal));
                 if (!programs.length) progress.empty++;
-                finder.add(channel, programs);
+                finder.add(channel, programs, channel.title);
             } catch {
                 failed++;
             }
