@@ -363,9 +363,10 @@ the `TVSHELL_KEYSTORE_B64` (base64 keystore), `TVSHELL_KEYSTORE_PASSWORD`,
 `versionCode` is the commit time in minutes, so every build upgrades the
 previous one.
 
-The Android startup mark, legacy and adaptive launcher icons, and TV banner use
-the shared IPTVnator artwork. Regenerate them with
-`node tv-shell/tools/gen-brand-assets.mjs`.
+The Mimet logo (red stage curtains forming an M) is drawn in
+`tv-shell/tools/gen-brand-assets.mjs`. Running that script regenerates every icon
+of the desktop app, the web app, the LG TV app and the Android app, including the
+startup mark and the TV banner. Edit the drawing there, never the PNG files.
 
 ### Locally (Android Studio or the command line)
 
