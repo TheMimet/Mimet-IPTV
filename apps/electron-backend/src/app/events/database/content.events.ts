@@ -68,6 +68,20 @@ ipcMain.handle(
 );
 
 handleWorkerRequest(
+    'DB_MERGE_XTREAM_CATALOG',
+    (
+        playlistId: string,
+        type: 'movie' | 'series',
+        categories: Array<{
+            category_name: string;
+            category_id: string | number;
+        }>,
+        streams: Array<Record<string, unknown>>,
+        lockedCategoryXtreamIds?: number[]
+    ) => ({ playlistId, type, categories, streams, lockedCategoryXtreamIds })
+);
+
+handleWorkerRequest(
     'DB_CLEAR_XTREAM_IMPORT_CACHE',
     (playlistId: string, type: 'live' | 'movie' | 'series') => ({
         playlistId,

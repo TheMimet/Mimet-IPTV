@@ -1,5 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { RuntimeCapabilitiesService } from '@iptvnator/services';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+    RuntimeCapabilitiesService,
+    SourceActivityService,
+} from '@iptvnator/services';
 import {
     XTREAM_DATA_SOURCE,
     type XtreamCategoryFromDb,
@@ -130,9 +134,24 @@ export class MimetCatalogRowsService {
         }
     }
 
-    /** Forget cached rows, e.g. after the catalog was refreshed. */
-    invalidate(playlistId: string): void {
+    constructor() {
+        inject(SourceActivityService)
+            .catalogAdditions$.pipe(takeUntilDestroyed())
+            .subscribe((playlistId) => void this.refresh(playlistId));
+    }
+
+    /** Reads the rows again after new titles; the old ones stay until then. */
+    private async refresh(playlistId: string): Promise<void> {
+        await this.pending.get(playlistId)?.catch(() => undefined);
         this.cache.delete(playlistId);
+        if (this.playlistId() !== playlistId) return;
+        try {
+            const rows = await this.read(playlistId);
+            this.cache.set(playlistId, rows);
+            if (this.playlistId() === playlistId) this.rows.set(rows);
+        } catch (error) {
+            console.warn('[MimetHome] Category rows not refreshed', error);
+        }
     }
 
     /**

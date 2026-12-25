@@ -308,6 +308,12 @@ export const dbPreloadCases: PreloadInvokeCase[] = [
         forwardedArgs: [playlistId, streams, 'movie', operationId],
     },
     {
+        method: 'dbMergeXtreamCatalog',
+        args: [playlistId, 'series', categories, streams, [7]],
+        channel: 'DB_MERGE_XTREAM_CATALOG',
+        forwardedArgs: [playlistId, 'series', categories, streams, [7]],
+    },
+    {
         method: 'dbClearXtreamImportCache',
         args: [playlistId, 'movie'],
         channel: 'DB_CLEAR_XTREAM_IMPORT_CACHE',

@@ -28,6 +28,7 @@ import {
     GlobalRecentlyAddedKind,
     PlaylistsService,
     RuntimeCapabilitiesService,
+    SourceActivityService,
     injectTranslationTick,
 } from '@iptvnator/services';
 import {
@@ -420,6 +421,13 @@ export class DashboardDataService {
                 void this.reloadPlaylistBackedGlobalFavorites();
         });
         inject(DestroyRef).onDestroy(() => membership.unsubscribe());
+        const additions = inject(
+            SourceActivityService
+        ).catalogAdditions$.subscribe(() => {
+            if (this.xtreamRecentlyAddedLoaded())
+                void this.reloadXtreamRecentlyAddedItems();
+        });
+        inject(DestroyRef).onDestroy(() => additions.unsubscribe());
         const reset = () => this.resetForProfileSwitch();
         window.addEventListener('iptvnator-profile-switched', reset);
         inject(DestroyRef).onDestroy(() =>

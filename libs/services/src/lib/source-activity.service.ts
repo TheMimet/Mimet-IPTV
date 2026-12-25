@@ -13,6 +13,14 @@ export class SourceActivityService {
     readonly liveCatalogReplacements$ =
         this.liveCatalogReplacements.asObservable();
 
+    private readonly catalogAdditions = new Subject<string>();
+    /** Mimet: films or series were added to this source's saved catalog. */
+    readonly catalogAdditions$ = this.catalogAdditions.asObservable();
+
+    notifyCatalogAdditions(sourceId: string): void {
+        this.catalogAdditions.next(sourceId);
+    }
+
     liveCatalogRevision(sourceId: string): number {
         return this.liveCatalogRevisions.get(sourceId) ?? 0;
     }
