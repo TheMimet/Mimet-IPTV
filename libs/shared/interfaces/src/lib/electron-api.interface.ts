@@ -1231,6 +1231,14 @@ export interface ElectronBridgeApi {
         playlistId: string,
         type: string
     ) => Promise<ElectronBridgeXtreamContent[]>;
+    /** Mimet: adds new films or series to a saved catalog, deleting nothing. */
+    dbMergeXtreamCatalog?: (
+        playlistId: string,
+        type: 'movie' | 'series',
+        categories: XtreamCategory[],
+        streams: ElectronBridgeXtreamContentStream[],
+        lockedCategoryXtreamIds?: number[]
+    ) => Promise<{ success: boolean; skipped?: true; added: number }>;
     dbSaveContent: (
         playlistId: string,
         streams: ElectronBridgeXtreamContentStream[],

@@ -68,6 +68,7 @@ import {
     saveContent,
     searchContent,
 } from '../database/operations/content.operations';
+import { mergeXtreamCatalog } from '../database/operations/xtream-catalog-merge';
 import {
     searchEpgPrograms,
     type EpgSearchRequest,
@@ -640,6 +641,27 @@ async function executeRequest(
                     return result;
                 },
                 preRegisteredState
+            );
+        }
+
+        case 'DB_MERGE_XTREAM_CATALOG': {
+            const payload = message.payload as {
+                playlistId: string;
+                type: 'movie' | 'series';
+                categories: Array<{
+                    category_name: string;
+                    category_id: string | number;
+                }>;
+                streams: Array<Record<string, unknown>>;
+                lockedCategoryXtreamIds?: number[];
+            };
+            return mergeXtreamCatalog(
+                db,
+                payload.playlistId,
+                payload.type,
+                payload.categories,
+                payload.streams,
+                payload.lockedCategoryXtreamIds
             );
         }
 

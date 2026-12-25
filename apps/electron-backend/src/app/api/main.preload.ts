@@ -1089,6 +1089,21 @@ const electronApi: ElectronBridgeApi = {
             type,
             operationId
         ),
+    dbMergeXtreamCatalog: (
+        playlistId: string,
+        type: 'movie' | 'series',
+        categories: XtreamCategory[],
+        streams: ElectronBridgeXtreamContentStream[],
+        lockedCategoryXtreamIds?: number[]
+    ) =>
+        ipcRenderer.invoke(
+            'DB_MERGE_XTREAM_CATALOG',
+            playlistId,
+            type,
+            categories,
+            streams,
+            lockedCategoryXtreamIds
+        ),
     dbClearXtreamImportCache: (
         playlistId: string,
         type: 'live' | 'movie' | 'series'

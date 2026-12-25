@@ -95,6 +95,16 @@ export function provideMimetWatchSync() {
                 .catch(() => undefined);
         }, START_DELAY_MS);
         window.setTimeout(() => {
+            if (!window.electron?.dbMergeXtreamCatalog) return;
+            import('./mimet-catalog-refresh')
+                .then(({ MimetCatalogRefresh }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetCatalogRefresh().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }, START_DELAY_MS);
+        window.setTimeout(() => {
             if (!window.electron?.mimetTrashDownload) return;
             import('./mimet-night-downloads')
                 .then(({ MimetNightDownloads }) =>

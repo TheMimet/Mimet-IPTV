@@ -299,6 +299,17 @@ export const workerIpcContractCases: WorkerIpcContractCase[] = [
         forwardsEvents: true,
     },
     {
+        operation: 'DB_MERGE_XTREAM_CATALOG',
+        args: [playlistId, 'series', categories, streams, [7]],
+        payload: {
+            playlistId,
+            type: 'series',
+            categories,
+            streams,
+            lockedCategoryXtreamIds: [7],
+        },
+    },
+    {
         operation: 'DB_CLEAR_XTREAM_IMPORT_CACHE',
         args: [playlistId, 'movie'],
         payload: { playlistId, type: 'movie' },

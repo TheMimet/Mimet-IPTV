@@ -10,7 +10,7 @@ import {
     getXtreamRouteCategoryId,
 } from './xtream-route-playlist';
 
-export function observeFailedStartupLiveReplacement(
+function observeFailedStartupLiveReplacement(
     activity: SourceActivityService,
     store: InstanceType<typeof XtreamStore>,
     destroyRef: DestroyRef
@@ -32,6 +32,28 @@ export function observeFailedStartupLiveReplacement(
                 }
             });
         });
+}
+
+/** Mimet: new films and series appear in the open lists by themselves. */
+function observeCatalogAdditions(
+    activity: SourceActivityService,
+    store: InstanceType<typeof XtreamStore>,
+    destroyRef: DestroyRef
+): void {
+    activity.catalogAdditions$
+        .pipe(takeUntilDestroyed(destroyRef))
+        .subscribe((sourceId) => {
+            if (store.playlistId() !== sourceId) return;
+            void store.reloadCategories();
+            void store.reloadCachedContent();
+        });
+}
+
+export function observeCatalogChanges(
+    ...args: Parameters<typeof observeCatalogAdditions>
+): void {
+    observeFailedStartupLiveReplacement(...args);
+    observeCatalogAdditions(...args);
 }
 
 export async function reloadStartupLiveSelection(

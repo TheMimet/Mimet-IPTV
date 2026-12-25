@@ -479,6 +479,21 @@ history entry after navigation settles and preserves its query parameters.
 Movies and series use their existing catalog
 lifecycle.
 
+### New films and series at startup (Mimet)
+
+`MimetCatalogRefresh` (web app) asks every Xtream source for its series and
+films four seconds after each desktop start, and again every six hours while
+the app stays open; a failed list is retried after 15 minutes. It does not
+depend on the source's auto-refresh option. `XtreamCatalogMergeService` waits
+for the source to be idle, checks that its connection is unchanged, and calls
+`DB_MERGE_XTREAM_CATALOG`.
+
+The merge only inserts and updates: row ids, favorites, history, hidden
+categories and locks stay, and an empty or failed answer changes nothing.
+Titles the provider removed remain until a manual refresh. It skips a type
+whose import status is not `completed`. `SourceActivityService.catalogAdditions$`
+then reloads the open lists and the start screen.
+
 ### Catalog preferences
 
 Desktop source metadata optionally carries `xtreamContentTypes` using `live`,
