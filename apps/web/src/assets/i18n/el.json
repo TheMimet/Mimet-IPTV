@@ -967,6 +967,8 @@
             "STALLED": "Η έναρξη αυτής της ροής καθυστερεί περισσότερο από το αναμενόμενο.",
             "PLAYBACK_FAILED": "Η αναπαραγωγή με το ενσωματωμένο MPV απέτυχε.",
             "RECONNECTING": "Η σύνδεση χάθηκε. Επανασύνδεση… προσπάθεια {{attempt}} από {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "Η ζωντανή ροή τερματίστηκε.",
             "CHECKING_SUPPORT": "Έλεγχος υποστήριξης ενσωματωμένου MPV...",
             "NOT_AVAILABLE": "Το ενσωματωμένο MPV δεν είναι διαθέσιμο σε αυτό το περιβάλλον.",

@@ -967,6 +967,8 @@
             "STALLED": "Ce flux met plus de temps que prévu à démarrer.",
             "PLAYBACK_FAILED": "Échec de la lecture avec MPV intégré.",
             "RECONNECTING": "Connexion perdue. Reconnexion… tentative {{attempt}} sur {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "La diffusion en direct est terminée.",
             "CHECKING_SUPPORT": "Vérification de la prise en charge de MPV intégré...",
             "NOT_AVAILABLE": "MPV intégré n'est pas disponible dans cet environnement.",

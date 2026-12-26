@@ -967,6 +967,8 @@
             "STALLED": "Der Start dieses Streams dauert länger als erwartet.",
             "PLAYBACK_FAILED": "Die Wiedergabe mit eingebettetem MPV ist fehlgeschlagen.",
             "RECONNECTING": "Verbindung unterbrochen. Verbindung wird wiederhergestellt… Versuch {{attempt}} von {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "Der Live-Stream ist beendet.",
             "CHECKING_SUPPORT": "Unterstützung für eingebettetes MPV wird geprüft...",
             "NOT_AVAILABLE": "Eingebettetes MPV ist in dieser Umgebung nicht verfügbar.",

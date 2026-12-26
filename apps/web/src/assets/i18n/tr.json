@@ -996,6 +996,8 @@
             "STALLED": "Bu yayının başlaması beklenenden uzun sürüyor.",
             "PLAYBACK_FAILED": "Gömülü MPV oynatması başarısız oldu.",
             "RECONNECTING": "Bağlantı kesildi. Yeniden bağlanılıyor… deneme {{attempt}}/{{maxAttempts}}",
+            "OPENING_RETRY": "Video açılamadı. Yeniden deneniyor… deneme {{attempt}}/{{maxAttempts}}",
+            "OPEN_FAILED": "Sunucu bu videoyu açmadı. Hesabında başka bir yayın açıksa kapat ve biraz sonra tekrar dene.",
             "STREAM_ENDED": "Canlı yayın sona erdi.",
             "CHECKING_SUPPORT": "Gömülü MPV desteği denetleniyor...",
             "NOT_AVAILABLE": "Gömülü MPV bu ortamda kullanılamıyor.",

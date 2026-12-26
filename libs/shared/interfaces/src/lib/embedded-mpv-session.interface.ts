@@ -180,11 +180,19 @@ export interface EmbeddedMpvSession {
     reconnect?: EmbeddedMpvReconnectInfo;
 }
 
+/**
+ * mpv's text for MPV_ERROR_LOADING_FAILED: the address could not be opened
+ * (refused, missing or unreachable). It says nothing useful to a viewer.
+ */
+export const EMBEDDED_MPV_OPEN_FAILED_ERROR = 'loading failed';
+
 /** Progress of the main-process automatic reconnect for one session. */
 export interface EmbeddedMpvReconnectInfo {
     /** 1-based number of the attempt that is scheduled or in flight. */
     attempt: number;
     maxAttempts: number;
+    /** The title has not opened yet, so nothing was lost: a first start is retried. */
+    opening?: boolean;
     /** ISO timestamp at which the scheduled attempt fires. */
     nextAttemptAt: string;
 }

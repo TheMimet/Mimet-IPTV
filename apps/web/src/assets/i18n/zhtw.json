@@ -967,6 +967,8 @@
             "STALLED": "此串流的啟動時間比預期長。",
             "PLAYBACK_FAILED": "內嵌 MPV 播放失敗。",
             "RECONNECTING": "連線中斷。正在重新連線… 第 {{attempt}} 次嘗試，共 {{maxAttempts}} 次",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "現場直播已結束。",
             "CHECKING_SUPPORT": "正在檢查內嵌 MPV 支援…",
             "NOT_AVAILABLE": "內嵌 MPV 在此環境中無法使用。",
