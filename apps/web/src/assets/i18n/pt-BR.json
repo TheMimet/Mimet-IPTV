@@ -967,6 +967,8 @@
             "STALLED": "Este stream está demorando mais do que o esperado para iniciar.",
             "PLAYBACK_FAILED": "Falha na reprodução do MPV integrado.",
             "RECONNECTING": "Conexão perdida. Reconectando… tentativa {{attempt}} de {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "A transmissão ao vivo terminou.",
             "CHECKING_SUPPORT": "Verificando suporte ao MPV integrado...",
             "NOT_AVAILABLE": "O MPV integrado não está disponível neste ambiente.",

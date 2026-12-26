@@ -1366,7 +1366,8 @@ export class EmbeddedMpvNativeService {
             previousStatus,
             payload.positionSeconds,
             snapshot.errorOrigin,
-            payload.durationSeconds
+            payload.durationSeconds,
+            payload.error
         );
         if (reconnect) {
             payload.reconnect = reconnect;

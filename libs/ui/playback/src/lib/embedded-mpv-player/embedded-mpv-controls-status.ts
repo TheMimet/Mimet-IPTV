@@ -3,6 +3,10 @@ import type {
     EmbeddedMpvSupport,
 } from '@iptvnator/shared/interfaces';
 import type { TranslateService } from '@ngx-translate/core';
+import {
+    embeddedMpvErrorText,
+    embeddedMpvReconnectText,
+} from './embedded-mpv-status-text';
 import type { PlayerControlsState } from '../player-controls/player-controls.model';
 
 export function mapEmbeddedMpvControlsStatus(
@@ -34,12 +38,9 @@ export function mapEmbeddedMpvControlsStatus(
         // the attempt count reads better than the underlying mpv error.
         return {
             status: 'loading',
-            statusMessage: translate.instant(
-                'EMBEDDED_MPV.PLAYER.RECONNECTING',
-                {
-                    attempt: session.reconnect.attempt,
-                    maxAttempts: session.reconnect.maxAttempts,
-                }
+            statusMessage: embeddedMpvReconnectText(
+                session.reconnect,
+                translate
             ),
         };
     }
@@ -74,9 +75,7 @@ export function mapEmbeddedMpvControlsStatus(
         case 'error':
             return {
                 status: 'error',
-                statusMessage:
-                    session.error ||
-                    translate.instant('EMBEDDED_MPV.PLAYER.PLAYBACK_FAILED'),
+                statusMessage: embeddedMpvErrorText(session.error, translate),
             };
     }
 }

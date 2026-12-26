@@ -967,6 +967,8 @@
             "STALLED": "このストリームの開始に予想より時間がかかっています。",
             "PLAYBACK_FAILED": "組み込みMPVでの再生に失敗しました。",
             "RECONNECTING": "接続が失われました。再接続中… 試行 {{attempt}} / {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "ライブストリームが終了しました。",
             "CHECKING_SUPPORT": "組み込みMPVのサポートを確認中...",
             "NOT_AVAILABLE": "この環境では組み込みMPVは利用できません。",

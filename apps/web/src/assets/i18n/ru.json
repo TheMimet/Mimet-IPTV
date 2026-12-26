@@ -967,6 +967,8 @@
             "STALLED": "Запуск этого потока занимает больше времени, чем ожидалось.",
             "PLAYBACK_FAILED": "Не удалось воспроизвести через встроенный MPV.",
             "RECONNECTING": "Подключение потеряно. Переподключение… попытка {{attempt}} из {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "Прямой эфир завершился.",
             "CHECKING_SUPPORT": "Проверка поддержки встроенного MPV...",
             "NOT_AVAILABLE": "Встроенный MPV недоступен в этой среде.",

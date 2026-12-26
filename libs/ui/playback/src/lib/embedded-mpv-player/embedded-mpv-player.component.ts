@@ -47,6 +47,10 @@ import { EmbeddedMpvDockSubtitles } from './embedded-mpv-dock-subtitles';
 import { EmbeddedMpvLegacyInteractions } from './embedded-mpv-legacy-interactions';
 import { EmbeddedMpvOverlayVisibilityService } from './embedded-mpv-overlay-visibility.service';
 import { EmbeddedMpvSessionController } from './embedded-mpv-session-controller';
+import {
+    embeddedMpvErrorText,
+    embeddedMpvReconnectText,
+} from './embedded-mpv-status-text';
 import { EmbeddedMpvShortcuts } from './embedded-mpv-shortcuts';
 import {
     EmbeddedMpvFeedback,
@@ -250,16 +254,10 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         this.translationsTick();
         const session = this.session();
         if (session?.reconnect) {
-            return this.translate.instant('EMBEDDED_MPV.PLAYER.RECONNECTING', {
-                attempt: session.reconnect.attempt,
-                maxAttempts: session.reconnect.maxAttempts,
-            });
+            return embeddedMpvReconnectText(session.reconnect, this.translate);
         }
         if (session?.status === 'error') {
-            return (
-                session.error ||
-                this.translate.instant('EMBEDDED_MPV.PLAYER.PLAYBACK_FAILED')
-            );
+            return embeddedMpvErrorText(session.error, this.translate);
         }
         if (session?.status === 'ended' && this.isLivePlayback()) {
             return this.translate.instant('EMBEDDED_MPV.PLAYER.STREAM_ENDED');

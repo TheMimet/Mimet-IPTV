@@ -4,6 +4,7 @@ import {
     createEmbeddedMpvReconnectState,
     EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS,
     EMBEDDED_MPV_RECONNECT_STABLE_PLAYBACK_MS,
+    EMBEDDED_MPV_START_MAX_ATTEMPTS,
     EmbeddedMpvReconnectCoordinator,
     EmbeddedMpvReconnectState,
     isLiveEmbeddedMpvPlayback,
@@ -81,7 +82,72 @@ describe('EmbeddedMpvReconnectCoordinator', () => {
         ).toBeNull();
     };
 
-    it('never retries a load that has not played yet', () => {
+    /** One failed try to open the title, as the 500 ms poll reports it. */
+    const failOpening = (error = 'loading failed') => {
+        coordinator.observe(SESSION, state, 'loading', null);
+        return coordinator.observe(
+            SESSION,
+            state,
+            'error',
+            'loading',
+            0,
+            'playback',
+            null,
+            error
+        );
+    };
+
+    it('retries an episode that did not open and resumes at its start time', () => {
+        coordinator.onUserLoad(state, { ...VOD, startTime: 298 });
+
+        expect(failOpening()).toMatchObject({
+            attempt: 1,
+            maxAttempts: EMBEDDED_MPV_START_MAX_ATTEMPTS,
+            opening: true,
+        });
+        jest.advanceTimersByTime(2_000);
+        expect(reload).toHaveBeenCalledWith(
+            SESSION,
+            expect.objectContaining({ startTime: 298 })
+        );
+        coordinator.observe(SESSION, state, 'loading', 'error');
+        expect(
+            coordinator.observe(SESSION, state, 'playing', 'loading')
+        ).toBeNull();
+
+        // A later drop has the whole budget again.
+        const drop = coordinator.observe(SESSION, state, 'error', 'playing');
+        expect(drop).toMatchObject({
+            attempt: 1,
+            maxAttempts: EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS,
+        });
+        expect(drop?.opening).toBeUndefined();
+    });
+
+    it('gives up on an episode that never opens after about 30 s', () => {
+        coordinator.onUserLoad(state, VOD);
+        for (let i = 1; i <= EMBEDDED_MPV_START_MAX_ATTEMPTS; i++) {
+            expect(failOpening()?.attempt).toBe(i);
+            jest.advanceTimersByTime(16_000);
+            expect(reload).toHaveBeenCalledTimes(i);
+        }
+        expect(failOpening()).toBeNull();
+        jest.advanceTimersByTime(120_000);
+        expect(reload).toHaveBeenCalledTimes(EMBEDDED_MPV_START_MAX_ATTEMPTS);
+    });
+
+    it('does not retry a format mpv cannot play, nor after a pause', () => {
+        coordinator.onUserLoad(state, VOD);
+        expect(failOpening('unrecognized file format')).toBeNull();
+
+        coordinator.onUserLoad(state, VOD);
+        failOpening();
+        coordinator.onUserPause(state);
+        jest.advanceTimersByTime(120_000);
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('never retries a live load that has not played yet', () => {
         coordinator.onUserLoad(state, LIVE);
         coordinator.observe(SESSION, state, 'loading', null);
 

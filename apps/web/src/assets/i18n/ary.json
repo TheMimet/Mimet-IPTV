@@ -967,6 +967,8 @@
             "STALLED": "هاد البث كياخد وقت كثر من المتوقع باش يبدا.",
             "PLAYBACK_FAILED": "فشل التشغيل بـ MPV المدمج.",
             "RECONNECTING": "تقطع الاتصال. كنعاودو الاتصال… المحاولة {{attempt}} من {{maxAttempts}}",
+            "OPENING_RETRY": "The video did not open. Trying again… attempt {{attempt}} of {{maxAttempts}}",
+            "OPEN_FAILED": "The server did not open this video. If something else is playing on your account, close it and try again in a moment.",
             "STREAM_ENDED": "البث المباشر سالا.",
             "CHECKING_SUPPORT": "جاري التحقق من دعم MPV المدمج...",
             "NOT_AVAILABLE": "MPV المدمج ما متوفرش فهاد البيئة.",

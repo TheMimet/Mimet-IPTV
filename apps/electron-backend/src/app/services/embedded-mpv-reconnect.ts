@@ -3,6 +3,7 @@ import type {
     EmbeddedMpvSessionStatus,
     ResolvedPortalPlayback,
 } from '@iptvnator/shared/interfaces';
+import { EMBEDDED_MPV_OPEN_FAILED_ERROR } from '@iptvnator/shared/interfaces';
 import { isEmbeddedMpvSessionGoneError } from './embedded-mpv-session-errors';
 
 /**
@@ -13,9 +14,14 @@ import { isEmbeddedMpvSessionGoneError } from './embedded-mpv-session-errors';
  * dead player, so the main process reloads the last user-requested playback
  * with capped exponential backoff. The policy is deliberately narrow:
  *
- * - Only a load that already reached `playing` is retried. A URL that never
- *   worked (404, refused credentials, unsupported container) keeps the manual
- *   Retry; hammering a panel six times with the same bad request helps nobody.
+ * - A load that already reached `playing` gets the full attempt budget. A live
+ *   URL that never worked keeps the manual Retry (the host may offer a backup
+ *   channel instead).
+ * - A film or episode mpv could not open at all ("loading failed") is retried
+ *   up to {@link EMBEDDED_MPV_START_MAX_ATTEMPTS} times, about 30 s in total:
+ *   on a one-connection account the panel can still count the stream that just
+ *   closed and refuse the next one. Any other first-load error (unsupported
+ *   container, no streams) stays terminal, as a reload cannot change it.
  * - EOF counts as a loss for live playback — a broadcast never ends on its
  *   own. A movie or episode does, so on VOD only an EOF well before the
  *   known duration counts: mpv reports a connection that the server closed
@@ -50,6 +56,8 @@ import { isEmbeddedMpvSessionGoneError } from './embedded-mpv-session-errors';
  */
 
 export const EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS = 6;
+/** Attempts for a film or episode that has not opened yet: 2, 4, 8, 16 s. */
+export const EMBEDDED_MPV_START_MAX_ATTEMPTS = 4;
 export const EMBEDDED_MPV_RECONNECT_BASE_DELAY_MS = 2_000;
 export const EMBEDDED_MPV_RECONNECT_MAX_DELAY_MS = 30_000;
 export const EMBEDDED_MPV_RECONNECT_STABLE_PLAYBACK_MS = 30_000;
@@ -70,6 +78,12 @@ export interface EmbeddedMpvReconnectState {
     playback: ResolvedPortalPlayback | null;
     /** Whether that playback reached `playing` at least once. */
     hadPlayed: boolean;
+    /**
+     * The user asked for this playback and has not paused it, so a failure
+     * to open it may be retried. Cleared once it plays (`hadPlayed` rules
+     * from then on).
+     */
+    opening: boolean;
     /** Attempts spent on the current outage. */
     attempts: number;
     /** Start of the current uninterrupted `playing` stretch. */
@@ -115,6 +129,7 @@ export function createEmbeddedMpvReconnectState(
         enabled,
         playback: null,
         hadPlayed: false,
+        opening: false,
         attempts: 0,
         playingSince: null,
         attemptInFlight: false,
@@ -188,6 +203,7 @@ export class EmbeddedMpvReconnectCoordinator {
         this.clearTimer(state);
         state.playback = playback;
         state.hadPlayed = false;
+        state.opening = !isLiveEmbeddedMpvPlayback(playback);
         state.attempts = 0;
         state.playingSince = null;
         state.attemptInFlight = false;
@@ -225,6 +241,7 @@ export class EmbeddedMpvReconnectCoordinator {
     onUserPause(state: EmbeddedMpvReconnectState): void {
         this.cancel(state);
         state.hadPlayed = false;
+        state.opening = false;
     }
 
     /**
@@ -238,7 +255,8 @@ export class EmbeddedMpvReconnectCoordinator {
         previousStatus: EmbeddedMpvSessionStatus | null,
         positionSeconds?: number,
         errorOrigin?: 'playback' | 'engine',
-        durationSeconds?: number | null
+        durationSeconds?: number | null,
+        error?: string
     ): EmbeddedMpvReconnectInfo | null {
         const now = this.now();
 
@@ -273,6 +291,11 @@ export class EmbeddedMpvReconnectCoordinator {
 
         if (status === 'playing') {
             state.hadPlayed = true;
+            if (state.opening) {
+                // The tries it took to open are not part of a later outage.
+                state.opening = false;
+                state.attempts = 0;
+            }
             if (state.playingSince === null) {
                 state.playingSince = now;
             } else if (
@@ -309,6 +332,7 @@ export class EmbeddedMpvReconnectCoordinator {
                 // Disarmed until the stream plays again: reloading a stream
                 // the user paused would resume it without them asking.
                 state.hadPlayed = false;
+                state.opening = false;
             }
             this.cancel(state);
             return null;
@@ -324,6 +348,10 @@ export class EmbeddedMpvReconnectCoordinator {
         }
 
         state.attemptInFlight = false;
+        if (state.opening && error !== EMBEDDED_MPV_OPEN_FAILED_ERROR) {
+            state.pending = null;
+            return null;
+        }
         return this.schedule(sessionId, state, now);
     }
 
@@ -332,11 +360,18 @@ export class EmbeddedMpvReconnectCoordinator {
         state: EmbeddedMpvReconnectState,
         now: number
     ): EmbeddedMpvReconnectInfo | null {
-        if (!state.enabled || state.playback === null || !state.hadPlayed) {
+        if (
+            !state.enabled ||
+            state.playback === null ||
+            (!state.hadPlayed && !state.opening)
+        ) {
             state.pending = null;
             return null;
         }
-        if (state.attempts >= EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS) {
+        const maxAttempts = state.opening
+            ? EMBEDDED_MPV_START_MAX_ATTEMPTS
+            : EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS;
+        if (state.attempts >= maxAttempts) {
             this.log.warn(
                 `[Embedded MPV][reconnect] session ${sessionId}: giving up after ${state.attempts} attempts`
             );
@@ -349,11 +384,12 @@ export class EmbeddedMpvReconnectCoordinator {
         const playback = this.playbackForReload(state.playback, state);
         state.pending = {
             attempt,
-            maxAttempts: EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS,
+            maxAttempts,
+            ...(state.opening ? { opening: true } : {}),
             nextAttemptAt: new Date(now + delay).toISOString(),
         };
         this.log.log(
-            `[Embedded MPV][reconnect] session ${sessionId}: stream lost, attempt ${attempt}/${EMBEDDED_MPV_RECONNECT_MAX_ATTEMPTS} in ${delay} ms`
+            `[Embedded MPV][reconnect] session ${sessionId}: ${state.opening ? 'could not open' : 'stream lost'}, attempt ${attempt}/${maxAttempts} in ${delay} ms`
         );
         state.timer = setTimeout(() => {
             state.timer = null;
