@@ -9,14 +9,19 @@ import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
 import { useNewEpisodes } from './use-new-episodes';
 import { ReminderCard, useReminderAlerts } from './use-reminders';
+import { StreamGuardDialog } from './use-stream-guard';
+import { useForYou } from './use-for-you';
 import { useSuggestionRow } from './use-suggestion-row';
 import { smoothMode } from './smooth-mode';
 import { usePopularRows } from './use-popular-rows';
 import type { HomeRow } from './home-rows';
 
-/** Rotten Tomatoes and "Bunu sevdiysen" go after the first row. */
-function withExtras(rows: HomeRow[], extras: HomeRow[]) {
-    return rows.slice(0, 1).concat(extras, rows.slice(1));
+/** The weekly list, Rotten Tomatoes and "Bunu sevdiysen" go after the first row. */
+function withExtras(rows: HomeRow[], extras: (HomeRow | undefined)[]) {
+    return rows.slice(0, 1).concat(
+        extras.filter((row): row is HomeRow => !!row),
+        rows.slice(1)
+    );
 }
 import { openWhileFocused } from './nav-open';
 import { useHomeTools } from './home-tools';
@@ -144,6 +149,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home' && !settingsStart.current && homeRows.length > 0,
         tv.data.tmdb,
         tv.data.history
+    );
+    const forYou = useForYou(
+        tv.guideClient,
+        r.view === 'home' && !settingsStart.current && homeRows.length > 0,
+        tv.data
     );
     const popular = usePopularRows(
         tv.guideClient,
@@ -307,7 +317,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                             newEpisodes.row
                                 ? [newEpisodes.row, ...homeRows]
                                 : homeRows,
-                            suggestions ? [...popular, suggestions] : popular
+                            [forYou, ...popular, suggestions]
                         )}
                         badge={newEpisodes.badge}
                         surprise={homeTools.surprise}
@@ -378,6 +388,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
             <LiveOverlay tv={tv} browse={browse} overlay={overlay} />
             <ReminderCard alerts={reminderAlerts} />
             {homeTools.dialog}
+            <StreamGuardDialog guard={tv.streamGuard} />
         </div>
     );
 }

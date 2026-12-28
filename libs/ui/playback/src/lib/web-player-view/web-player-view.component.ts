@@ -21,7 +21,6 @@ import {
     input,
     output,
     signal,
-    untracked,
     viewChild,
     ChangeDetectionStrategy,
 } from '@angular/core';
@@ -67,13 +66,15 @@ import { createWebPlayerApplicationOwnership } from './web-player-application-ow
 import { createWebPlayerApplicationState } from './web-player-application-state';
 import { WebPlayerPlaybackEvents } from './web-player-playback-events';
 import { resolveWebPlayerMediaTitle } from './web-player-playback-state';
+import { StreamGuardPanelComponent } from './stream-guard-panel.component';
+import { WebPlayerStreamGate } from './web-player-stream-gate';
 import { createChannelPanelAvailability } from './web-player-channel-panel-state';
 import { WebPlayerLiveAutoFormat } from './web-player-live-auto-format';
 import { WebPlayerRecoveryController } from './web-player-recovery-controller';
 import { WebPlayerRecoveryActions } from './web-player-recovery-actions';
 import { isPlaybackExternallyTransferable } from './web-player-recovery-policy';
 import { WebPlayerSavedEngine } from './web-player-saved-engine';
-import { resolveWebPlayerSharedControls } from './web-player-shared-controls';
+import { provideWebPlayerSharedControls } from './web-player-shared-controls';
 
 @Component({
     selector: 'app-web-player-view',
@@ -94,6 +95,7 @@ import { resolveWebPlayerSharedControls } from './web-player-shared-controls';
         MatButtonModule,
         AndroidPlayerMenuComponent,
         PlaybackDiagnosticPanelComponent,
+        StreamGuardPanelComponent,
         VjsPlayerComponent,
     ],
     providers: [
@@ -101,10 +103,7 @@ import { resolveWebPlayerSharedControls } from './web-player-shared-controls';
             provide: ANDROID_PLAYBACK_ACTIONS,
             useFactory: () => inject(WebPlayerViewComponent).androidMenu,
         },
-        {
-            provide: WEB_PLAYER_SHARED_CONTROLS,
-            useFactory: resolveWebPlayerSharedControls,
-        },
+        provideWebPlayerSharedControls(),
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
@@ -236,7 +235,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         renew: () => this.recoveryActions.refreshWebLink(),
     });
     readonly selectedPlayer = this.savedEngine.selected;
-    private readonly liveAutoFormat = new WebPlayerLiveAutoFormat({
+    readonly liveAutoFormat = new WebPlayerLiveAutoFormat({
         playback: this.playback,
         sessionKey: this.playbackSessionKey,
         player: this.selectedPlayer,
@@ -360,13 +359,15 @@ export class WebPlayerViewComponent implements OnDestroy {
         captions: this.showCaptions,
         surface: this.fullscreenSurface,
     });
+    /** Mimet: one stream at a time on the account. */
+    readonly streamGate = new WebPlayerStreamGate(this);
     private readonly ownership = createWebPlayerApplicationOwnership({
         sourceRevision: this.playbackSourceRevisionToken,
         token: this.playbackApplicationToken,
         binding: this.activeBinding,
         selectedPlayer: this.selectedPlayer,
         isLive: this.resolvedIsLive,
-        renderable: () => !this.liveAutoFormat.pending(),
+        renderable: () => !this.streamGate.pending(),
         suspended: this.androidPlayback.suspended,
         handoff: this.applicationHandoff,
     });
@@ -400,20 +401,18 @@ export class WebPlayerViewComponent implements OnDestroy {
             native: this.androidPlayback,
             playback: this.resolvedPlayback,
             live: this.resolvedIsLive,
+            blocked: this.streamGate.blocked,
             open: () => this.androidMenu.openBuiltIn(),
             navigation: this.seriesNavigation,
             upNext: this.upNext,
             nextEpisodeRequested: this.nextEpisodeRequested,
         });
-        effect(() => {
-            const session = this.externalPlayback?.activeSession() ?? null;
-            untracked(() => this.externalRecovery.observe(session));
-        });
+        this.externalRecovery.follow();
         bindWebPlayerApplication({
             recovery: this.recovery,
             session: this.recoverySession,
             handoff: this.applicationHandoff,
-            pending: this.liveAutoFormat.pending,
+            pending: this.streamGate.pending,
             application: this.applicationState,
             player: this.selectedPlayer,
             reloadToken: this.reloadToken,

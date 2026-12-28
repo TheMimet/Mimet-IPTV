@@ -63,3 +63,10 @@ export const MIMET_HOME_CARDS: readonly MimetHomeCard[] = [
     { section: 'series', icon: 'video_library', labelKey: 'MIMET_HOME.SERIES' },
     { section: 'vod', icon: 'movie', labelKey: 'MIMET_HOME.MOVIES' },
 ];
+
+export function mimetHomeSectionLink(
+    playlistId: string,
+    section: MimetHomeSection
+): string[] {
+    return ['/workspace', 'xtreams', playlistId, section];
+}

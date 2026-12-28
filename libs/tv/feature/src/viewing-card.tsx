@@ -10,6 +10,7 @@ import {
 } from '@iptvnator/tv/util';
 import { navigationOrigin, type NavigationOrigin } from './use-route-history';
 import type { TvModel } from './use-tv';
+import { cardRecapStop, RecapDialog } from './series-recap';
 import { WatchedButton } from './watched-button';
 
 /** One cover owns the focus origin for all of its menu actions. */
@@ -31,10 +32,14 @@ export function ViewingCard({
     focusKey?: string;
 }) {
     const [menu, setMenu] = useState(false);
+    const [recap, setRecap] = useState(false);
     const origin = useRef<NavigationOrigin>({ focus: focusKey, scroll: 0 });
     const { item } = progress;
     const source = tv.data.sources.find((s) => s.id === item.sourceId);
     const close = () => setMenu(false);
+    // After a long break: what happened, before it goes on.
+    const stop =
+        menu || recap ? cardRecapStop(tv, item, progress.updated) : undefined;
     const next =
         date === undefined &&
         item.kind === 'episode' &&
@@ -84,6 +89,17 @@ export function ViewingCard({
                         >
                             {playLabel}
                         </button>
+                        {stop ? (
+                            <button
+                                onClick={() => {
+                                    close();
+                                    setRecap(true);
+                                }}
+                            >
+                                Önceki bölümlerde ne oldu? ({stop.days} gün
+                                oldu)
+                            </button>
+                        ) : null}
                         {item.kind !== 'live' ? (
                             <button
                                 onClick={() => {
@@ -114,6 +130,20 @@ export function ViewingCard({
                         ) : null}
                     </div>
                 </TvDialog>
+            ) : null}
+            {recap && stop ? (
+                <RecapDialog
+                    tv={tv}
+                    stop={stop}
+                    close={() => {
+                        setRecap(false);
+                        restoreFocus(focusKey, '', origin.current.scroll);
+                    }}
+                    play={() => {
+                        setRecap(false);
+                        actions.play(item, origin.current);
+                    }}
+                />
             ) : null}
         </>
     );

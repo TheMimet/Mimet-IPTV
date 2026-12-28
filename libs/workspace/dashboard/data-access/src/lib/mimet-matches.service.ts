@@ -5,12 +5,16 @@ import {
 } from '@iptvnator/portal/xtream/data-access';
 import {
     isHiddenChannel,
+    markTeamsLooked,
     MatchFinder,
+    notifyMimetListsChanged,
     readHidden,
+    remindTeamMatches,
     sportsChannels,
     type EpgItem,
     type FoundMatch,
     type GuideProgram,
+    type ProgramReminder,
 } from '@iptvnator/shared/interfaces';
 import { MimetSourceCatalogService } from './mimet-source-catalog.service';
 
@@ -45,6 +49,23 @@ export function guidePrograms(items: readonly EpgItem[]): GuideProgram[] {
         start: time(item.start_timestamp, item.start),
         end: time(item.stop_timestamp, item.stop || item.end),
     }));
+}
+
+/** A reminder on the first channel that shows the match. */
+export function matchReminder(
+    match: FoundMatch<MimetMatchChannel>,
+    playlistId: string
+): ProgramReminder {
+    const channel = match.channels[0];
+    return {
+        channelId: String(channel.id),
+        channelName: channel.name,
+        title: match.title,
+        start: match.start,
+        end: match.end,
+        logo: channel.logo,
+        place: playlistId,
+    };
 }
 
 /** Mimet "Bugünkü maçlar": today's matches in the sports channels' guide. */
@@ -110,7 +131,22 @@ export class MimetMatchesService {
             throw new Error('No programme guide');
         const result = progress();
         this.kept = { id: playlistId, at: now, result };
+        this.follow(playlistId, result);
         return result;
+    }
+
+    /** Sets reminders for the followed teams' matches. */
+    follow(playlistId: string, result: MimetMatches): void {
+        const store = window.localStorage;
+        const now = Date.now();
+        markTeamsLooked(store, now);
+        const added = remindTeamMatches(
+            store,
+            result.matches,
+            (match) => matchReminder(match, playlistId),
+            now
+        );
+        if (added) notifyMimetListsChanged('reminders');
     }
 
     private async channels(playlistId: string): Promise<MimetMatchChannel[]> {

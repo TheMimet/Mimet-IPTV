@@ -1,0 +1,81 @@
+/* Mimet: one stream at a time, team, recap (v0.44). No CSS grid or gap:
+   the LG TV runs Chromium 53. */
+.guard-note {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    z-index: 3100;
+    padding: 18px 34px;
+    border-radius: 999px;
+    background: #181818;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 28px;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+}
+.guard-dialog {
+    max-width: 1080px;
+}
+.guard-dialog .guard-title {
+    display: block;
+    margin-bottom: 14px;
+    font-size: 34px;
+}
+.guard-dialog p {
+    margin: 0 0 32px;
+    color: #d2d2d2;
+    font-size: 28px;
+    line-height: 1.45;
+}
+.guard-actions {
+    display: -webkit-flex;
+    display: flex;
+}
+.guard-actions button {
+    margin-right: 18px;
+}
+
+/* "Takımını takip et" in the matches dialog. */
+.home-tool .team-picker {
+    margin: 0 0 18px;
+}
+.home-tool .team-picker button {
+    width: auto;
+    min-height: 0;
+    margin: 0 12px 12px 0;
+    padding: 10px 22px;
+    font-size: 22px;
+}
+.home-tool .team-picker button.is-on {
+    background: #fff;
+    color: #111;
+}
+.home-tool .team-picker p {
+    margin: 0 0 6px;
+}
+.home-tool .team-choices {
+    display: -webkit-flex;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.home-tool .team-choices input {
+    width: 260px;
+    margin: 0 12px 12px 0;
+}
+.home-tool .match-row.is-team {
+    box-shadow: inset 6px 0 0 #e50914;
+}
+
+/* "Önceki bölümlerde ne oldu?" */
+.series-recap .tv-description-text {
+    white-space: normal;
+    margin-bottom: 18px;
+}
+.series-recap .tv-description-text h3 {
+    margin: 0 0 6px;
+}
+.series-recap .tv-description-text p {
+    margin: 0 0 20px;
+}

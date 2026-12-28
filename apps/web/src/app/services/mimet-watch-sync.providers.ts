@@ -95,6 +95,15 @@ export function provideMimetWatchSync() {
                 .catch(() => undefined);
         }, START_DELAY_MS);
         window.setTimeout(() => {
+            import('./mimet-team-alerts')
+                .then(({ MimetTeamAlerts }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetTeamAlerts().start()
+                    )
+                )
+                .catch(() => undefined);
+        }, START_DELAY_MS);
+        window.setTimeout(() => {
             if (!window.electron?.dbMergeXtreamCatalog) return;
             import('./mimet-catalog-refresh')
                 .then(({ MimetCatalogRefresh }) =>
@@ -131,6 +140,25 @@ export function provideMimetWatchSync() {
                 .catch(() => undefined);
         }
         if (!watchSyncEndpoint(window)) return;
+        // Mimet: downloads and recordings share the one connection too.
+        if (isAndroidApp() || window.electron) {
+            import('./mimet-download-guard')
+                .then(({ MimetDownloadGuard }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetDownloadGuard().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }
+        if (window.electron?.onMimetRecordingAsk) {
+            import('./mimet-recording-guard')
+                .then(({ MimetRecordingGuard }) =>
+                    runInInjectionContext(injector, () =>
+                        new MimetRecordingGuard().start(window)
+                    )
+                )
+                .catch(() => undefined);
+        }
         window.setTimeout(() => {
             import('./mimet-watch-sync')
                 .then(({ MimetWatchSync }) =>

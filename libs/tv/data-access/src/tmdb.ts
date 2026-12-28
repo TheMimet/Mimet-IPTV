@@ -14,6 +14,8 @@ import {
     TmdbMetadataClient,
     TmdbPersonClient,
     isGenericEpisodeTitle,
+    loadRecap,
+    type RecapPart,
     type TmdbTvDetails,
     type TmdbMovieDetails,
     extractYear,
@@ -56,6 +58,22 @@ export function checkTmdbKey(key: string, signal: AbortSignal) {
     return withDeadline(signal, (abort) =>
         new TmdbApiClient(abort).validateApiKey(key.trim())
     );
+}
+
+/** TMDB's number of a provider season; without a count it is taken as is. */
+function tmdbSeason(show: Media, season: number, count = 0): number {
+    return resolveEnrichmentSeasonNumber({
+        rawTitle: pickSeasonMarkedTitle(
+            ...[
+                show.title,
+                show.raw.name,
+                show.raw.o_name,
+                show.raw.title,
+            ].filter((title): title is string => typeof title === 'string')
+        ),
+        providerSeasonNumber: season,
+        providerSeasonCount: count,
+    });
 }
 
 /** One settings snapshot owns its cache: replacing/disabling the key retires it. */
@@ -197,6 +215,49 @@ export class TvMetadata {
         });
     }
 
+    /**
+     * Mimet "Önceki bölümlerde ne oldu?": the episodes before `next`, or
+     * null when TMDB does not know the series or did not answer.
+     */
+    async recap(
+        next: Media,
+        parent: Media | undefined,
+        seasonCount: number | undefined,
+        signal: AbortSignal
+    ): Promise<RecapPart[] | null> {
+        const known = parent?.metadata
+            ? parent
+            : (await this.enrich(parent ?? next, signal)).item;
+        const tmdbId = known.metadata?.tmdbId;
+        if (!tmdbId || signal.aborted) return null;
+        return withDeadline(signal, async (abort) => {
+            const api = new TmdbApiClient(abort);
+            let failed = false;
+            const parts = await loadRecap(
+                {
+                    tmdbId,
+                    season: tmdbSeason(
+                        parent ?? next,
+                        next.season ?? 1,
+                        seasonCount
+                    ),
+                    episode: next.episode ?? 1,
+                },
+                (id, season, language) =>
+                    new TmdbSeasonClient(
+                        { ...this.runtime(), language: () => language },
+                        api,
+                        this.cache,
+                        () => {
+                            failed = true;
+                        }
+                    ).getSeason(id, season),
+                this.runtime().language()
+            );
+            return parts.length || !failed ? parts : null;
+        });
+    }
+
     async enrichEpisodes(
         parent: Media,
         episodes: Media[],
@@ -216,21 +277,11 @@ export class TvMetadata {
             return { items: episodes, failed: false };
         return withDeadline(signal, async (abort) => {
             let failed = false;
-            const number = resolveEnrichmentSeasonNumber({
-                rawTitle: pickSeasonMarkedTitle(
-                    ...[
-                        parent.title,
-                        parent.raw.name,
-                        parent.raw.o_name,
-                        parent.raw.title,
-                    ].filter(
-                        (title): title is string => typeof title === 'string'
-                    )
-                ),
-                providerSeasonNumber: season,
-                providerSeasonCount: new Set(owned.map((e) => e.season ?? 1))
-                    .size,
-            });
+            const number = tmdbSeason(
+                parent,
+                season,
+                new Set(owned.map((e) => e.season ?? 1)).size
+            );
             const payload = await new TmdbSeasonClient(
                 this.runtime(),
                 new TmdbApiClient(abort),

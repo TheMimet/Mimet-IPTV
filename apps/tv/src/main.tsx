@@ -49,5 +49,6 @@ import './about.css';
 import './focus.css';
 import './live-tools.css';
 import './mimet-extras.css';
+import './mimet-together.css';
 import './netflix.css';
 import './legacy.css';

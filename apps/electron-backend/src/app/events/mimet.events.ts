@@ -4,9 +4,12 @@ import {
     MIMET_MINI_PLAYER,
     MIMET_NIGHT_MODE,
     MIMET_PICTURE_BOOST,
+    MIMET_RECORDING_ANSWER,
+    MIMET_RECORDING_ASK,
     MIMET_RECORDING_CANCEL,
     MIMET_RECORDING_LIST,
     MIMET_RECORDING_SCHEDULE,
+    MIMET_RECORDING_STOP,
     MIMET_RECORDING_WEEKLY,
     type MimetScheduledRecording,
 } from '@iptvnator/shared/interfaces';
@@ -91,6 +94,18 @@ export function bootstrapMimetEvents() {
     );
     ipcMain.handle(MIMET_RECORDING_WEEKLY, (_e, id: string, weekly: boolean) =>
         mimetScheduledRecordings.setWeekly(String(id), !!weekly)
+    );
+    mimetScheduledRecordings.ask = (request) => {
+        const window = App.mainWindow;
+        if (!window || window.isDestroyed()) return false;
+        window.webContents.send(MIMET_RECORDING_ASK, request);
+        return true;
+    };
+    ipcMain.handle(MIMET_RECORDING_ANSWER, (_e, id: string, allowed: boolean) =>
+        mimetScheduledRecordings.answer(String(id), allowed === true)
+    );
+    ipcMain.handle(MIMET_RECORDING_STOP, (_e, id: string) =>
+        mimetScheduledRecordings.stop(String(id))
     );
     ipcMain.handle(MIMET_RECORDING_LIST, () => mimetScheduledRecordings.list());
     ipcMain.handle(MIMET_BIG_SCREEN, (_e, on: boolean) => {

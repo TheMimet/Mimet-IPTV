@@ -1,3 +1,4 @@
+import { effect, untracked } from '@angular/core';
 import type { PortalExternalPlayback } from '@iptvnator/portal/shared/util';
 import type { ExternalPlayerSession } from '@iptvnator/shared/interfaces';
 import {
@@ -35,6 +36,14 @@ export class ExternalPlaybackRecoveryCoordinator {
 
     observe(session: ExternalPlayerSession | null): void {
         this.recovery.observe(session);
+    }
+
+    /** Observes the external player from an injection context. */
+    follow(): void {
+        effect(() => {
+            const session = this.externalPlayback?.activeSession() ?? null;
+            untracked(() => this.observe(session));
+        });
     }
 
     syncSession(sessionKey: string): void {

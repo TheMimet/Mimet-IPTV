@@ -60,7 +60,7 @@ export async function popularRows(
 }
 
 /** Rows that arrive above the focused card must not push it away. */
-function keepFocusInPlace(render: () => void) {
+export function keepFocusInPlace(render: () => void) {
     const main = document.querySelector('main');
     const focused = document.activeElement;
     if (!main || !focused || !main.contains(focused)) return render();

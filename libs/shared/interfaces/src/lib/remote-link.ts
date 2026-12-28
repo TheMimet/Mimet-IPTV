@@ -59,6 +59,16 @@ export function remoteLinkTopics(account: WatchSyncAccount): RemoteLinkTopics {
     };
 }
 
+/** Where the devices tell each other who uses the account's one stream. */
+export function streamGuardTopics(account: WatchSyncAccount): RemoteLinkTopics {
+    const topic = `mimet-rg-${hex(hmacSha256(account.key, utf8('remote-guard')), 28)}`;
+    return {
+        commands: topic,
+        state: topic,
+        key: hmacSha256(account.key, utf8('guard-seal')),
+    };
+}
+
 /** A title to open on the TV. Ids are the provider's (Xtream) ids. */
 export interface RemoteItem {
     kind: 'movie' | 'episode' | 'series' | 'live';
@@ -178,7 +188,7 @@ export function parseRemoteCommand(value: unknown): RemoteCommand | null {
             const i = count(raw['i'], -1, 99);
             return i === undefined
                 ? null
-                : { c: raw['c'], i: Math.round(i) } as RemoteCommand;
+                : ({ c: raw['c'], i: Math.round(i) } as RemoteCommand);
         }
         case 'search': {
             const q = text(raw['q'], 100);
@@ -202,9 +212,7 @@ export function parseRemoteState(value: unknown): RemoteState | null {
     if (!value || typeof value !== 'object') return null;
     const raw = value as Record<string, unknown>;
     const list = (v: unknown) =>
-        Array.isArray(v)
-            ? v.slice(0, 40).map((x) => text(x, 120) || '?')
-            : [];
+        Array.isArray(v) ? v.slice(0, 40).map((x) => text(x, 120) || '?') : [];
     const state: RemoteState = {
         view: text(raw['view'], 20) || 'home',
         paused: raw['paused'] === true,
@@ -222,8 +230,7 @@ export function parseRemoteState(value: unknown): RemoteState | null {
         const kind = playing['kind'];
         state.playing = {
             title: text(playing['title'], 300) || '',
-            kind:
-                kind === 'episode' || kind === 'live' ? kind : 'movie',
+            kind: kind === 'episode' || kind === 'live' ? kind : 'movie',
         };
         const subtitle = text(playing['subtitle'], 300);
         const poster = text(playing['poster'], 1000);
@@ -251,8 +258,7 @@ export function openRemote(
     body: string
 ): { n: string; p: unknown } | null {
     const value = openPhoneLink(topics.key, body) as
-        | { n?: unknown; p?: unknown }
-        | undefined;
+        { n?: unknown; p?: unknown } | undefined;
     if (!value || typeof value !== 'object' || typeof value.n !== 'string')
         return null;
     return { n: value.n, p: value.p };

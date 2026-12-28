@@ -195,6 +195,15 @@
             />
         }
 
+        <app-mimet-series-recap
+            detail-episodes
+            [tmdbId]="info.tmdb_id"
+            [title]="info.name"
+            [episodes]="item.episodes"
+            [positions]="episodePlaybackPositions()"
+            [next]="quickStartAction()"
+        />
+
         <app-season-container
             #seasonContainer
             detail-episodes

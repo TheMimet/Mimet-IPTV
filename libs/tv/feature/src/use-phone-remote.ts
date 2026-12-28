@@ -16,6 +16,7 @@ import { tvLog } from '@iptvnator/tv/data-access';
 import { tvMediaFor } from '@iptvnator/tv/util';
 import { stepChannel } from './channel-keys';
 import { firstRoute } from './navigation';
+import { trustNextPlay } from './use-stream-guard';
 import { playerTracks } from './use-media-tracks';
 import type { TvModel } from './use-tv';
 
@@ -134,7 +135,10 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
         if (media.kind === 'series') {
             if (tv.fullscreen) latest.current.stop();
             tv.open(media);
-        } else void tv.play(media, '', 'nav:home');
+        } else {
+            trustNextPlay();
+            void tv.play(media, '', 'nav:home');
+        }
     }
 
     function handle(command: RemoteCommand) {

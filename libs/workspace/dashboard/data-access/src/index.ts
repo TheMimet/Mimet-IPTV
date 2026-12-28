@@ -24,6 +24,7 @@ export { createWatchedHistory } from './lib/watched-history';
 export * from './lib/mimet-catalog-row.util';
 export * from './lib/mimet-catalog-rows.service';
 export * from './lib/mimet-popular-rows.service';
+export * from './lib/mimet-for-you.service';
 export * from './lib/mimet-billboard-details.service';
 export * from './lib/mimet-new-episodes.service';
 export * from './lib/mimet-source-catalog.service';

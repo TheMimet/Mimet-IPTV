@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import {
     nextWeeklyRecording,
+    type MimetRecordingRequest,
     type MimetScheduledRecording,
 } from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../database/connection';
@@ -32,6 +33,8 @@ const WEEKLY_LEAD_MS = 5 * 60_000;
 const WEEKLY_TAIL_MS = 15 * 60_000;
 const CHECK_MS = 20_000;
 const RETRY_MS = 4_000;
+/** A window that does not answer cannot hold a recording back. */
+const ANSWER_MS = 25_000;
 const USER_AGENT = 'VLC/3.0.20 LibVLC/3.0.20';
 
 interface Active {
@@ -67,6 +70,10 @@ export class MimetScheduledRecordings {
     private items: MimetScheduledRecording[] = [];
     private readonly active = new Map<string, Active>();
     private timer?: ReturnType<typeof setInterval>;
+    /** Asks the window whether the account is free; false without a window. */
+    ask: (request: MimetRecordingRequest) => boolean = () => false;
+    /** When a due recording was first asked about, until the answer. */
+    private readonly asked = new Map<string, number>();
     private loaded = false;
 
     private file() {
@@ -174,9 +181,34 @@ export class MimetScheduledRecordings {
                 continue;
             }
             if (now >= startsAt(item) && !this.active.has(item.id))
-                this.begin(item);
+                this.request(item, now);
         }
         if (changed) this.save();
+    }
+
+    /** Asked again at every check while the account is in use. */
+    private request(item: MimetScheduledRecording, now: number) {
+        const since = this.asked.get(item.id);
+        if (since !== undefined && now - since < ANSWER_MS) return;
+        const { id, url, title } = item;
+        if (since === undefined && this.ask({ id, url, title })) {
+            this.asked.set(id, now);
+            return;
+        }
+        this.asked.delete(id);
+        this.begin(item);
+    }
+
+    answer(id: string, allowed: boolean) {
+        if (!this.asked.delete(id) || !allowed) return;
+        const item = this.items.find((i) => i.id === id);
+        if (item && !this.active.has(id) && Date.now() < stopsAt(item))
+            this.begin(item);
+    }
+
+    /** Ends the run; a weekly recording stays planned for next week. */
+    stop(id: string) {
+        this.active.get(id)?.abort.abort();
     }
 
     private begin(item: MimetScheduledRecording) {

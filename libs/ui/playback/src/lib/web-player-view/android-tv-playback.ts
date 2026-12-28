@@ -146,7 +146,6 @@ export class AndroidTvPlayback {
         window.addEventListener('iptvnator:android-playback-result', result);
         inject(DestroyRef).onDestroy(() => {
             this.releaseSession();
-
             window.removeEventListener(
                 'iptvnator:android-playback-availability',
                 availability
@@ -396,11 +395,13 @@ export class AndroidTvPlayback {
         }
     }
 
+    /** Mimet: another device took over; the player closes and reports back. */
+    readonly closeNative = () => this.profile.finish(this.ownedSession());
+
     private releaseSession(): void {
-        const session = this.session();
+        this.profile.stop(this.session());
         this.webRetry.clear();
         this.session.set(null);
-        this.profile.stop(session);
     }
 
     private readonly playbackOwner = () => ({
@@ -412,8 +413,8 @@ export class AndroidTvPlayback {
 
     private ownedSession() {
         const session = this.session();
-        if (session && ownsAndroidPlayback(session, this.playbackOwner()))
-            return session;
-        return null;
+        return session && ownsAndroidPlayback(session, this.playbackOwner())
+            ? session
+            : null;
     }
 }

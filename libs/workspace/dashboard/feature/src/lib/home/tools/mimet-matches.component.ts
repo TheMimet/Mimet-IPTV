@@ -14,18 +14,23 @@ import {
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
+    matchReminder,
     MimetMatchesService,
     type MimetMatchChannel,
     type MimetMatches,
 } from '@iptvnator/workspace/dashboard/data-access';
 import {
     hasReminder,
+    isTeamMatch,
     notifyMimetListsChanged,
     readReminders,
+    readTeams,
     reminderClock,
+    teamMatchesFirst,
     toggleReminder,
     type FoundMatch,
 } from '@iptvnator/shared/interfaces';
+import { MimetTeamPickerComponent } from './mimet-team-picker.component';
 import type { MimetToolData } from './mimet-tools.component';
 
 const CHANNELS_SHOWN = 4;
@@ -33,7 +38,7 @@ const CHANNELS_SHOWN = 4;
 /** Mimet "Bugünkü maçlar": time, sides and the channels that show them. */
 @Component({
     selector: 'app-mimet-matches',
-    imports: [MatDialogModule, TranslatePipe],
+    imports: [MatDialogModule, MimetTeamPickerComponent, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './mimet-tool-dialog.scss',
     template: `
@@ -42,11 +47,16 @@ const CHANNELS_SHOWN = 4;
             <p class="tool-note" role="status">
                 {{ note() | translate: state() }}
             </p>
+            <app-mimet-team-picker (changed)="teamsChanged()" />
             @for (
                 match of matches();
                 track match.start + match.home + match.away
             ) {
-                <div class="tool-row" data-test-id="mimet-match">
+                <div
+                    class="tool-row"
+                    [class.tool-row--own]="isTeam(match)"
+                    data-test-id="mimet-match"
+                >
                     <strong>{{
                         match.start <= now
                             ? ('MIMET_HOME.MATCHES_NOW' | translate)
@@ -116,10 +126,16 @@ export class MimetMatchesComponent {
     readonly state = signal<MimetMatches | null>(null);
     readonly busy = signal(false);
     private readonly failed = signal(false);
+    private readonly teams = signal(readTeams(localStorage));
     private readonly reminders = signal(readReminders(localStorage, this.now));
 
     readonly matches = computed(() =>
-        (this.state()?.matches ?? []).filter((match) => match.end > this.now)
+        teamMatchesFirst(
+            (this.state()?.matches ?? []).filter(
+                (match) => match.end > this.now
+            ),
+            this.teams()
+        )
     );
     readonly note = computed(() => {
         const state = this.state();
@@ -160,6 +176,7 @@ export class MimetMatchesComponent {
             this.failed.set(true);
         } finally {
             this.busy.set(false);
+            this.reminders.set(readReminders(localStorage, Date.now()));
         }
     }
 
@@ -172,22 +189,31 @@ export class MimetMatchesComponent {
     }
 
     remind(match: FoundMatch<MimetMatchChannel>): void {
-        const channel = match.channels[0];
         toggleReminder(
             localStorage,
-            {
-                channelId: String(channel.id),
-                channelName: channel.name,
-                title: match.title,
-                start: match.start,
-                end: match.end,
-                logo: channel.logo,
-                place: this.data.playlistId,
-            },
+            matchReminder(match, this.data.playlistId),
             Date.now()
         );
         this.reminders.set(readReminders(localStorage, Date.now()));
         notifyMimetListsChanged('reminders');
+        this.askForNotices();
+    }
+
+    /** Another set of teams: their matches at hand get reminders at once. */
+    teamsChanged(): void {
+        this.teams.set(readTeams(localStorage));
+        const state = this.state();
+        if (state && !this.busy())
+            this.service.follow(this.data.playlistId, state);
+        this.reminders.set(readReminders(localStorage, Date.now()));
+        if (this.teams().length) this.askForNotices();
+    }
+
+    isTeam(match: FoundMatch<MimetMatchChannel>): boolean {
+        return isTeamMatch(match, this.teams());
+    }
+
+    private askForNotices(): void {
         try {
             if (
                 'Notification' in window &&

@@ -24,6 +24,7 @@ import type {
 } from './catchup-download.interface';
 import type {
     MimetOpenTarget,
+    MimetRecordingRequest,
     MimetScheduledRecording,
     MimetSubtitleSyncResult,
     MimetTaskbarAction,
@@ -1534,6 +1535,13 @@ export interface ElectronBridgeApi {
         weekly: boolean
     ) => Promise<MimetScheduledRecording[]>;
     mimetListScheduledRecordings?: () => Promise<MimetScheduledRecording[]>;
+    /** Mimet: a recording is due; answered with `mimetAnswerRecording`. */
+    onMimetRecordingAsk?: (
+        callback: (request: MimetRecordingRequest) => void
+    ) => () => void;
+    mimetAnswerRecording?: (id: string, allowed: boolean) => Promise<void>;
+    /** Mimet: ends the running recording; a weekly plan stays. */
+    mimetStopRecording?: (id: string) => Promise<void>;
     /** Mimet: small always-on-top window in the corner (picture in picture). */
     mimetSetMiniPlayer?: (on: boolean) => Promise<boolean>;
     /** Mimet: night mode for embedded MPV; reads it when `on` is left out. */

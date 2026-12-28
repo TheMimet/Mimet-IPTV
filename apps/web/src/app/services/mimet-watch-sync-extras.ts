@@ -3,8 +3,10 @@ import {
     SYNC_SETTING_AUDIO,
     SYNC_SETTING_SUBSIZE,
     SYNC_SETTING_TEXT,
+    applySharedValues,
     favoriteSyncKey,
     parseFavoriteSyncKey,
+    sharedValueTags,
     syncLanguage,
     type Playlist,
     type WatchSyncEntry,
@@ -108,6 +110,7 @@ export function settingEntries(
     if (/^\s*sub-font-size\s*=/im.test(options ?? ''))
         present.push({ key: SYNC_SETTING_SUBSIZE, tag: String(size) });
     present.push(...homeSettings(settings.home, log));
+    present.push(...sharedValueTags(storage));
     return log.observe(present, false);
 }
 
@@ -154,6 +157,7 @@ export async function applySettings(
     entries: WatchSyncEntry[]
 ): Promise<void> {
     await applyHomeSettings(settings.home, entries);
+    applySharedValues(storage, entries);
     for (const entry of entries) {
         const value = entry.tag || '';
         try {

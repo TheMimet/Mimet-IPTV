@@ -19,6 +19,7 @@ import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
 import { FilmVersions } from './film-versions';
 import { openTrailer } from './trailer';
+import { RecapButton } from './series-recap';
 import { SeasonWishButton } from './wish-buttons';
 import { useEpisodeMetadata } from './use-episode-metadata';
 export function Detail({
@@ -127,6 +128,13 @@ export function Detail({
                                         : 'Continue'}{' '}
                                 · {episodeCode(action.item)} ▶
                             </button>
+                        ) : null}
+                        {item.kind === 'series' ? (
+                            <RecapButton
+                                tv={tv}
+                                parent={item}
+                                action={action}
+                            />
                         ) : null}
                         {item.kind !== 'series' ? (
                             <button

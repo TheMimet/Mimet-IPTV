@@ -3104,7 +3104,8 @@
         "WISHES_NOTIFY": "Gelince haber ver",
         "WISHES_NOTIFY_ON": "✓ Haber verilecek",
         "WISHES_SEASON": "{{season}}. sezonu haber ver",
-        "WISHES_SEASON_ON": "✓ {{season}}. sezon bekleniyor"
+        "WISHES_SEASON_ON": "✓ {{season}}. sezon bekleniyor",
+        "FOR_YOU": "Bu hafta senin için"
     },
     "MIMET_PEOPLE": {
         "TITLE": "Oyuncular",
@@ -3253,6 +3254,49 @@
             "TITLE": "Büyük ekran modu (F10)",
             "ON": "Büyük ekran modu açık. Ok tuşları veya oyun koluyla gez, F10 ile kapat.",
             "OFF": "Büyük ekran modu kapandı."
+        },
+        "GUARD": {
+            "CHECKING": "Hesap kontrol ediliyor…",
+            "CLOSING": "Oradaki yayın kapatılıyor…",
+            "AT_TV": "TV'de",
+            "AT_PC": "Diğer bilgisayarda",
+            "AT_PHONE": "Telefonda",
+            "AT_HERE": "Bu bilgisayarda",
+            "AT_OTHER": "Başka cihazda",
+            "BUSY_TITLE": "{{at}} yayın açık",
+            "BUSY_TEXT": "Hesabın aynı anda tek yayına izin veriyor. Orada kapatıp burada devam edeyim mi?",
+            "BUSY_TAKE": "Orada kapat, burada izle",
+            "RECORD_TITLE": "{{at}} kayıt sürüyor",
+            "RECORD_TEXT": "Hesabın aynı anda tek yayına izin veriyor. Burada izlersen kayıt durur.",
+            "RECORD_TAKE": "Kaydı durdur, burada izle",
+            "SILENT_TITLE": "Hesabın kullanımda görünüyor",
+            "SILENT_TEXT": "Başka bir cihazda yayın açık olabilir. İki yayın birden açılırsa hesabın engellenebilir.",
+            "SILENT_TEXT_BY": "{{at}} yayın açık kalmış olabilir ama cevap vermiyor. Orayı kapattıysan burada izleyebilirsin.",
+            "SILENT_TAKE": "Yine de burada izle",
+            "MOVED_TITLE": "{{at}} yayın açıldı",
+            "MOVED_TEXT": "Hesabın tek yayına izin verdiği için burada kapatıldı.",
+            "MOVED_TAKE": "Burada devam et",
+            "DOWNLOAD_WAITS": "İndirme, yayın kapanınca kendiliğinden sürecek.",
+            "RECORD_WAITS": "Kayıt bekliyor: {{title}}. Başka bir yayın açıkken başlatmıyorum, kapanınca başlayacak.",
+            "RECORD_STOPPED": "Kayıt durdu: {{title}}. Yayın başka cihazda açıldı.",
+            "CANCEL": "Vazgeç"
+        },
+        "TEAMS": {
+            "CHOOSE": "Takımını seç, maçını haber vereyim",
+            "YOURS": "Takımların: {{teams}}",
+            "OTHER": "Başka takım",
+            "ADD": "Ekle",
+            "ON": "{{team}} takip ediliyor. Maçından 5 dakika önce haber vereceğim.",
+            "OFF": "{{team}} artık takip edilmiyor.",
+            "FULL": "En fazla altı takım takip edebilirsin."
+        },
+        "RECAP": {
+            "TITLE": "Önceki bölümlerde ne oldu?",
+            "BREAK": "{{count}} gündür izlemedin.",
+            "SAFE": "Sadece izlediğin bölümler anlatılır.",
+            "LOADING": "Yükleniyor…",
+            "FAILED": "Özet şu an alınamadı.",
+            "EMPTY": "Bu bölümler için özet yazılmamış."
         }
     }
 }

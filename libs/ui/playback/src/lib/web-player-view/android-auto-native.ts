@@ -19,6 +19,8 @@ export function bindAndroidAutoNative(options: {
     native: AndroidTvPlayback;
     playback: Signal<ResolvedPortalPlayback>;
     live: Signal<boolean>;
+    /** Mimet: another device streams on the account. */
+    blocked: Signal<boolean>;
     open: () => void;
     navigation: Signal<SeriesPlaybackNavigation | null>;
     /** Also names the next season's first episode. */
@@ -34,6 +36,10 @@ export function bindAndroidAutoNative(options: {
     const opened = new Set<string>();
     effect(() => {
         const playback = options.playback();
+        if (options.blocked()) {
+            opened.delete(playback.streamUrl);
+            return;
+        }
         if (
             !options.native.isShell ||
             options.live() ||

@@ -6,6 +6,7 @@ import { pickSurprise } from './home-surprise';
 import { MatchesDialog } from './matches-dialog';
 import { PickDialog } from './pick-dialog';
 import type { HomeFeature } from './use-home-feature';
+import { useTeamMatches } from './use-team-matches';
 import { useWishAlerts, WishCard } from './use-wish-alerts';
 import { WishesDialog } from './wishes-dialog';
 import type { NavigationOrigin } from './use-route-history';
@@ -30,6 +31,7 @@ export function useHomeTools(
 ) {
     const [tool, setTool] = useState<Tool>();
     const alerts = useWishAlerts(tv, blocked || !!tool);
+    useTeamMatches(tv, blocked || !!tool);
     const shown = tv.route.view === 'home' && !tv.fullscreen ? tool : undefined;
     const close = () => setTool(undefined);
     // Back on Home, the focus belongs on the button that opened the dialog.

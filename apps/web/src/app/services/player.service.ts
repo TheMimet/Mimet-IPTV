@@ -1,7 +1,7 @@
 import { activePersonalScope } from '@iptvnator/services/profiles/active-scope';
 import { PLAYBACK_ACTIVITY_EVENTS } from '@iptvnator/services/activity-events';
-import { Injectable, inject } from '@angular/core';
-import { DataService } from '@iptvnator/services';
+import { Injectable, Injector, inject } from '@angular/core';
+import { DataService, MIMET_STREAM_GUARD } from '@iptvnator/services';
 import {
     ExternalPlayerSession,
     OPEN_MPV_PLAYER,
@@ -13,6 +13,7 @@ import {
 import type { ExternalPlayerName } from '@iptvnator/shared/interfaces';
 import { LazyMatDialog } from '@iptvnator/ui/components/lazy-dialog';
 import { dialogSize } from '@iptvnator/ui/dialog/dialog-size';
+import { MimetExternalGuard } from './mimet-external-guard';
 import { SettingsStore } from './settings-store.service';
 
 @Injectable({
@@ -25,6 +26,9 @@ export class PlayerService {
     private lazyDialog = inject(LazyMatDialog);
     private dataService = inject(DataService);
     private settingsStore = inject(SettingsStore);
+    private readonly injector = inject(Injector);
+    /** Mimet: one stream at a time on the account. */
+    private readonly guarded = !!inject(MIMET_STREAM_GUARD, { optional: true });
 
     isEmbeddedPlayer(
         player = this.settingsStore.player() ?? VideoPlayer.VideoJs
@@ -121,6 +125,10 @@ export class PlayerService {
         playback: ResolvedPortalPlayback,
         player: ExternalPlayerName
     ): Promise<ExternalPlayerSession | void> {
+        const guard = this.guarded
+            ? this.injector.get(MimetExternalGuard)
+            : null;
+        if (guard && !(await guard.clear(playback.streamUrl))) return;
         if (playback.contentInfo) {
             const scope = activePersonalScope();
             // Default keeps its historic payload; the native echo carries other launch owners.
@@ -136,20 +144,21 @@ export class PlayerService {
         }
         const ipcEvent = player === 'mpv' ? OPEN_MPV_PLAYER : OPEN_VLC_PLAYER;
 
-        return await this.dataService.sendIpcEvent<ExternalPlayerSession>(
-            ipcEvent,
-            {
-                url: playback.streamUrl,
-                title: playback.title,
-                thumbnail: playback.thumbnail,
-                'user-agent': playback.userAgent,
-                referer: playback.referer,
-                origin: playback.origin,
-                headers: playback.headers,
-                contentInfo: playback.contentInfo,
-                startTime: playback.startTime,
-                launchId: playback.launchId,
-            }
-        );
+        const session = await this.dataService.sendIpcEvent<
+            ExternalPlayerSession | undefined
+        >(ipcEvent, {
+            url: playback.streamUrl,
+            title: playback.title,
+            thumbnail: playback.thumbnail,
+            'user-agent': playback.userAgent,
+            referer: playback.referer,
+            origin: playback.origin,
+            headers: playback.headers,
+            contentInfo: playback.contentInfo,
+            startTime: playback.startTime,
+            launchId: playback.launchId,
+        });
+        if (session?.id) guard?.track(playback, session);
+        return session;
     }
 }

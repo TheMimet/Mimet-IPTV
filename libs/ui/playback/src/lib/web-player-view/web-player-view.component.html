@@ -158,7 +158,7 @@
                 "
                 [retryEnabled]="!companion.busy()"
                 [(liveSubtitlesOff)]="embeddedMpvLiveSubtitlesOff"
-                [playback]="resolvedPlayback()"
+                [playback]="streamGate.playback()"
                 [fullscreenTarget]="fullscreenSurface"
                 [mediaTitle]="resolvedMediaTitle()"
                 [upNext]="companion.active() ? null : upNext()"
@@ -195,6 +195,10 @@
         !channelPanelAvailable() && !!embeddedMpvPlayer()?.support()?.supported
     "
 />
+
+@if (streamGate.prompt(); as prompt) {
+    <app-stream-guard-panel [prompt]="prompt" (take)="streamGate.take()" />
+}
 
 @let androidLinkStatus = recoveryActions.androidLinkStatus();
 @if (androidPlayback.isShell) {

@@ -95,6 +95,10 @@ mat-dialog-actions {
         object-fit: cover;
     }
 }
+// A followed team's match.
+.tool-row--own {
+    box-shadow: inset 4px 0 0 #e50914;
+}
 button.tool-row {
     cursor: pointer;
 
