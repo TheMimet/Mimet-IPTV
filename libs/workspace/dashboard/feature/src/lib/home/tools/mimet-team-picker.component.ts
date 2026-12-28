@@ -73,6 +73,9 @@ import {
             display: block;
             margin-bottom: 14px;
         }
+        .tool-actions {
+            margin-bottom: 10px;
+        }
         .team-add {
             display: inline-flex;
             gap: 8px;

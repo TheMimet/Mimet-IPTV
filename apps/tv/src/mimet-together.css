@@ -61,7 +61,8 @@
     align-items: center;
 }
 .home-tool .team-choices input {
-    width: 260px;
+    font-size: 22px;
+    width: 200px;
     margin: 0 12px 12px 0;
 }
 .home-tool .match-row.is-team {
