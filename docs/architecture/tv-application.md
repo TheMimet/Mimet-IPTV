@@ -230,11 +230,11 @@ next reload. Retire the switch within two TV releases.
 `createProviderGateway` (`libs/tv/data-access/src/provider-gateway.ts`) selects
 the gateway from the saved settings:
 
-| Mode | When | Requests |
-| --- | --- | --- |
-| `server` | A backend URL is saved. | `ProviderTransport` to the home server's provider routes, as above. |
+| Mode     | When                                                       | Requests                                                                      |
+| -------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `server` | A backend URL is saved.                                    | `ProviderTransport` to the home server's provider routes, as above.           |
 | `device` | No backend; the platform package ships a provider service. | `ProviderTransport` to that service on `127.0.0.1` with its per-launch token. |
-| `direct` | No backend and no device service. | The TV app requests Xtream and M3U endpoints itself. |
+| `direct` | No backend and no device service.                          | The TV app requests Xtream and M3U endpoints itself.                          |
 
 A saved backend is never replaced silently. When it fails, requests fail and
 recover as described in [Backend discovery](#backend-discovery-and-phone-setup);
@@ -1012,6 +1012,35 @@ legacy retries captured before that edit. New edits use the playback revision.
 A confirmed playback at the current revision replaces the override with actual
 progress. Failed status writes leave committed state visible and offer Retry
 viewing status.
+
+## One stream per account (Mimet)
+
+`libs/shared/interfaces` `stream-guard*.ts` holds the shared protocol. On an
+account whose `max_connections` is 1, a device asks the others over the private
+relay before it opens a provider stream. If one is playing, the player stays
+closed and offers "Orada kapat, burada izle"; the other device stops first and
+only then does this one open. The question must come before the first request
+to the provider, never after it. When no device answers but the panel
+still counts a connection, the player says so and asks as well; with no sign of
+another stream, playback opens.
+
+- PC/phone: `web-player-stream-gate.ts` gates the inline players, and external
+  players, downloads and recordings have their own guards. Downloads pause while
+  any device plays. A scheduled recording waits; a takeover stops the recording
+  that is running but keeps its schedule.
+- Two-channel view is hidden when the account allows one connection.
+
+## Followed teams, recap and weekly list (Mimet)
+
+- Followed teams (`followed-teams.ts`, sync key `p:teams`, at most six) order
+  today's matches and create a reminder five minutes before kick-off.
+- The series recap (`mimet-recap.ts` in `libs/shared/tmdb`) reads only episodes
+  before the next unwatched one. It must never include a later episode. It opens
+  or is offered by itself after 14 days away.
+- The weekly list (`for-you-list.ts`, sync key `p:foryou`) is made once per ISO
+  week by the TV or the PC, after the catalog titles are ready, and shared by
+  name so that every device finds the titles in its own source. It must not
+  trigger a full catalog download on the TV.
 
 ## Artwork and optional TMDB metadata
 

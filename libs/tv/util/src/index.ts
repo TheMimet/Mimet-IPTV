@@ -109,6 +109,8 @@ export interface ProviderClient {
         epg: boolean;
     };
     connect(signal: AbortSignal): Promise<Source>;
+    /** Mimet: streams open on the account and how many it allows. */
+    connections?(): Promise<{ active: number; max: number } | null>;
     /** Changes when a refreshed whole list replaced the one a shown grid came from. */
     revision?(kind: Kind): number;
     /** Download state of the whole list behind a kind; absent for paged providers. */

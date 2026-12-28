@@ -37,6 +37,11 @@ export class AndroidPlaybackProfile {
     canOpen(): boolean {
         return this.scope() === 'shared' || this.scopedCheckpoints();
     }
+    /** Closes the player but keeps its last position and result. */
+    finish(session: AndroidPlaybackSession | null): void {
+        if (session?.pending && session.refresh !== 'web')
+            stopAndroidNativePlayback(this.window, session.id, true);
+    }
     stop(session: AndroidPlaybackSession | null): void {
         if (session?.pending && session.refresh !== 'web')
             stopAndroidNativePlayback(

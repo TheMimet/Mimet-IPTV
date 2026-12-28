@@ -135,3 +135,17 @@ function logLate(error?: unknown) {
             : 'Account check is slow; opening the lists without waiting'
     );
 }
+
+/** Connections in use now; null when the panel does not say. */
+export async function accountUsage(
+    sourceId: string,
+    client: { account(signal: AbortSignal): Promise<unknown> }
+) {
+    await readAccount(sourceId, () =>
+        client.account(new AbortController().signal)
+    );
+    const facts = accountFacts(sourceId);
+    return facts && facts.activeConnections !== undefined
+        ? { active: facts.activeConnections, max: facts.maxConnections || 1 }
+        : null;
+}

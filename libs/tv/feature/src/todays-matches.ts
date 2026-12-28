@@ -77,6 +77,19 @@ export interface MatchProgress {
     empty: number;
 }
 
+/** A guide changes little within a match; reading it again takes a while. */
+const KEEP_MS = 90 * 60 * 1000;
+let kept: { source: string; at: number; result: MatchProgress } | undefined;
+
+export function keepMatches(source: string, result: MatchProgress) {
+    kept = { source, at: Date.now(), result };
+}
+export function keptMatches(source: string): MatchProgress | undefined {
+    return kept && kept.source === source && Date.now() - kept.at < KEEP_MS
+        ? kept.result
+        : undefined;
+}
+
 /**
  * Today's matches on the source's sports channels. `show` is called as the
  * channels answer, so the list fills while the rest is still read.
@@ -86,7 +99,8 @@ export async function loadMatches(
     hidden: HiddenContent,
     signal: AbortSignal,
     show: (progress: MatchProgress) => void,
-    now = Date.now()
+    now = Date.now(),
+    atOnce = AT_ONCE
 ): Promise<MatchProgress> {
     const list = sportsChannels(
         await channels(client, hidden, signal),
@@ -120,7 +134,7 @@ export async function loadMatches(
         }
     };
     const workers: Promise<void>[] = [];
-    for (let i = 0; i < AT_ONCE; i++) workers.push(worker());
+    for (let i = 0; i < atOnce; i++) workers.push(worker());
     await Promise.all(workers);
     if (list.length && failed === list.length && !signal.aborted)
         throw new Error('No programme guide');

@@ -6,6 +6,9 @@ import {
     WatchSync,
     WatchSyncLog,
     WatchSyncSchedule,
+    applySharedValues,
+    onSharedValue,
+    sharedValueTags,
     syncLanguage,
     watchSyncEndpoint,
     watchSyncKeyClass,
@@ -103,7 +106,10 @@ function extraEntries(
         settings.push({ key: SYNC_SETTING_SUBSIZE, tag: String(prefs.size) });
     return entries.concat(
         logs.settings.observe(
-            settings.concat(autoplaySetting(data, logs.settings)),
+            settings.concat(
+                autoplaySetting(data, logs.settings),
+                sharedValueTags(window.localStorage)
+            ),
             false
         )
     );
@@ -111,6 +117,7 @@ function extraEntries(
 
 /** Settings another device changed, saved as this TV's own. */
 function applySettings(entries: WatchSyncEntry[]) {
+    applySharedValues(window.localStorage, entries);
     const change: TrackPreferences = {};
     for (const entry of entries) {
         const value = entry.tag || '';
@@ -346,6 +353,7 @@ export function useWatchSync(
             onWishesChange(settled),
             onChannelOrder(settled),
             onEpisodeCounts(settled),
+            onSharedValue(settled),
         ];
         return () => offs.forEach((off) => off());
     }, [storageReady]);

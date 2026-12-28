@@ -1,4 +1,4 @@
-import type { UserData } from '@iptvnator/tv/util';
+import type { Source, UserData } from '@iptvnator/tv/util';
 
 export function createSourceSwitcher(options: {
     stop: () => void;
@@ -33,5 +33,14 @@ export function createSourceSwitcher(options: {
                 );
             return false;
         }
+    };
+}
+
+/** Adds the source, or replaces it, and turns to it. */
+export function withActiveSource(data: UserData, source: Source): UserData {
+    return {
+        ...data,
+        sources: [...data.sources.filter((s) => s.id !== source.id), source],
+        activeId: source.id,
     };
 }

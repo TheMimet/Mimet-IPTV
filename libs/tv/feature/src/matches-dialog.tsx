@@ -3,20 +3,27 @@ import { TvDialog } from '@iptvnator/tv/ui';
 import { tvLog } from '@iptvnator/tv/data-access';
 import {
     hasReminder,
+    isTeamMatch,
+    readTeams,
     reminderClock,
+    teamMatchesFirst,
     toggleReminder,
     type FoundMatch,
 } from '@iptvnator/shared/interfaces';
 import type { Media, Program } from '@iptvnator/tv/util';
 import { hiddenOf } from './hidden-content';
-import { loadMatches, type MatchProgress } from './todays-matches';
+import { TeamPicker } from './team-picker';
+import {
+    keepMatches,
+    keptMatches,
+    loadMatches,
+    type MatchProgress,
+} from './todays-matches';
+import { followMatches } from './use-team-matches';
 import { reminderFor, remindersChanged, tvReminders } from './use-reminders';
 import type { TvModel } from './use-tv';
 
-/** A guide changes little within a match; reading it again takes a while. */
-const KEEP_MS = 90 * 60 * 1000;
 const CHANNELS_SHOWN = 3;
-let kept: { source: string; at: number; result: MatchProgress } | undefined;
 
 /** Mimet "Bugünkü maçlar": time, sides and the channels that show them. */
 export function MatchesDialog({
@@ -38,12 +45,9 @@ export function MatchesDialog({
     const shown = useRef(0);
     useEffect(() => {
         if (!client) return;
-        if (
-            !attempt &&
-            kept?.source === sourceId &&
-            Date.now() - kept.at < KEEP_MS
-        ) {
-            setState(kept.result);
+        const kept = attempt ? undefined : keptMatches(sourceId);
+        if (kept) {
+            setState(kept);
             setBusy(false);
             return;
         }
@@ -58,7 +62,8 @@ export function MatchesDialog({
         })
             .then((result) => {
                 if (abort.signal.aborted) return;
-                kept = { source: sourceId, at: Date.now(), result };
+                keepMatches(sourceId, result);
+                followMatches(result.matches);
                 tvLog().info(
                     'matches',
                     `${result.matches.length} match(es) on ${result.total} channels, ${result.empty} without a guide`
@@ -74,7 +79,11 @@ export function MatchesDialog({
         return () => abort.abort();
     }, [client, sourceId, attempt]);
     const now = Date.now();
-    const matches = (state?.matches ?? []).filter((m) => m.end > now);
+    const teams = readTeams(window.localStorage);
+    const matches = teamMatchesFirst(
+        (state?.matches ?? []).filter((m) => m.end > now),
+        teams
+    );
     return (
         <TvDialog title="Bugünkü maçlar" close={close} className="home-tool">
             <p class="muted" role="status">
@@ -94,12 +103,20 @@ export function MatchesDialog({
                               ? 'Kaynağın spor kanallarında yayın akışı vermiyor; maçlar bu yüzden listelenemiyor.'
                               : 'Yayın akışında bugün için maç görünmüyor.'}
             </p>
+            <TeamPicker
+                changed={() => {
+                    // The matches are at hand: remind of them at once.
+                    if (state && !busy) followMatches(state.matches);
+                    setRevision((n) => n + 1);
+                }}
+            />
             <div class="tv-picker-options">
                 {matches.map((match) => (
                     <MatchRow
                         key={`${match.start}:${match.home}:${match.away}`}
                         match={match}
                         now={now}
+                        own={isTeamMatch(match, teams)}
                         watch={watch}
                         changed={() => setRevision((n) => n + 1)}
                     />
@@ -120,11 +137,13 @@ export function MatchesDialog({
 function MatchRow({
     match,
     now,
+    own,
     watch,
     changed,
 }: {
     match: FoundMatch<Media>;
     now: number;
+    own: boolean;
     watch: (channel: Media) => void;
     changed: () => void;
 }) {
@@ -137,7 +156,9 @@ function MatchRow({
     };
     const set = hasReminder(tvReminders(), first.providerId, match.start);
     return (
-        <div class={`match-row${running ? ' is-live' : ''}`}>
+        <div
+            class={`match-row${running ? ' is-live' : ''}${own ? ' is-team' : ''}`}
+        >
             <strong class="match-time">
                 {running ? 'ŞİMDİ' : reminderClock(match.start)}
             </strong>

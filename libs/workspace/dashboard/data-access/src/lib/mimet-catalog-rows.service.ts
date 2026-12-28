@@ -11,6 +11,7 @@ import {
 } from '@iptvnator/portal/xtream/data-access';
 import { newestRowItems, type MimetCatalogRow } from './mimet-catalog-row.util';
 import { readMimetPhoneRows } from './mimet-phone-rows';
+import { MimetForYouService } from './mimet-for-you.service';
 import { MimetPopularRowsService } from './mimet-popular-rows.service';
 
 const MOVIE_ROW_LIMIT = 8;
@@ -100,6 +101,7 @@ export class MimetCatalogRowsService {
     private readonly dataSource = inject(XTREAM_DATA_SOURCE);
     private readonly runtime = inject(RuntimeCapabilitiesService);
     private readonly popular = inject(MimetPopularRowsService);
+    private readonly forYou = inject(MimetForYouService);
     private readonly cache = new Map<string, MimetCatalogRow[]>();
     private readonly pending = new Map<string, Promise<MimetCatalogRow[]>>();
 
@@ -215,12 +217,18 @@ export class MimetCatalogRowsService {
             !this.runtime.isElectron &&
             !this.allowsCatalogRequest() &&
             this.dataSource.getCategoryContent
-        )
+        ) {
+            void this.forYou.shared(
+                playlistId,
+                movieCategories,
+                seriesCategories
+            );
             return this.readOnPhone(
                 playlistId,
                 movieCategories,
                 seriesCategories
             );
+        }
         const movies = await this.content(playlistId, 'movie');
         const movieRows = buildMimetCatalogRows(
             'movie',
@@ -236,12 +244,10 @@ export class MimetCatalogRowsService {
             SERIES_ROW_LIMIT
         );
         // In the background: the rows above never wait for it.
-        void this.popular.match(playlistId, {
-            movieCategories,
-            movies,
-            seriesCategories,
-            series,
-        });
+        const catalog = { movieCategories, movies, seriesCategories, series };
+        void this.popular
+            .match(playlistId, catalog)
+            .then(() => this.forYou.match(playlistId, catalog));
         const newest = [
             buildMimetNewestRow('movie', movieCategories, movies),
             buildMimetNewestRow('series', seriesCategories, series),

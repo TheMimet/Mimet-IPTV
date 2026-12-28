@@ -112,6 +112,23 @@ export function catalogRowCards(
     });
 }
 
+/** The popular rows with their headings; the weekly list has its own. */
+export function popularRowCards(
+    rows: readonly MimetCatalogRow[],
+    playlistId: string,
+    data: LinkData,
+    kindLabel: (type: string) => string
+) {
+    return rows.map((row) => ({
+        key: row.key,
+        labelKey:
+            row.kind === 'movie'
+                ? 'MIMET_HOME.POPULAR_MOVIES'
+                : 'MIMET_HOME.POPULAR_SERIES',
+        cards: catalogRowCards(row, playlistId, data, kindLabel),
+    }));
+}
+
 /** Trending titles that exist in the active source, best first. */
 export function top10Cards(
     items: readonly DashboardTrendingItem[],

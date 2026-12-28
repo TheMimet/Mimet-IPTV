@@ -45,6 +45,7 @@ import { provideXtreamDataSource } from '@iptvnator/portal/xtream/data-access';
 import {
     provideParentalLockPlaylistCleanup,
     DataService,
+    MIMET_STREAM_GUARD,
     PROFILE_SWITCHER,
     SETTINGS_PROFILES_STATE,
 } from '@iptvnator/services';
@@ -54,6 +55,7 @@ import { storeDevtoolsProviders } from '../environments/store-devtools.providers
 import { routes } from './app.routes';
 import { ElectronService } from './services/electron.service';
 import { ExternalPlaybackService } from './services/external-playback.service';
+import { MimetStreamGuardService } from './services/mimet-stream-guard';
 import { PlayerService } from './services/player.service';
 import { provideParentalLockPrompt } from './services/parental-lock-prompt.service';
 import {
@@ -177,6 +179,10 @@ export const appConfig: ApplicationConfig = {
         {
             provide: PORTAL_EXTERNAL_PLAYBACK,
             useExisting: ExternalPlaybackService,
+        },
+        {
+            provide: MIMET_STREAM_GUARD,
+            useExisting: MimetStreamGuardService,
         },
         ...providePortalPlaybackPositions(),
         provideAndroidPlaybackCheckpoint(),

@@ -1,4 +1,4 @@
-import { createSourceSwitcher } from './source-selection';
+import { createSourceSwitcher, withActiveSource } from './source-selection';
 import { useNotice, connectionNotice } from './use-notice';
 import { useReconnect } from './use-reconnect';
 import { useLibrary } from './use-library';
@@ -9,6 +9,7 @@ import { useRouteHistory, type NavigationOrigin } from './use-route-history';
 import { usePlaybackOrigin, type FailedPlayback } from './use-playback-origin';
 import { useUserData } from './user-data';
 import { useWatchSync } from './use-watch-sync';
+import { useStreamGuard } from './use-stream-guard';
 import { useTrakt } from './use-trakt';
 import { useContent } from './use-content';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -71,6 +72,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
                 player.current?.clearDiagnostic();
             },
         });
+    const streamGuard = useStreamGuard(user, provider, playing, stop, play);
     const content = useContent(
         route,
         provider,
@@ -196,6 +198,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         signal?.addEventListener('abort', cancel);
         setError('');
         try {
+            if (!(await streamGuard.clear(item, job.signal))) return false;
             const resolved = await provider.current!.resolve(item, job.signal);
             if (!lane.owns(job)) return false;
             playerOrigin.remember(originAtStart);
@@ -332,14 +335,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
                 !(await (address ? backend.connect(address) : backend.forget()))
             )
                 return;
-            await update((d) => ({
-                ...d,
-                sources: [
-                    ...d.sources.filter((s) => s.id !== source.id),
-                    source,
-                ],
-                activeId: source.id,
-            }));
+            await update((d) => withActiveSource(d, source));
             setRetry((n) => n + 1);
             clearError('Retry saving source');
             navigate('home');
@@ -355,6 +351,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         ...user,
         library,
         trakt,
+        streamGuard,
         favoritesSync,
         ...favoritesSync.bindings,
         guideClient: ready ? provider.current : undefined,

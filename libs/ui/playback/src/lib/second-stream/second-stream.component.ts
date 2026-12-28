@@ -16,6 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { SecondStreamSelection } from '@iptvnator/portal/shared/data-access';
+import { MIMET_STREAM_GUARD } from '@iptvnator/services';
 import type {
     RecordingStoppedEvent,
     ResolvedPortalPlayback,
@@ -64,6 +65,7 @@ export class SecondStreamComponent implements OnDestroy {
     private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
     readonly companionPlayers =
         viewChildren<EmbeddedMpvPlayerComponent>('companionPlayer');
+    private readonly guard = inject(MIMET_STREAM_GUARD, { optional: true });
     private readonly abort = new AbortController();
     private readonly picker = new SecondStreamPickerRequest();
     private readonly slots = new SecondStreamSlots(
@@ -94,7 +96,10 @@ export class SecondStreamComponent implements OnDestroy {
         return mode === 'side-by-side' ? mode : 'pip';
     });
     readonly available = computed(
-        () => this.primary()?.support()?.engine === 'frame-copy'
+        () =>
+            this.primary()?.support()?.engine === 'frame-copy' &&
+            // Mimet: a second stream could get the account blocked.
+            !this.guard?.single(this.primary()?.playback()?.streamUrl ?? '')
     );
     readonly active = computed(
         () => this.available() && this.slots.playable().length > 0

@@ -7,6 +7,7 @@ import { DownloadListLoadState } from './download-list-load-state';
 import { updateDownloadMetadata } from './downloads-metadata-update';
 import type { DownloadItem, DownloadStartInput } from './downloads.models';
 import { formatDownloadBytes } from './downloads.utils';
+import { MIMET_STREAM_GUARD } from './mimet-stream-guard';
 import { RuntimeCapabilitiesService } from './runtime-capabilities.service';
 
 export type {
@@ -18,6 +19,8 @@ export type {
 @Injectable({ providedIn: 'root' })
 export class DownloadsService implements OnDestroy {
     private readonly runtime = inject(RuntimeCapabilitiesService);
+    /** Mimet: a download is a stream too. */
+    private readonly guard = inject(MIMET_STREAM_GUARD, { optional: true });
     private unsubscribe?: () => void;
     private readonly downloadListLoadState = new DownloadListLoadState();
 
@@ -152,10 +155,13 @@ export class DownloadsService implements OnDestroy {
         }
 
         try {
+            const wait = await this.mustWait(data.url);
             const result = await downloadsBridge().downloadsStart({
                 ...data,
                 downloadFolder: folder,
             });
+            if (wait && result.success && result.id)
+                await this.putOff(result.id);
             return result;
         } catch (error) {
             console.error('[DownloadsService] Error starting download:', error);
@@ -166,23 +172,18 @@ export class DownloadsService implements OnDestroy {
         }
     }
 
-    /**
-     * Cancel a download
-     */
-    async cancelDownload(
-        downloadId: number
+    /** One bridge call; a failure is logged and answered, never thrown. */
+    private async request(
+        action: string,
+        call: () => Promise<{ success: boolean; error?: string }>
     ): Promise<{ success: boolean; error?: string }> {
         if (!this.isAvailable()) {
             return { success: false, error: 'Downloads not available' };
         }
-
         try {
-            return await downloadsBridge().downloadsCancel(downloadId);
+            return await call();
         } catch (error) {
-            console.error(
-                '[DownloadsService] Error canceling download:',
-                error
-            );
+            console.error(`[DownloadsService] Error ${action}:`, error);
             return {
                 success: false,
                 error: error instanceof Error ? error.message : String(error),
@@ -190,25 +191,40 @@ export class DownloadsService implements OnDestroy {
         }
     }
 
+    /** Mimet: something else streams on the account. */
+    private async mustWait(url: string | undefined): Promise<boolean> {
+        return (
+            (url &&
+                (await this.guard?.downloadMustWait(url).catch(() => false))) ||
+            false
+        );
+    }
+
+    private async putOff(downloadId: number): Promise<void> {
+        await this.pauseDownload(downloadId);
+        this.guard?.park(downloadId);
+    }
+
+    /**
+     * Cancel a download
+     */
+    cancelDownload(
+        downloadId: number
+    ): Promise<{ success: boolean; error?: string }> {
+        return this.request('canceling download', () =>
+            downloadsBridge().downloadsCancel(downloadId)
+        );
+    }
+
     /**
      * Pause a queued or active download
      */
-    async pauseDownload(
+    pauseDownload(
         downloadId: number
     ): Promise<{ success: boolean; error?: string }> {
-        if (!this.isAvailable()) {
-            return { success: false, error: 'Downloads not available' };
-        }
-
-        try {
-            return await downloadsBridge().downloadsPause(downloadId);
-        } catch (error) {
-            console.error('[DownloadsService] Error pausing download:', error);
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : String(error),
-            };
-        }
+        return this.request('pausing download', () =>
+            downloadsBridge().downloadsPause(downloadId)
+        );
     }
 
     /**
@@ -227,6 +243,10 @@ export class DownloadsService implements OnDestroy {
         }
 
         try {
+            if (await this.mustWait(this.getDownload(downloadId)?.url)) {
+                this.guard?.park(downloadId);
+                return { success: true };
+            }
             return await downloadsBridge().downloadsResume(downloadId, folder);
         } catch (error) {
             console.error('[DownloadsService] Error resuming download:', error);
@@ -253,7 +273,13 @@ export class DownloadsService implements OnDestroy {
         }
 
         try {
-            return await downloadsBridge().downloadsRetry(downloadId, folder);
+            const wait = await this.mustWait(this.getDownload(downloadId)?.url);
+            const result = await downloadsBridge().downloadsRetry(
+                downloadId,
+                folder
+            );
+            if (wait && result.success) await this.putOff(downloadId);
+            return result;
         } catch (error) {
             console.error('[DownloadsService] Error retrying download:', error);
             return {
@@ -319,43 +345,23 @@ export class DownloadsService implements OnDestroy {
     /**
      * Play a downloaded file
      */
-    async playDownload(
+    playDownload(
         filePath: string
     ): Promise<{ success: boolean; error?: string }> {
-        if (!this.isAvailable()) {
-            return { success: false, error: 'Downloads not available' };
-        }
-
-        try {
-            return await downloadsBridge().downloadsPlayFile(filePath);
-        } catch (error) {
-            console.error('[DownloadsService] Error playing file:', error);
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : String(error),
-            };
-        }
+        return this.request('playing file', () =>
+            downloadsBridge().downloadsPlayFile(filePath)
+        );
     }
 
     /**
      * Reveal file in system file manager
      */
-    async revealFile(
+    revealFile(
         filePath: string
     ): Promise<{ success: boolean; error?: string }> {
-        if (!this.isAvailable()) {
-            return { success: false, error: 'Downloads not available' };
-        }
-
-        try {
-            return await downloadsBridge().downloadsRevealFile(filePath);
-        } catch (error) {
-            console.error('[DownloadsService] Error revealing file:', error);
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : String(error),
-            };
-        }
+        return this.request('revealing file', () =>
+            downloadsBridge().downloadsRevealFile(filePath)
+        );
     }
 
     /**
@@ -476,12 +482,10 @@ export class DownloadsService implements OnDestroy {
         playlistId: string,
         contentType: 'vod' | 'episode'
     ): boolean {
-        const download = this.getDownloadByContent(
-            xtreamId,
-            playlistId,
-            contentType
+        return (
+            this.getDownloadByContent(xtreamId, playlistId, contentType)
+                ?.status === 'paused'
         );
-        return download?.status === 'paused';
     }
 
     /**

@@ -20,6 +20,7 @@ export * from './lib/playlist-cross-context-lock';
 export * from './lib/playlist-refresh.service';
 export * from './lib/playlists.service';
 export * from './lib/mimet-remote-link.service';
+export * from './lib/mimet-stream-guard';
 export * from './lib/playlist-storage-backend';
 export * from './lib/portal-status.service';
 export * from './lib/runtime-capabilities.service';

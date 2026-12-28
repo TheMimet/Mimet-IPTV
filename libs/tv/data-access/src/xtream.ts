@@ -23,7 +23,7 @@ import { validList, type CatalogCache } from './catalog-cache';
 import { CatalogLists } from './catalog-lists';
 import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
-import { checkAccount } from './account-health';
+import { accountUsage, checkAccount } from './account-health';
 import { XtreamCatalogOrder } from './xtream-order';
 import {
     categoryChoices,
@@ -101,9 +101,9 @@ export class XtreamProvider implements ProviderClient {
         );
         return this.source;
     }
-    revision(kind: Kind) {
-        return this.lists.revision(kind === 'movie' ? 'vod' : kind);
-    }
+    connections = () => accountUsage(this.source.id, this.client);
+    revision = (kind: Kind) =>
+        this.lists.revision(kind === 'movie' ? 'vod' : kind);
     sync(kind: Kind) {
         const part = listOf(kind);
         return part ? this.lists.sync(part) : undefined;

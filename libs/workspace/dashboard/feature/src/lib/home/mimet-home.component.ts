@@ -25,6 +25,7 @@ import {
 import { feedAndroidWidget } from './mimet-android-widget';
 import {
     MIMET_HOME_CARDS,
+    mimetHomeSectionLink,
     sortHomeSources,
     xtreamFromM3uSource,
     type MimetHomeSection,
@@ -37,8 +38,10 @@ import {
     DashboardRecommendationsService,
     DashboardTrendingService,
     MimetCatalogRowsService,
+    MimetForYouService,
     MimetNewEpisodesService,
     MimetPopularRowsService,
+    type MimetCatalogRow,
 } from '@iptvnator/workspace/dashboard/data-access';
 import { injectTranslationTick } from '@iptvnator/services';
 import { CinemaBillboardComponent } from './cinema/cinema-billboard.component';
@@ -48,6 +51,7 @@ import {
     continueCards,
     fallbackBillboardSlides,
     favoriteCards,
+    popularRowCards,
     suggestionCards,
     top10Cards,
 } from './cinema/cinema-cards';
@@ -64,18 +68,12 @@ import {
 } from '@iptvnator/shared/interfaces';
 
 export {
+    mimetHomeSectionLink,
     isXtreamSource,
     sortHomeSources,
     xtreamFromM3uSource,
     type MimetHomeSection,
 } from './mimet-home-sources';
-
-export function mimetHomeSectionLink(
-    playlistId: string,
-    section: MimetHomeSection
-): string[] {
-    return ['/workspace', 'xtreams', playlistId, section];
-}
 
 const ROW_ITEM_LIMIT = 24;
 
@@ -115,6 +113,7 @@ export class MimetHomeComponent implements OnInit {
     private readonly suggestions = inject(DashboardRecommendationsService);
     private readonly catalogRows = inject(MimetCatalogRowsService);
     private readonly popular = inject(MimetPopularRowsService);
+    private readonly forYou = inject(MimetForYouService);
     private readonly newEpisodes = inject(MimetNewEpisodesService);
     private readonly playlists = this.store.selectSignal(
         selectAllPlaylistsMeta
@@ -289,19 +288,20 @@ export class MimetHomeComponent implements OnInit {
             : this.translate.instant('MIMET_HOME.SUGGESTIONS');
     });
 
-    /** Mimet: popular on Rotten Tomatoes and in the source. */
-    readonly popularRows = computed(() => {
+    /** Mimet: the weekly list, and what is popular on Rotten Tomatoes. */
+    readonly forYouCards = computed(() =>
+        this.cardsOf((id) => this.forYou.rows(id)).flatMap((row) => row.cards)
+    );
+    readonly popularRows = computed(() =>
+        this.cardsOf((id) => this.popular.rows(id))
+    );
+
+    private cardsOf(rows: (id: string) => readonly MimetCatalogRow[]) {
         const id = this.activeSource()?._id;
-        if (!id) return [];
-        return this.popular.rows(id).map((row) => ({
-            key: row.key,
-            labelKey:
-                row.kind === 'movie'
-                    ? 'MIMET_HOME.POPULAR_MOVIES'
-                    : 'MIMET_HOME.POPULAR_SERIES',
-            cards: catalogRowCards(row, id, this.data, this.kindLabel),
-        }));
-    });
+        return id
+            ? popularRowCards(rows(id), id, this.data, this.kindLabel)
+            : [];
+    }
 
     readonly categoryRows = computed(() => {
         const id = this.catalogRows.playlistId();

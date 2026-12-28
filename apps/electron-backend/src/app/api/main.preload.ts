@@ -14,6 +14,7 @@ import type {
 } from '@iptvnator/shared/interfaces';
 import type {
     MimetOpenTarget,
+    MimetRecordingRequest,
     MimetScheduledRecording,
     MimetSubtitleSyncResult,
     MimetTaskbarAction,
@@ -738,6 +739,20 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('MIMET_RECORDING_WEEKLY', id, weekly),
     mimetListScheduledRecordings: () =>
         ipcRenderer.invoke('MIMET_RECORDING_LIST'),
+    onMimetRecordingAsk: (
+        callback: (request: MimetRecordingRequest) => void
+    ) => {
+        const handler = (
+            _event: Electron.IpcRendererEvent,
+            request: MimetRecordingRequest
+        ) => callback(request);
+        ipcRenderer.on('MIMET_RECORDING_ASK', handler);
+        return () => ipcRenderer.off('MIMET_RECORDING_ASK', handler);
+    },
+    mimetAnswerRecording: (id: string, allowed: boolean) =>
+        ipcRenderer.invoke('MIMET_RECORDING_ANSWER', id, allowed),
+    mimetStopRecording: (id: string) =>
+        ipcRenderer.invoke('MIMET_RECORDING_STOP', id),
     mimetSetMiniPlayer: (on: boolean) =>
         ipcRenderer.invoke('MIMET_MINI_PLAYER', on),
     mimetNightMode: (on?: boolean) =>

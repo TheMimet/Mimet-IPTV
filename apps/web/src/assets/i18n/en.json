@@ -3104,7 +3104,8 @@
         "WISHES_NOTIFY": "Tell me when it arrives",
         "WISHES_NOTIFY_ON": "✓ Will tell you",
         "WISHES_SEASON": "Tell me about season {{season}}",
-        "WISHES_SEASON_ON": "✓ Waiting for season {{season}}"
+        "WISHES_SEASON_ON": "✓ Waiting for season {{season}}",
+        "FOR_YOU": "For you this week"
     },
     "MIMET_PEOPLE": {
         "TITLE": "People",
@@ -3253,6 +3254,49 @@
             "TITLE": "Big-screen mode (F10)",
             "ON": "Big-screen mode is on. Move with the arrow keys or a gamepad; F10 turns it off.",
             "OFF": "Big-screen mode is off."
+        },
+        "GUARD": {
+            "CHECKING": "Checking the account…",
+            "CLOSING": "Closing the other stream…",
+            "AT_TV": "On the TV",
+            "AT_PC": "On another computer",
+            "AT_PHONE": "On the phone",
+            "AT_HERE": "On this computer",
+            "AT_OTHER": "On another device",
+            "BUSY_TITLE": "{{at}}: a stream is open",
+            "BUSY_TEXT": "Your account allows one stream at a time. Close it there and continue here?",
+            "BUSY_TAKE": "Close it there, watch here",
+            "RECORD_TITLE": "{{at}}: a recording is running",
+            "RECORD_TEXT": "Your account allows one stream at a time. Watching here stops the recording.",
+            "RECORD_TAKE": "Stop recording, watch here",
+            "SILENT_TITLE": "Your account seems to be in use",
+            "SILENT_TEXT": "A stream may be open on another device. Two streams at once can get your account blocked.",
+            "SILENT_TEXT_BY": "{{at}}: a stream may still be open, but it does not answer. If you closed it, you can watch here.",
+            "SILENT_TAKE": "Watch here anyway",
+            "MOVED_TITLE": "{{at}}: a stream was opened",
+            "MOVED_TEXT": "It was closed here because your account allows one stream.",
+            "MOVED_TAKE": "Continue here",
+            "DOWNLOAD_WAITS": "The download continues by itself once the stream is closed.",
+            "RECORD_WAITS": "Recording is waiting: {{title}}. It starts once the other stream is closed.",
+            "RECORD_STOPPED": "Recording stopped: {{title}}. The stream was opened on another device.",
+            "CANCEL": "Cancel"
+        },
+        "TEAMS": {
+            "CHOOSE": "Pick your team and I will tell you before its matches",
+            "YOURS": "Your teams: {{teams}}",
+            "OTHER": "Another team",
+            "ADD": "Add",
+            "ON": "Following {{team}}. You will be told 5 minutes before the match.",
+            "OFF": "No longer following {{team}}.",
+            "FULL": "You can follow up to six teams."
+        },
+        "RECAP": {
+            "TITLE": "Previously on this series",
+            "BREAK": "Last watched {{count}} days ago.",
+            "SAFE": "Only episodes you have already passed are told.",
+            "LOADING": "Loading…",
+            "FAILED": "The recap could not be loaded.",
+            "EMPTY": "Nobody has written about these episodes yet."
         }
     }
 }

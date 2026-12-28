@@ -15,3 +15,5 @@ export * from './lib/tmdb-person';
 export * from './lib/tmdb-person-client';
 export * from './lib/mimet-titles';
 export * from './lib/mimet-people';
+export * from './lib/mimet-recap';
+export * from './lib/mimet-for-you';

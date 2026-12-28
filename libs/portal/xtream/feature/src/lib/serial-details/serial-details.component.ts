@@ -68,6 +68,7 @@ import { SerialDetailsSeasonWatchService } from './serial-details-season-watch.s
 import { SerialDetailsSeasonsService } from './serial-details-seasons.service';
 import { SerialDetailsSimilarService } from './serial-details-similar.service';
 import { createSerialPlaybackSessionKey } from './serial-playback-session-key';
+import { MimetSeriesRecapComponent } from './mimet-series-recap.component';
 import { MimetSeasonWishComponent } from './mimet-season-wish.component';
 import { SerialDetailsHeroPresenter } from './serial-details-hero.presenter';
 import { SerialDetailsMenuService } from './serial-details-menu.service';
@@ -114,6 +115,7 @@ import { SerialDetailsDownloadAdapterService } from './serial-details-download-a
         EpisodeSkeletonComponent,
         MetaChipComponent,
         MimetSeasonWishComponent,
+        MimetSeriesRecapComponent,
         PortalDetailShellComponent,
         PortalInlinePlayerComponent,
         SeasonContainerComponent,

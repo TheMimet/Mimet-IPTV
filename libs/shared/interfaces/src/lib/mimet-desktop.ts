@@ -41,6 +41,13 @@ export function nextWeeklyRecording(
     };
 }
 
+/** The main process asks the window before a recording opens its stream. */
+export interface MimetRecordingRequest {
+    id: string;
+    url: string;
+    title: string;
+}
+
 /** Full screen and larger, for the arrow keys and a gamepad. */
 export const MIMET_BIG_SCREEN = 'MIMET_BIG_SCREEN';
 /** Sent on the window by the start screen's button. */
@@ -49,6 +56,9 @@ export const MIMET_RECORDING_SCHEDULE = 'MIMET_RECORDING_SCHEDULE';
 export const MIMET_RECORDING_CANCEL = 'MIMET_RECORDING_CANCEL';
 export const MIMET_RECORDING_WEEKLY = 'MIMET_RECORDING_WEEKLY';
 export const MIMET_RECORDING_LIST = 'MIMET_RECORDING_LIST';
+export const MIMET_RECORDING_ASK = 'MIMET_RECORDING_ASK';
+export const MIMET_RECORDING_ANSWER = 'MIMET_RECORDING_ANSWER';
+export const MIMET_RECORDING_STOP = 'MIMET_RECORDING_STOP';
 export const MIMET_MINI_PLAYER = 'MIMET_MINI_PLAYER';
 export const MIMET_NIGHT_MODE = 'MIMET_NIGHT_MODE';
 export const MIMET_PICTURE_BOOST = 'MIMET_PICTURE_BOOST';

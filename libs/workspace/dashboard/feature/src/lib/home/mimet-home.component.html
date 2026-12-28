@@ -157,6 +157,13 @@
                     testId="mimet-new-episodes-row"
                 />
             }
+            @if (forYouCards().length > 0) {
+                <lib-cinema-row
+                    [label]="'MIMET_HOME.FOR_YOU' | translate"
+                    [cards]="forYouCards()"
+                    testId="mimet-for-you-row"
+                />
+            }
             @if (top10Row().length >= 3) {
                 <lib-cinema-row
                     variant="top10"

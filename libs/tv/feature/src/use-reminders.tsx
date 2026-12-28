@@ -36,7 +36,10 @@ export function tvReminders(): ProgramReminder[] {
     return readReminders(window.localStorage, Date.now());
 }
 
-export function reminderFor(channel: Media, program: Program): ProgramReminder {
+export function reminderFor(
+    channel: Media,
+    program: Pick<Program, 'title' | 'start' | 'end'>
+): ProgramReminder {
     const reminder: ProgramReminder = {
         channelId: channel.providerId,
         channelName: channel.title,
