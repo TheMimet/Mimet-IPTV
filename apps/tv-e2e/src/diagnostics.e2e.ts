@@ -13,11 +13,12 @@ test('Diagnostics shows what the TV did, newest first and without addresses or s
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, (route) =>
+    await page.route('**/player_api.php?**', (route) =>
         new URL(route.request().url()).searchParams.get('action') ===
         'get_series'
             ? route.fulfill({
-                  json: { message: 'Service Unavailable', status: 503 },
+                  status: 503,
+                  body: 'Service Unavailable',
               })
             : route.fallback()
     );
@@ -26,12 +27,12 @@ test('Diagnostics shows what the TV did, newest first and without addresses or s
     await expect(page.locator('.error')).toContainText('Could not load titles');
     const log = await openDiagnostics(page);
     await expect(log).toContainText(
-        /Xtream get_series via home server: failed after \d+\.\d s: provider error 503/
+        /Xtream get_series via this TV: failed after \d+\.\d s: provider error 503/
     );
     await expect(log).toContainText('Shown: Could not load titles');
     await expect(log).toContainText(/Xtream movie list: [\d,]+ entr/);
     await expect(page.locator('.diagnostics-facts')).toContainText(
-        'Home server'
+        'Directly from this TV'
     );
     await expect(page.locator('.log-entry').last()).toContainText('started');
     const text = await log.innerText();
@@ -43,20 +44,20 @@ test('Diagnostics shows what the TV did, newest first and without addresses or s
     ])
         expect(text).not.toContain(secret);
 
-    await page.unroute(`${backend}/xtream?**`);
+    await page.unroute('**/player_api.php?**');
     await page.reload();
     const restored = await openDiagnostics(page);
     await expect(restored).toContainText(
-        'Xtream get_series via home server: failed'
+        'Xtream get_series via this TV: failed'
     );
     await page.getByRole('button', { name: 'Clear log' }).click();
     await expect(page.locator('.diagnostics')).not.toContainText(
-        'get_series via home server: failed'
+        'get_series via this TV: failed'
     );
     await page.reload();
     await openDiagnostics(page);
     await expect(page.locator('.diagnostics')).not.toContainText(
-        'get_series via home server: failed'
+        'get_series via this TV: failed'
     );
 });
 

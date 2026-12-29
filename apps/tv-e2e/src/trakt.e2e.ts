@@ -62,7 +62,9 @@ async function fakeTrakt(page: Page) {
     let polls = 0;
     await page.route('**/api/trakt**', async (route) => {
         const request = route.request();
-        const body = request.postData() ? JSON.parse(request.postData()!) : null;
+        const body = request.postData()
+            ? JSON.parse(request.postData()!)
+            : null;
         let answer: unknown = { connected: false };
         if (body?.op === 'start')
             answer = {
@@ -74,7 +76,10 @@ async function fakeTrakt(page: Page) {
             };
         else if (body?.op === 'poll') {
             connected = ++polls >= 2;
-            answer = { state: connected ? 'connected' : 'pending', user: 'demo' };
+            answer = {
+                state: connected ? 'connected' : 'pending',
+                user: 'demo',
+            };
         } else if (connected)
             answer = {
                 connected: true,
@@ -115,7 +120,9 @@ test('titles watched on Trakt show as watched after connecting with a code', asy
     await expect(page.locator('.trakt-state')).toContainText('Bağlı: demo', {
         timeout: 20000,
     });
-    await expect(page.locator('.trakt-state')).toContainText('640 film ve dizi');
+    await expect(page.locator('.trakt-state')).toContainText(
+        '640 film ve dizi'
+    );
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-tv-trakt-bagli.png` });
 
     // Episodes 1 and 2 are watched, 3 is next.
@@ -128,7 +135,8 @@ test('titles watched on Trakt show as watched after connecting with a code', asy
     await expect(page.locator('[data-focus="detail-play"]')).toContainText(
         /E3|Episode 3|Next/
     );
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-tv-dizi-izlendi.png` });
+    if (SHOTS)
+        await page.screenshot({ path: `${SHOTS}/3-tv-dizi-izlendi.png` });
 
     // A film watched on Trakt offers "Watch again".
     await go(page, 'Movies');
@@ -136,5 +144,6 @@ test('titles watched on Trakt show as watched after connecting with a code', asy
     await expect(
         page.getByRole('button', { name: 'Watch again' })
     ).toBeVisible();
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-tv-film-izlendi.png` });
+    if (SHOTS)
+        await page.screenshot({ path: `${SHOTS}/4-tv-film-izlendi.png` });
 });

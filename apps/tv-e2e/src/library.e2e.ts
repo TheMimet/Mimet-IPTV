@@ -14,6 +14,7 @@ import {
     stalker,
     start,
     xtream,
+    connectHomeServer,
 } from './helpers';
 import type { UserData } from '@iptvnator/tv/util';
 const server = tvOrigins.library;
@@ -88,8 +89,7 @@ test('source replacement leaves stale details and keeps new playback under the r
             password: 'pass1',
         });
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await connect(page);
     await nav(page, 'Sources');
     await page
@@ -149,8 +149,7 @@ test('library removal of the active source resets Live categories for the replac
         macAddress: '00:1a:79:00:00:03',
     });
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await connect(page);
     await nav(page, 'Sources');
     await page
@@ -204,7 +203,7 @@ test('renaming a retained server source preserves MAG identity; an explicit MAC 
         macAddress: original,
     });
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     const pane = await connect(page);
     await pane.getByRole('button', { name: 'Disconnect library' }).click();
     await expect(pane.getByRole('status')).toContainText('Disconnected');
@@ -278,7 +277,7 @@ test('shared Xtream, Stalker and M3U sources load, retain local identity and sur
         },
     });
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     const original = (await snapshot(page)).activeId;
     await connect(page);
     expect((await snapshot(page)).activeId).toBe(original);

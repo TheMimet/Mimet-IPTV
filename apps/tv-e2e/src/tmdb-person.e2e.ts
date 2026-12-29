@@ -356,7 +356,7 @@ for (const failedMetadata of [false, true]) {
         });
         let providerRequested = false;
         let creditsRequested = false;
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             const url = new URL(route.request().url());
             if (url.searchParams.get('action') !== 'get_vod_info')
                 return route.fallback();
@@ -364,13 +364,11 @@ for (const failedMetadata of [false, true]) {
             await providerGate;
             return route.fulfill({
                 json: {
-                    payload: {
-                        info: {
-                            name: title,
-                            releasedate: year ? `${year}-01-01` : undefined,
-                            // An uncached synthetic identity forces credits to load again on Back.
-                            tmdb_id: 9701,
-                        },
+                    info: {
+                        name: title,
+                        releasedate: year ? `${year}-01-01` : undefined,
+                        // An uncached synthetic identity forces credits to load again on Back.
+                        tmdb_id: 9701,
                     },
                 },
             });
@@ -503,7 +501,9 @@ test('@tmdb-person reconnecting settles a pending lookup and retry preserves the
     await page
         .getByRole('button', { name: 'View filmography: Fixture Actor' })
         .click();
-    await expect(page.locator('.person-page h2')).toContainText('103');
+    await expect(
+        page.locator('.person-page h2').filter({ hasText: 'Filmography' })
+    ).toContainText('103');
     await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
     await page.locator('main').evaluate((el) => {
         el.scrollTop = el.scrollHeight;
@@ -579,7 +579,9 @@ test('@tmdb-person paged provider choices survive a detail round trip and expire
     await page
         .getByRole('button', { name: 'View filmography: Fixture Actor' })
         .click();
-    await expect(page.locator('.person-page h2')).toContainText('103');
+    await expect(
+        page.locator('.person-page h2').filter({ hasText: 'Filmography' })
+    ).toContainText('103');
     await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
     await page.locator('main').evaluate((el) => {
         el.scrollTop = el.scrollHeight;
@@ -604,7 +606,9 @@ test('@tmdb-person paged provider choices survive a detail round trip and expire
         .click();
     await expect(page.locator('.person-page h1')).toHaveText('Fixture Actor');
     await expect(choices).toHaveCount(0);
-    await expect(page.locator('.person-page h2')).toContainText('103');
+    await expect(
+        page.locator('.person-page h2').filter({ hasText: 'Filmography' })
+    ).toContainText('103');
     await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
     await page.locator('main').evaluate((el) => {
         el.scrollTop = el.scrollHeight;
@@ -652,7 +656,9 @@ test('@tmdb-person complete filmography keeps virtualized card focus and scroll 
     ).toBeVisible();
     fail = false;
     await page.getByRole('button', { name: 'Retry filmography' }).click();
-    await expect(page.locator('.person-page h2')).toContainText('103');
+    await expect(
+        page.locator('.person-page h2').filter({ hasText: 'Filmography' })
+    ).toContainText('103');
     const firstHeight = await page
         .locator('.filmography-card')
         .first()
@@ -690,7 +696,7 @@ test('@tmdb-person series keeps its selected season after visiting a person and 
     page,
 }) => {
     await setup(page, 'xtream');
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'
@@ -699,9 +705,9 @@ test('@tmdb-person series keeps its selected season after visiting a person and 
         const response = await route.fetch();
         const body = await response.json();
         const first = (
-            Object.values(body.payload.episodes)[0] as Record<string, unknown>[]
+            Object.values(body.episodes)[0] as Record<string, unknown>[]
         )[0];
-        body.payload.episodes = {
+        body.episodes = {
             '1': [
                 {
                     ...first,

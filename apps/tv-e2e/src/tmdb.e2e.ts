@@ -80,12 +80,12 @@ test('@tmdb opt-in, key validation, language and relaunch preserve provider iden
         'saved'
     );
     await nav(page, 'Home');
-    await expect(page.locator('.hero p')).toContainText('TMDB description');
+    // Home itself looks nothing up: the lightest screen.
+    await page.getByRole('button', { name: 'Explore title' }).click();
     await expect(page.locator('.page-backdrop img')).toHaveAttribute(
         'src',
         /image\.tmdb\.org/
     );
-    await page.getByRole('button', { name: 'Explore title' }).click();
     await expect(page.locator('.detail-hero p')).toContainText(
         'TMDB description'
     );

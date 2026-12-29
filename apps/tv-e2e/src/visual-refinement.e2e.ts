@@ -168,15 +168,15 @@ test('channel logos fall back to an SVG for missing and broken images in live TV
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const response = await route.fetch();
         const data = await response.json();
         if (
             new URL(route.request().url()).searchParams.get('action') ===
             'get_live_streams'
         ) {
-            data.payload[0].stream_icon = '';
-            data.payload[1].stream_icon =
+            data[0].stream_icon = '';
+            data[1].stream_icon =
                 'http://127.0.0.1:3421/missing-channel-logo.png';
         }
         await route.fulfill({ response, json: data });

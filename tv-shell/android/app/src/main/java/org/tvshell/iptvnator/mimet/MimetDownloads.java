@@ -71,6 +71,8 @@ public final class MimetDownloads {
     private volatile Set<String> players = Collections.emptySet();
     private volatile Call call;
     private boolean running;
+    /** Counts what may end a wait; see nudge(). */
+    private int nudges;
     private Runnable listener;
     private long lastTold;
 
@@ -137,12 +139,18 @@ public final class MimetDownloads {
             Set<String> next = new HashSet<>(players);
             if (!(on ? next.add(player) : next.remove(player))) return;
             players = next;
-            notifyAll();
+            nudge();
         }
         if (on) interrupt();
     }
 
     synchronized void wake() {
+        nudge();
+    }
+
+    /** Something changed: a wait ends, or does not begin when its reason was read before this. */
+    private synchronized void nudge() {
+        nudges++;
         notifyAll();
     }
 
@@ -184,7 +192,7 @@ public final class MimetDownloads {
             case "wifiOnly":
                 if (args.length() > 0) {
                     prefs.edit().putBoolean("wifiOnly", args.getBoolean(0)).apply();
-                    synchronized (this) { notifyAll(); }
+                    synchronized (this) { nudge(); }
                 }
                 return new JSONObject().put("success", true).put("wifiOnly", wifiOnly());
             default:
@@ -360,7 +368,7 @@ public final class MimetDownloads {
     /** Opens the download service when something waits. Call with the app on screen. */
     public synchronized void resume() {
         if (running) {
-            notifyAll();
+            nudge();
             return;
         }
         if (next() == null) return;
@@ -386,7 +394,9 @@ public final class MimetDownloads {
         try {
             while (!progress.stopped()) {
                 JSONObject item;
+                int seen;
                 synchronized (this) {
+                    seen = nudges;
                     item = next();
                     if (item == null) {
                         running = false;
@@ -400,7 +410,10 @@ public final class MimetDownloads {
                 if (block == 0 && accountBusy(item)) block = R.string.download_wait_account;
                 if (block != 0) {
                     progress.show(title, percent(item), block);
-                    pause(block == R.string.download_wait_account ? 60_000 : 5_000);
+                    synchronized (this) {
+                        // The account may have come free while it was being asked.
+                        if (nudges == seen) pause(block == R.string.download_wait_account ? 60_000 : 5_000);
+                    }
                     continue;
                 }
                 if (!set(item, QUEUED, DOWNLOADING, null)) continue;

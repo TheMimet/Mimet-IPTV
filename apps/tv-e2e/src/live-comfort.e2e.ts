@@ -6,6 +6,7 @@ import {
     forgetStoredLists,
     nav,
     start,
+    xtream,
 } from './helpers';
 import { playLive, prepareLiveMedia } from './live-media';
 
@@ -492,6 +493,7 @@ for (const removeSource of [false, true])
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
         let attempts = 0;
+        // Adding the portal connected the home server: it reads the playlist.
         await page.route(`${backend}/parse?**`, async (route) => {
             if (++attempts !== 1) return route.fallback();
             await gate;

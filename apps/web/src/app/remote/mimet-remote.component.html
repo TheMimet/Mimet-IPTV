@@ -260,6 +260,18 @@
                         "
                         enterkeyhint="search"
                     />
+                    @if (android) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="remote__voice"
+                            data-test-id="remote-voice"
+                            [attr.aria-label]="'MIMET_REMOTE.VOICE' | translate"
+                            (click)="speak()"
+                        >
+                            <mat-icon>mic</mat-icon>
+                        </button>
+                    }
                     <button
                         mat-flat-button
                         type="submit"
@@ -269,6 +281,15 @@
                         {{ 'MIMET_REMOTE.SEARCH' | translate }}
                     </button>
                 </div>
+                @if (voiceError(); as key) {
+                    <p class="remote__voice-error" role="alert">
+                        {{ key | translate }}
+                    </p>
+                } @else if (android) {
+                    <p class="remote__voice-tip">
+                        {{ 'MIMET_REMOTE.VOICE_TIP' | translate }}
+                    </p>
+                }
             </form>
             <p class="remote__tip">{{ 'MIMET_REMOTE.OPEN_TIP' | translate }}</p>
         }

@@ -50,7 +50,22 @@ export async function moreAction(
         .getByRole('button', { name, exact: true })
         .click();
 }
+/**
+ * A clicked menu entry keeps the focus, so the menu stays wide over the page.
+ * Moving the pointer onto the page narrows it, as with the Magic Remote.
+ */
+export async function pointAwayFromMenu(page: Page) {
+    await page.addLocatorHandler(
+        page.locator('aside.nav-open'),
+        async () => {
+            await page.mouse.move(900, 4);
+            await page.mouse.move(902, 4);
+        },
+        { noWaitAfter: true }
+    );
+}
 export async function start(page: Page) {
+    await pointAwayFromMenu(page);
     await page.route('**/*', async (route) => {
         const url = route.request().url();
         if (url.includes('/tv-test-media.webm')) {
@@ -108,6 +123,8 @@ export async function addSource(
         backend?: string;
         /** False when the provider is expected to refuse the account. */
         connects?: boolean;
+        /** Requests go through the home server, which keeps whole lists. */
+        server?: boolean;
     } = {}
 ) {
     await page
@@ -152,6 +169,7 @@ export async function addSource(
     await page.getByRole('button', { name: 'Save and connect' }).click();
     await expect(page.locator('.source-form')).toHaveCount(0);
     await expect(page.locator('.loading')).toBeHidden({ timeout: 25000 });
+    if (options.server) await useHomeServer(page);
     if (options.connects !== false)
         await expect(page.locator('.error')).toBeHidden();
 }
@@ -174,6 +192,38 @@ export async function forgetStoredLists(page: Page) {
             });
     });
 }
+/** Answers the test playlist's own address, which the TV downloads itself. */
+export async function servePlaylist(
+    page: Page,
+    items: { name: string; url: string; group?: string }[]
+) {
+    const lines = items.map(
+        ({ name, url, group }) =>
+            `#EXTINF:-1${group ? ` group-title="${group}"` : ''},${name}\n${url}`
+    );
+    await page.route(`${xtream}/playlist.m3u`, (route) =>
+        route.fulfill({
+            contentType: 'audio/x-mpegurl',
+            body: ['#EXTM3U', ...lines].join('\n'),
+        })
+    );
+}
+/** Every source of this TV now connects through the home server. */
+async function useHomeServer(page: Page) {
+    await nav(page, 'Settings');
+    await page.getByRole('tab', { name: /Connection/ }).click();
+    await fillTvField(page.getByLabel('Backend URL'), backend);
+    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await expect(page.locator('.connection-status')).toHaveText('Connected');
+    await expect(page.locator('.loading')).toBeHidden({ timeout: 25000 });
+    await nav(page, 'Home');
+}
+/** The home server field belongs to Stalker sources: the others connect directly. */
+export async function connectHomeServer(page: Page, url = backend) {
+    await page.getByRole('button', { name: 'STALKER', exact: true }).click();
+    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), url);
+    await page.getByRole('button', { name: 'Check and connect' }).click();
+}
 export async function nav(page: Page, label: string, openAllChannels = true) {
     await page
         .getByRole('navigation')
@@ -190,7 +240,9 @@ export async function nav(page: Page, label: string, openAllChannels = true) {
     await expect(page.locator('.loading')).toBeHidden();
     if (label === 'TV' && openAllChannels) {
         await page.locator('[data-focus="live-category:"]').click();
-        await expect(page.locator('.channel-pane-header button')).toBeVisible();
+        await expect(
+            page.locator('.channel-pane-header button').first()
+        ).toBeVisible();
         await expect(page.locator('.channel').first()).toBeFocused();
     }
 }
@@ -220,4 +272,35 @@ export async function chooseTv(
         expect(matched, `TV option exists in ${label}`).toBe(true);
     }
     await expect(dialog).toBeHidden();
+}
+
+export const scrollToEnd = (page: Page) =>
+    page.locator('main').evaluate((e) => {
+        e.scrollTop = e.scrollHeight;
+    });
+/**
+ * Holds the next film page a Stalker portal is asked for. Xtream lists append
+ * from memory, so only a portal can answer an append late.
+ */
+export async function holdAppend(page: Page) {
+    let release!: () => void;
+    let begin!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const started = new Promise<void>((resolve) => (begin = resolve));
+    let once = true;
+    await page.route(`${backend}/stalker?**`, async (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        if (
+            !once ||
+            params.get('action') !== 'get_ordered_list' ||
+            Number(params.get('p')) < 2
+        )
+            return route.fallback();
+        once = false;
+        const response = await route.fetch();
+        begin();
+        await held;
+        await route.fulfill({ response }).catch(() => undefined);
+    });
+    return { started, release };
 }

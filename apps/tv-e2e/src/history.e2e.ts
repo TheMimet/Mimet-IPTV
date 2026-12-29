@@ -288,9 +288,12 @@ test('History bounds each page and restores its page and Details focus after sou
         .poll(() =>
             page
                 .locator('video')
-                .evaluate((v: HTMLVideoElement) => v.currentTime)
+                .evaluate((v: HTMLVideoElement) =>
+                    v.seeking ? 0 : v.currentTime
+                )
         )
-        .toBeGreaterThan(0);
+        // The saved position is reached: only then is the visit kept.
+        .toBeGreaterThan(5);
     await page.keyboard.press('Escape');
     await expect(
         page
@@ -316,7 +319,9 @@ test('History activates the saved source for playback and Details, then restores
         .poll(() =>
             page
                 .locator('video')
-                .evaluate((v: HTMLVideoElement) => v.currentTime)
+                .evaluate((v: HTMLVideoElement) =>
+                    v.seeking ? 0 : v.currentTime
+                )
         )
         .toBeGreaterThan(0);
     await page.keyboard.press('Escape');
@@ -342,9 +347,11 @@ test('History reveals a reordered cover after playback through Details', async (
         .poll(() =>
             page
                 .locator('video')
-                .evaluate((video: HTMLVideoElement) => video.currentTime)
+                .evaluate((v: HTMLVideoElement) =>
+                    v.seeking ? 0 : v.currentTime
+                )
         )
-        .toBeGreaterThan(0);
+        .toBeGreaterThan(5);
     await page.keyboard.press('Escape');
     await expect(page.locator('.detail-hero')).toBeVisible();
     await page.keyboard.press('Escape');

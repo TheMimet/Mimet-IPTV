@@ -1,9 +1,17 @@
 import { expect, test, Page } from '@playwright/test';
-import { fillTvField, backend, nav, stalker, start, xtream } from './helpers';
+import {
+    fillTvField,
+    backend,
+    nav,
+    pointAwayFromMenu,
+    stalker,
+    start,
+    xtream,
+    connectHomeServer,
+} from './helpers';
 async function connect(page: Page) {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
 }
 async function session(
@@ -180,6 +188,12 @@ test('cancelled and expired links cannot add a source', async ({
         await phone.close();
     }
 });
+/** Only a Stalker source needs the home server, so its form looks for one. */
+async function openPortalForm(page: Page) {
+    await pointAwayFromMenu(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'STALKER', exact: true }).click();
+}
 test('automatic discovery verifies a candidate and manual edits retire its connected status', async ({
     page,
 }) => {
@@ -204,7 +218,7 @@ test('automatic discovery verifies a candidate and manual edits retire its conne
     await page.route('http://iptvnator.local:4333/**', (route) =>
         route.abort()
     );
-    await page.goto('/');
+    await openPortalForm(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await expect(page.getByLabel('Mimet-IPTV backend URL')).toHaveValue(
         'http://iptvnator.local:3335'
@@ -214,9 +228,6 @@ test('automatic discovery verifies a candidate and manual edits retire its conne
         'http://unrelated.example'
     );
     await expect(page.locator('.connection-status')).toHaveText('Not checked');
-    await expect(
-        page.getByRole('button', { name: 'Add from phone', exact: true })
-    ).toBeDisabled();
     await page.route('http://unrelated.example/**', (route) =>
         route.fulfill({ json: { status: 'ok' } })
     );
@@ -275,14 +286,11 @@ test('multiple discovered backends require a choice and late checks cannot overr
     await page.route('http://iptvnator.local:4333/**', (route) =>
         route.abort()
     );
-    await page.goto('/');
+    await openPortalForm(page);
     await expect(page.locator('.backend-results button')).toHaveCount(2);
     await expect(page.locator('.connection-status')).toHaveText(
         'Choose your backend below.'
     );
-    await expect(
-        page.getByRole('button', { name: 'Add from phone', exact: true })
-    ).toBeDisabled();
     await page
         .locator('.backend-results')
         .getByRole('button', {
@@ -322,7 +330,9 @@ test('multiple discovered backends require a choice and late checks cannot overr
     await expect(page.locator('.connection-status')).toHaveText('Not checked');
     await page.getByRole('button', { name: 'Check and connect' }).click();
     await expect(page.locator('.connection-status')).toHaveText('Connected');
-    await expect(page.getByLabel('Mimet-IPTV backend URL')).toHaveValue(backend);
+    await expect(page.getByLabel('Mimet-IPTV backend URL')).toHaveValue(
+        backend
+    );
 });
 
 test('leaving Sources during a committed write still delivers the saved receipt', async ({

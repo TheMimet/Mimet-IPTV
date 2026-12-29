@@ -11,6 +11,7 @@ import {
     nav,
     start,
     xtream,
+    connectHomeServer,
 } from './helpers';
 
 test('categories retain drafts and save only their own field across relaunch', async ({
@@ -156,8 +157,7 @@ test('phone setup owns remote and Tab focus, Back closes it in the selected cate
     page,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');
     await page.getByRole('tab', { name: 'Metadata', exact: false }).click();
@@ -339,8 +339,7 @@ test('phone modal blocks pointer and programmatic focus behind the QR', async ({
     page,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');
     await page

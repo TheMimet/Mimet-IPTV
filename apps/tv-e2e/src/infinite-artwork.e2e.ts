@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { fillTvField, addSource, backend, nav, start } from './helpers';
+import {
+    fillTvField,
+    addSource,
+    backend,
+    nav,
+    start,
+    servePlaylist,
+    holdAppend,
+    scrollToEnd,
+} from './helpers';
 
 test('Stalker relative screenshots render as 2:3 posters and scrolling appends provider pages', async ({
     page,
@@ -56,18 +65,13 @@ test('M3U live scroll loads beyond sixty channels without starting playback', as
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: Array.from({ length: 180 }, (_, n) => ({
-                        name: `Channel ${n}`,
-                        url: `http://localhost:3421/live/${n}.m3u8`,
-                        group: { title: 'All' },
-                    })),
-                },
-            },
-        })
+    await servePlaylist(
+        page,
+        Array.from({ length: 180 }, (_, n) => ({
+            name: `Channel ${n}`,
+            url: `http://localhost:3421/live/${n}.m3u8`,
+            group: 'All',
+        }))
     );
     await addSource(page, 'm3u');
     await nav(page, 'TV');
@@ -163,32 +167,12 @@ test('a query change cancels an in-flight append and its late result cannot repo
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream', { username: 'large', password: 'large' });
+    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:01' });
     await nav(page, 'Movies');
-    let release!: () => void;
-    let started!: () => void;
-    const held = new Promise<void>((r) => {
-        release = r;
-    });
-    const pending = new Promise<void>((r) => {
-        started = r;
-    });
-    let once = true;
-    await page.route(`${backend}/xtream?**`, async (route) => {
-        const url = new URL(route.request().url());
-        if (url.searchParams.get('action') === 'get_vod_categories' && once) {
-            once = false;
-            const response = await route.fetch();
-            started();
-            await held;
-            await route.fulfill({ response }).catch(() => undefined);
-        } else await route.continue();
-    });
+    const append = await holdAppend(page);
     try {
-        await page.locator('main').evaluate((e) => {
-            e.scrollTop = e.scrollHeight;
-        });
-        await pending;
+        await scrollToEnd(page);
+        await append.started;
         await fillTvField(
             page.getByLabel('Search this source'),
             'no-title-with-this-exact-phrase'
@@ -197,12 +181,13 @@ test('a query change cancels an in-flight append and its late result cannot repo
             'data-loaded',
             '0'
         );
-        release();
+        append.release();
         await expect(
             page.getByText('No titles in this category', { exact: false })
         ).toBeVisible();
+        await page.waitForTimeout(500);
         await expect(page.locator('.poster-card')).toHaveCount(0);
     } finally {
-        release();
+        append.release();
     }
 });

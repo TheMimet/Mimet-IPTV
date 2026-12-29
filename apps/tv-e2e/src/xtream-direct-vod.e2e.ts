@@ -6,7 +6,7 @@ test('Xtream plays an explicit direct movie address without a detail extension',
 }) => {
     await start(page);
     const directUrl = `${xtream}/movie/direct/source/fixture.mp4?token=1778`;
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'
@@ -16,8 +16,8 @@ test('Xtream plays an explicit direct movie address without a detail extension',
         }
         const response = await route.fetch();
         const body = await response.json();
-        body.payload.movie_data.container_extension = null;
-        body.payload.movie_data.direct_source = directUrl;
+        body.movie_data.container_extension = null;
+        body.movie_data.direct_source = directUrl;
         await route.fulfill({ response, json: body });
     });
     await addSource(page, 'xtream');

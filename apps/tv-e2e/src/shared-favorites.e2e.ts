@@ -6,7 +6,15 @@ import {
 } from '@playwright/test';
 import type { UserData } from '@iptvnator/tv/util';
 import { tvOrigins } from '../ports';
-import { start, nav, fillTvField, chooseTv, backend, xtream } from './helpers';
+import {
+    start,
+    nav,
+    fillTvField,
+    chooseTv,
+    backend,
+    xtream,
+    connectHomeServer,
+} from './helpers';
 const server = tvOrigins.library;
 const auth = { Authorization: 'Bearer tv-library-test' };
 async function snapshot(page: Page): Promise<UserData> {
@@ -34,8 +42,7 @@ async function settings(page: Page) {
 }
 async function connect(page: Page) {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await settings(page);
     await fillTvField(page.getByLabel('Library server URL'), server);
     await fillTvField(

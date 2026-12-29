@@ -70,11 +70,16 @@ test('unavailable backend is recoverable and EPG failures do not gate playback',
 }) => {
     await start(page);
     await addSource(page, 'xtream');
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    let offline = false;
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
-        if (action === 'get_short_epg') await route.abort();
+        if (
+            offline ||
+            ['get_short_epg', 'get_simple_data_table'].includes(action ?? '')
+        )
+            await route.abort();
         else await route.continue();
     });
     await nav(page, 'TV');
@@ -83,15 +88,18 @@ test('unavailable backend is recoverable and EPG failures do not gate playback',
     await expect(page.locator('.live-information')).toContainText(
         'Programme information is unavailable'
     );
-    await page.route(`${backend}/provider-targets`, (route) => route.abort());
+    offline = true;
     await nav(page, 'Settings');
     await page.getByRole('tab', { name: 'Appearance', exact: false }).click();
     await page.getByRole('button', { name: 'Save settings' }).click();
     await nav(page, 'Sources');
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('button', { name: 'Save and connect' }).click();
-    await expect(page.getByRole('alert')).toContainText('request failed');
-    await page.unroute(`${backend}/provider-targets`);
+    // The TV asks three times before it gives up.
+    await expect(page.getByRole('alert')).toContainText('request failed', {
+        timeout: 20000,
+    });
+    offline = false;
     await page.getByRole('button', { name: 'Retry connection' }).click();
     await expect(page.locator('.error')).toBeHidden();
 });

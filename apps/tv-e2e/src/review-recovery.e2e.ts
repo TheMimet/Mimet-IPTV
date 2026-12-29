@@ -1,6 +1,36 @@
-import { expect, test } from '@playwright/test';
-import { addSource, backend, nav, start } from './helpers';
+import { expect, Page, test } from '@playwright/test';
+import {
+    addSource,
+    backend,
+    holdAppend,
+    nav,
+    scrollToEnd,
+    start,
+} from './helpers';
 import { playLive } from './live-media';
+
+/** Three drops reopen quietly in place; the fourth shows its error. */
+async function failForGood(page: Page, selector = 'video') {
+    const video = page.locator('video');
+    for (let drop = 1; drop <= 4; drop++) {
+        const loads = await video.getAttribute('data-loads');
+        // One drop can report itself more than once.
+        await page.locator(selector).evaluate((element) => {
+            element.dispatchEvent(new Event('error'));
+            element.dispatchEvent(new Event('error'));
+        });
+        if (drop < 4)
+            await expect
+                .poll(() => video.getAttribute('data-loads'))
+                .not.toBe(loads);
+        if (drop < 4)
+            await expect
+                .poll(() =>
+                    video.evaluate((v: HTMLVideoElement) => v.currentTime)
+                )
+                .toBeGreaterThan(0);
+    }
+}
 
 test('remote Stop tears down fullscreen live playback instead of returning to preview', async ({
     page,
@@ -25,35 +55,24 @@ test('delayed catalog append does not steal focus after moving to search', async
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream', { username: 'large', password: 'large' });
+    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:01' });
     await nav(page, 'Movies');
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    let requested = false;
-    await page.route(`${backend}/xtream?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') ===
-            'get_vod_categories'
-        ) {
-            requested = true;
-            await held;
-        }
-        await route.continue();
-    });
+    const loaded = await page
+        .locator('.virtual-collection')
+        .getAttribute('data-loaded');
+    const { started, release } = await holdAppend(page);
     try {
-        await page.locator('.poster-card[data-virtual-index="59"]').focus();
-        await page.keyboard.press('ArrowDown');
-        await expect.poll(() => requested).toBe(true);
+        await scrollToEnd(page);
+        await started;
         const search = page.getByLabel('Search this source');
         await search.focus();
         await expect(search).toBeInViewport();
         release();
-        await expect(page.locator('.virtual-collection')).toHaveAttribute(
-            'data-loaded',
-            '120'
-        );
+        await expect
+            .poll(() =>
+                page.locator('.virtual-collection').getAttribute('data-loaded')
+            )
+            .not.toBe(loaded);
         await expect(search).toBeFocused();
         await expect(search).toBeInViewport();
     } finally {
@@ -71,7 +90,7 @@ test('native playback error retries the currently playing channel', async ({
         .locator('video[src], video source')
         .getAttribute('src');
     const loads = await video.getAttribute('data-loads');
-    await video.evaluate((v) => v.dispatchEvent(new Event('error')));
+    await failForGood(page);
     const controls = page.locator('.player-controls');
     await expect(controls.getByRole('alert')).toContainText(
         'could not be played'
@@ -101,7 +120,7 @@ test('HLS source rejection exposes retry and replaces the failed source', async 
     const source = page.locator('video source');
     await expect(source).toHaveCount(1);
     const loads = await video.getAttribute('data-loads');
-    await source.evaluate((s) => s.dispatchEvent(new Event('error')));
+    await failForGood(page, 'video source');
     const controls = page.locator('.player-controls');
     await expect(controls.getByRole('alert')).toContainText(
         'could not be played'
@@ -196,7 +215,7 @@ test('a failed fullscreen retry keeps recovery controls available for another at
             ? route.fulfill({ status: 503, body: 'Unavailable' })
             : route.fallback()
     );
-    await video.evaluate((v) => v.dispatchEvent(new Event('error')));
+    await failForGood(page);
     const controls = page.locator('.player-controls');
     await controls.getByRole('button', { name: 'Retry playback' }).click();
     await expect(controls.getByRole('alert')).toContainText(

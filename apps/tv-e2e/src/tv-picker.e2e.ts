@@ -58,19 +58,17 @@ test('long TV choices have large rows, scrolling, filtering and pointer selectio
     page,
 }) => {
     await start(page);
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_categories'
         )
             return route.fallback();
         await route.fulfill({
-            json: {
-                payload: Array.from({ length: 80 }, (_, i) => ({
-                    category_id: String(i + 1),
-                    category_name: `Synthetic category ${String(i + 1).padStart(3, '0')} with a longer descriptive label`,
-                })),
-            },
+            json: Array.from({ length: 80 }, (_, i) => ({
+                category_id: String(i + 1),
+                category_name: `Synthetic category ${String(i + 1).padStart(3, '0')} with a longer descriptive label`,
+            })),
         });
     });
     await addSource(page, 'xtream', {
@@ -124,7 +122,7 @@ test('long descriptions can be read with a remote and return to their trigger', 
     page,
 }) => {
     await start(page);
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'
@@ -132,7 +130,7 @@ test('long descriptions can be read with a remote and return to their trigger', 
             return route.fallback();
         const response = await route.fetch();
         const body = await response.json();
-        body.payload.info.plot =
+        body.info.plot =
             'Synthetic description. Every paragraph remains readable with the TV remote. '.repeat(
                 80
             );

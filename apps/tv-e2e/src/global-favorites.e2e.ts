@@ -1,6 +1,13 @@
 import { expect, Page, test } from '@playwright/test';
 import { tvBackCodes } from '@iptvnator/tv/util';
-import { addSource, chooseTv, forgetStoredLists, nav, start } from './helpers';
+import {
+    addSource,
+    chooseTv,
+    forgetStoredLists,
+    nav,
+    start,
+    xtream,
+} from './helpers';
 import { prepareLiveMedia } from './live-media';
 
 const sourceA = 'Synthetic playlist A';
@@ -101,8 +108,9 @@ test('historical favorites combine sources for every type and persist their scop
         await expect(
             page.locator(kind === 'live' ? '.channel-card' : '.poster-card')
         ).toHaveCount(2);
-        await expect(page.getByText(sourceA, { exact: true })).toBeVisible();
-        await expect(page.getByText(sourceB, { exact: true })).toBeVisible();
+        // Posters keep the source name for the screen reader only.
+        await expect(page.getByText(sourceA, { exact: true })).toHaveCount(1);
+        await expect(page.getByText(sourceB, { exact: true })).toHaveCount(1);
     }
     await chooseTv(page, 'Favorite sources', 'current');
     await expect(page.locator('.poster-card')).toHaveCount(1);
@@ -265,7 +273,7 @@ for (const action of ['Back', 'Settings', 'newer channel'] as const)
         let held = false;
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             const operation =
                 new URL(route.request().url()).searchParams.get('action') ?? '';
             if (
@@ -406,7 +414,7 @@ for (const provider of ['stalker', 'm3u'] as const)
             // Without a stored playlist, opening the other source waits for its parse.
             await forgetStoredLists(page);
             await page.clock.install();
-            await page.route('**/parse?**', async (route) => {
+            await page.route(`${xtream}/playlist.m3u`, async (route) => {
                 held = true;
                 await gate;
                 await route.fallback();
@@ -515,7 +523,7 @@ test('the favorite scope picker owns Back before a pending activation', async ({
     let held = false;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action =
             new URL(route.request().url()).searchParams.get('action') ?? '';
         if (held || !['get_account_info', '', 'get_profile'].includes(action))

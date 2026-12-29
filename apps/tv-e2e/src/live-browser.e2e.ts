@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addSource, backend, nav, start } from './helpers';
+import { addSource, backend, nav, start, servePlaylist } from './helpers';
 
 async function geometry(page: Page) {
     return page.evaluate(() => {
@@ -17,6 +17,12 @@ async function geometry(page: Page) {
         };
     });
 }
+
+/** The channel's address; the player may move from .m3u8 to .ts meanwhile. */
+const channelAddress = async (page: Page) =>
+    (
+        await page.locator('video[src], video source').getAttribute('src')
+    )?.replace(/\.(m3u8|ts)$/, '');
 
 test('Live categories use large rows, remote Back restores category/channel focus and browsing keeps preview', async ({
     page,
@@ -41,17 +47,12 @@ test('Live categories use large rows, remote Back restores category/channel focu
     const channelKey = await channel.getAttribute('data-focus');
     await page.keyboard.press('Enter');
     await expect(page.locator('.native-player.preview')).toBeVisible();
-    const src = await page
-        .locator('video[src], video source')
-        .getAttribute('src');
+    const src = await channelAddress(page);
     await page.keyboard.press('Escape');
     await expect(
         page.locator('[data-focus=' + JSON.stringify(categoryKey) + ']')
     ).toBeFocused();
-    await expect(page.locator('video[src], video source')).toHaveAttribute(
-        'src',
-        src!
-    );
+    expect(await channelAddress(page)).toBe(src);
     await page.keyboard.press('Enter');
     await expect(
         page.locator('[data-focus=' + JSON.stringify(channelKey) + ']')
@@ -66,10 +67,7 @@ test('Live categories use large rows, remote Back restores category/channel focu
     await page.getByRole('button', { name: 'Back to categories' }).click();
     await page.locator('[data-focus="live-category:"]').click();
     await expect(page.locator('.channel').first()).toBeFocused();
-    await expect(page.locator('video[src], video source')).toHaveAttribute(
-        'src',
-        src!
-    );
+    expect(await channelAddress(page)).toBe(src);
 });
 
 test('Live uses remaining screen height and EPG scroll never moves the preview or columns', async ({
@@ -77,28 +75,26 @@ test('Live uses remaining screen height and EPG scroll never moves the preview o
 }) => {
     await start(page);
     let populated = true;
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
-            'get_short_epg'
+            'get_simple_data_table'
         )
-            return route.continue();
+            return route.fallback();
         const now = Math.floor(Date.now() / 1000);
         await route.fulfill({
             json: {
-                payload: {
-                    epg_listings: populated
-                        ? Array.from({ length: 12 }, (_, i) => ({
-                              id: String(i),
-                              title: btoa(
-                                  `Programme ${i} with a longer programme title`
-                              ),
-                              description: '',
-                              start_timestamp: String(now + i * 3600),
-                              stop_timestamp: String(now + (i + 1) * 3600),
-                          }))
-                        : [],
-                },
+                epg_listings: populated
+                    ? Array.from({ length: 12 }, (_, i) => ({
+                          id: String(i),
+                          title: btoa(
+                              `Programme ${i} with a longer programme title`
+                          ),
+                          description: '',
+                          start_timestamp: String(now + i * 3600),
+                          stop_timestamp: String(now + (i + 1) * 3600),
+                      }))
+                    : [],
             },
         });
     });
@@ -142,19 +138,17 @@ test('many Live categories are windowed and restore a distant category; empty gr
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_live_categories'
         )
             return route.continue();
         await route.fulfill({
-            json: {
-                payload: Array.from({ length: 180 }, (_, n) => ({
-                    category_id: String(10000 + n),
-                    category_name: `Category ${n}`,
-                })),
-            },
+            json: Array.from({ length: 180 }, (_, n) => ({
+                category_id: String(10000 + n),
+                category_name: `Category ${n}`,
+            })),
         });
     });
     await addSource(page, 'xtream');
@@ -190,18 +184,13 @@ test('Live category round trip restores a scrolled channel window without starti
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: Array.from({ length: 180 }, (_, n) => ({
-                        name: `Channel ${n}`,
-                        url: `http://localhost:3421/live/${n}.m3u8`,
-                        group: { title: 'News' },
-                    })),
-                },
-            },
-        })
+    await servePlaylist(
+        page,
+        Array.from({ length: 180 }, (_, n) => ({
+            name: `Channel ${n}`,
+            url: `http://localhost:3421/live/${n}.m3u8`,
+            group: 'News',
+        }))
     );
     await addSource(page, 'm3u');
     await nav(page, 'TV');

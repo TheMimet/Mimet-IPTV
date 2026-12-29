@@ -1,8 +1,8 @@
-import { Empty, restoreFocus } from '@iptvnator/tv/ui';
+import { Empty, focusKey, restoreFocus } from '@iptvnator/tv/ui';
 import type { Media } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import { ViewingCard } from './viewing-card';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 const PAGE_SIZE = 24;
 export function History({
@@ -41,6 +41,27 @@ export function History({
         if (page !== tv.route.page) tv.setRoute({ ...tv.route, page });
         if (fromPlayback) restoreFocus(returnFocus, 'nav:history', 0);
     }, [tv.fullscreen, returnFocus, page]);
+    // The position of the title just watched is saved a moment later. It then
+    // moves to the front, and the browser drops the focus of a moved card.
+    const focused = useRef('');
+    useEffect(() => {
+        const note = (event: FocusEvent) => {
+            const key = (event.target as HTMLElement).dataset?.focus ?? '';
+            focused.current = key.indexOf('history:') === 0 ? key : '';
+        };
+        document.addEventListener('focusin', note);
+        return () => document.removeEventListener('focusin', note);
+    }, []);
+    const focusedIndex = focused.current
+        ? entries.findIndex((p) => focused.current === `history:${p.item.id}`)
+        : -1;
+    useLayoutEffect(() => {
+        if (tv.fullscreen || focusedIndex < 0) return;
+        const next = Math.floor(focusedIndex / PAGE_SIZE);
+        if (next !== tv.route.page) tv.setRoute({ ...tv.route, page: next });
+        if (focusKey() !== focused.current)
+            restoreFocus(focused.current, 'nav:history', 0);
+    }, [focusedIndex]);
     const changePage = (next: number) => {
         actions.leave();
         tv.setRoute({ ...tv.route, page: next });
