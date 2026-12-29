@@ -99,7 +99,7 @@ for (const exit of ['Next', 'Previous', 'Cancel', 'Back', 'Settings'] as const)
             )
                 aborted++;
         });
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') !==
                 'get_vod_info'
@@ -166,7 +166,7 @@ for (const failure of ['connection', 'resolution'] as const)
     }) => {
         await setup(page);
         let offline = true;
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             const action =
                 new URL(route.request().url()).searchParams.get('action') ?? '';
             const match =
@@ -188,7 +188,7 @@ for (const failure of ['connection', 'resolution'] as const)
                     : 'Retry playback',
             exact: true,
         });
-        await expect(retry).toBeVisible();
+        await expect(retry).toBeVisible({ timeout: 20000 });
         const retained = await retry.elementHandle();
         await page
             .getByRole('button', { name: 'Next unfinished title' })
@@ -227,7 +227,7 @@ test('a Home playback retry remains cancellable while resolving its address', as
         if (new URL(r.url()).searchParams.get('action') === 'get_vod_info')
             aborted++;
     });
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'

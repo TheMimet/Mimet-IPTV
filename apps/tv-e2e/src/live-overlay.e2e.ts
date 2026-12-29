@@ -1,7 +1,7 @@
 import { checkHorizontalRail } from './horizontal-rail';
 import { playLive } from './live-media';
 import { expect, test } from '@playwright/test';
-import { addSource, backend, start } from './helpers';
+import { addSource, backend, start, servePlaylist } from './helpers';
 
 for (const provider of ['xtream', 'stalker', 'm3u'] as const) {
     test(`${provider} fullscreen channels keep native playback, switch only on OK and restore focus`, async ({
@@ -66,27 +66,33 @@ test('expanded guide shows supplied days and descriptions, windows rows and keep
     // Keep the initial programme window stable while checking Tab order.
     await page.clock.setFixedTime(new Date(midnight.getTime() + 60000));
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') !==
-            'get_short_epg'
-        )
-            return route.continue();
+    await page.route('**/player_api.php?**', async (route) => {
+        const action = new URL(route.request().url()).searchParams.get(
+            'action'
+        );
+        if (action === 'get_live_streams') {
+            // The guide of a catch-up channel ends two days ahead.
+            const response = await route.fetch();
+            const channels: Record<string, unknown>[] = await response.json();
+            return route.fulfill({
+                response,
+                json: channels.map((row) => ({ ...row, tv_archive: 0 })),
+            });
+        }
+        if (action !== 'get_short_epg') return route.fallback();
         await route.fulfill({
             json: {
-                payload: {
-                    epg_listings: Array.from({ length: 384 }, (_, i) => ({
-                        id: String(i),
-                        title: btoa(`Programme ${i}`),
-                        description: btoa(`Details ${i}. `.repeat(240)),
-                        start_timestamp: String(
-                            midnight.getTime() / 1000 + i * 1800
-                        ),
-                        stop_timestamp: String(
-                            midnight.getTime() / 1000 + (i + 1) * 1800
-                        ),
-                    })),
-                },
+                epg_listings: Array.from({ length: 384 }, (_, i) => ({
+                    id: String(i),
+                    title: btoa(`Programme ${i}`),
+                    description: btoa(`Details ${i}. `.repeat(240)),
+                    start_timestamp: String(
+                        midnight.getTime() / 1000 + i * 1800
+                    ),
+                    stop_timestamp: String(
+                        midnight.getTime() / 1000 + (i + 1) * 1800
+                    ),
+                })),
             },
         });
     });
@@ -144,7 +150,7 @@ test('expanded guide shows supplied days and descriptions, windows rows and keep
                     getComputedStyle(element, '::-webkit-scrollbar-thumb')
                         .backgroundColor
             )
-    ).toBe('rgb(82, 107, 92)');
+    ).toBe('rgb(85, 85, 85)');
     await page.keyboard.press('ArrowDown');
     expect(
         await guide
@@ -266,18 +272,13 @@ test('channel drawer restores a playing row beyond its first window and preserve
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: Array.from({ length: 180 }, (_, n) => ({
-                        name: `Channel ${n}`,
-                        url: `http://localhost:3421/live/${n}.m3u8`,
-                        group: { title: 'News' },
-                    })),
-                },
-            },
-        })
+    await servePlaylist(
+        page,
+        Array.from({ length: 180 }, (_, n) => ({
+            name: `Channel ${n}`,
+            url: `http://localhost:3421/live/${n}.m3u8`,
+            group: 'News',
+        }))
     );
     await addSource(page, 'm3u');
     const video = await playLive(page);

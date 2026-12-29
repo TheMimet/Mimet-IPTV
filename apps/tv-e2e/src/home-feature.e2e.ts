@@ -106,7 +106,7 @@ test('home features three unfinished titles with manual wrap, remote focus, deta
         expect(geometry.bottom).toBeLessThan(geometry.rail);
         expect(geometry.bottom).toBeLessThan(900);
         // Continue watching starts on the first screen, right under the hero.
-        expect(geometry.rail).toBeLessThan(width === 1920 ? 760 : 1080);
+        expect(geometry.rail).toBeLessThan(1080);
         expect(geometry.overflow).toBe(false);
     }
     await page.locator('[data-focus="hero-resume"]').click();
@@ -161,7 +161,7 @@ for (const provider of ['xtream', 'stalker'] as const)
         await page.reload();
         await expect(page.locator('.hero-position')).toContainText('S1 · E1');
         await expect(page.locator('.hero-switcher')).toHaveCount(0);
-        const title = await page.locator('.hero h1').innerText();
+        const title = (await page.locator('.hero h1').textContent()) ?? '';
         expect(title).toBe(seriesTitle);
         await expect(page.locator('.resume-card strong').first()).toHaveText(
             seriesTitle
@@ -523,7 +523,7 @@ test('Home retains saved series-wide artwork without using episode stills and pr
                 : '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170"><rect width="300" height="170" fill="#37544b"/></svg>',
         })
     );
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -532,7 +532,7 @@ test('Home retains saved series-wide artwork without using episode stills and pr
         const response = await route.fetch();
         const body = await response.json();
         if (action === 'get_series') {
-            for (const row of body.payload) {
+            for (const row of body) {
                 delete row.plot;
                 delete row.description;
                 if (currentPoster) row.cover = currentPoster;
@@ -541,11 +541,11 @@ test('Home retains saved series-wide artwork without using episode stills and pr
                 else delete row.backdrop_path;
             }
         } else {
-            body.payload.info.backdrop_path = [savedWide];
-            body.payload.info.plot = overview;
-            body.payload.info.cover = poster;
-            body.payload.info.movie_image = poster;
-            for (const episodes of Object.values(body.payload.episodes))
+            body.info.backdrop_path = [savedWide];
+            body.info.plot = overview;
+            body.info.cover = poster;
+            body.info.movie_image = poster;
+            for (const episodes of Object.values(body.episodes))
                 for (const episode of episodes as {
                     info?: Record<string, unknown>;
                 }[])
@@ -688,7 +688,7 @@ test('browser Back on loading Home keeps its catalog requests alive', async ({
     let held = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );

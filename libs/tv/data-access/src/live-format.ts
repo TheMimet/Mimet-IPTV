@@ -87,3 +87,9 @@ export function attachSource(
 
 export const UNPLAYABLE =
     'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.';
+
+/** The log line of a failed media element. */
+export const playbackError = (error: MediaError | null) =>
+    `Playback error${error ? ` ${error.code}` : ''}${
+        error?.message ? `: ${error.message}` : ''
+    }`;

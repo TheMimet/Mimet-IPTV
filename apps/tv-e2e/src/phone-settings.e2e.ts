@@ -1,12 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { fillTvField, chooseTv, backend, nav, start } from './helpers';
+import {
+    fillTvField,
+    chooseTv,
+    backend,
+    nav,
+    start,
+    connectHomeServer,
+} from './helpers';
 test('phone settings require TV confirmation, preserve the saved key on blank replacement and survive reload', async ({
     page,
     browser,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');
     const phone = await browser.newPage({
@@ -108,8 +114,7 @@ test('explicit unchanged phone settings replace local preference drafts only aft
     browser,
 }) => {
     await start(page);
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(page.locator('.connection-status')).toHaveText('Connected');
     await nav(page, 'Settings');
     await page.getByRole('tab', { name: 'Library', exact: false }).click();

@@ -330,11 +330,14 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     });
     async function saveSource(source: Source, address: string) {
         try {
-            // An empty server address saves the source for this TV's own connection.
-            if (
-                !(await (address ? backend.connect(address) : backend.forget()))
-            )
-                return;
+            // An empty server address saves the source for this TV's own
+            // connection. A saved Stalker portal still needs its server then.
+            const others = user.data.sources.filter((s) => s.id !== source.id);
+            const keep =
+                !address && others.some((s) => s.provider === 'stalker');
+            const change = () =>
+                address ? backend.connect(address) : backend.forget();
+            if (!keep && !(await change())) return;
             await update((d) => withActiveSource(d, source));
             setRetry((n) => n + 1);
             clearError('Retry saving source');

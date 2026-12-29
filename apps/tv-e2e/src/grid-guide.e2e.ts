@@ -1,28 +1,27 @@
 import { expect, Page, test } from '@playwright/test';
-import { addSource, backend, nav, start } from './helpers';
+import { addSource, backend, nav, start, servePlaylist } from './helpers';
 import { playLive, prepareLiveMedia } from './live-media';
 
 const guide = (page: Page) =>
     page.getByRole('dialog', { name: 'Multi-channel programme guide' });
+/** Xtream guides come as whole days, or as the short list without those. */
+const isGuide = (action: string | null) =>
+    action === 'get_short_epg' || action === 'get_simple_data_table';
 const epg = (prefix: string, stream: string) => {
     const midnight = new Date();
     midnight.setHours(0, 0, 0, 0);
     return {
-        payload: {
-            epg_listings: Array.from({ length: 96 }, (_, index) => ({
-                id: `${stream}-${index}`,
-                title: btoa(`${prefix} ${stream} show ${index}`),
-                description: btoa(
-                    `${prefix} description for channel ${stream}, show ${index}`
-                ),
-                start_timestamp: String(
-                    midnight.getTime() / 1000 + index * 1800
-                ),
-                stop_timestamp: String(
-                    midnight.getTime() / 1000 + (index + 1) * 1800
-                ),
-            })),
-        },
+        epg_listings: Array.from({ length: 96 }, (_, index) => ({
+            id: `${stream}-${index}`,
+            title: btoa(`${prefix} ${stream} show ${index}`),
+            description: btoa(
+                `${prefix} description for channel ${stream}, show ${index}`
+            ),
+            start_timestamp: String(midnight.getTime() / 1000 + index * 1800),
+            stop_timestamp: String(
+                midnight.getTime() / 1000 + (index + 1) * 1800
+            ),
+        })),
     };
 };
 
@@ -30,11 +29,11 @@ test('guide details never retain a selected programme outside the visible time w
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, (route) => {
+    await page.route('**/player_api.php?**', (route) => {
         const params = new URL(route.request().url()).searchParams;
         const today = epg('Today only', params.get('stream_id') ?? '');
-        today.payload.epg_listings = today.payload.epg_listings.slice(0, 48);
-        return params.get('action') === 'get_short_epg'
+        today.epg_listings = today.epg_listings.slice(0, 48);
+        return isGuide(params.get('action'))
             ? route.fulfill({
                   json: today,
               })
@@ -136,9 +135,9 @@ test('grid remote moves across supplied programmes, rows and time windows with d
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, (route) => {
+    await page.route('**/player_api.php?**', (route) => {
         const params = new URL(route.request().url()).searchParams;
-        return params.get('action') === 'get_short_epg'
+        return isGuide(params.get('action'))
             ? route.fulfill({
                   json: epg('Schedule', params.get('stream_id') ?? ''),
               })
@@ -256,18 +255,13 @@ test('grid keeps a distant opening channel pinned when lazy pages later contain 
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: Array.from({ length: 180 }, (_, n) => ({
-                        name: `Pinned channel ${n}`,
-                        url: `http://localhost:3421/live/${n}.m3u8`,
-                        group: { title: 'News' },
-                    })),
-                },
-            },
-        })
+    await servePlaylist(
+        page,
+        Array.from({ length: 180 }, (_, n) => ({
+            name: `Pinned channel ${n}`,
+            url: `http://localhost:3421/live/${n}.m3u8`,
+            group: 'News',
+        }))
     );
     await addSource(page, 'm3u');
     const video = await playLive(page);
@@ -320,18 +314,13 @@ test('grid lazily reaches distant channels with bounded DOM and switches categor
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: Array.from({ length: 180 }, (_, n) => ({
-                        name: `Grid channel ${n}`,
-                        url: `http://localhost:3421/live/${n}.m3u8`,
-                        group: { title: n % 2 ? 'Sports' : 'News' },
-                    })),
-                },
-            },
-        })
+    await servePlaylist(
+        page,
+        Array.from({ length: 180 }, (_, n) => ({
+            name: `Grid channel ${n}`,
+            url: `http://localhost:3421/live/${n}.m3u8`,
+            group: n % 2 ? 'Sports' : 'News',
+        }))
     );
     await addSource(page, 'm3u');
     await nav(page, 'TV');
@@ -386,9 +375,9 @@ test('grid EPG failure can refresh and a closed guide cannot publish a delayed o
     const hold = new Promise<void>((resolve) => {
         release = resolve;
     });
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const params = new URL(route.request().url()).searchParams;
-        if (params.get('action') !== 'get_short_epg') return route.fallback();
+        if (!isGuide(params.get('action'))) return route.fallback();
         requests++;
         const requestMode = mode;
         if (requestMode === 'fail')

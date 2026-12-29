@@ -37,9 +37,7 @@ test('without a home server, Xtream connects and plays from the TV itself', asyn
 }) => {
     const viaBackend = watchBackend(page);
     await start(page);
-    await expect(page.locator('.backend-connection')).toContainText(
-        'Optional: sources connect from this TV without one.'
-    );
+    await expect(page.locator('.backend-connection')).toHaveCount(0);
     const direct = page.waitForRequest((request) =>
         request.url().startsWith(`${xtream}/player_api.php?`)
     );
@@ -48,7 +46,8 @@ test('without a home server, Xtream connects and plays from the TV itself', asyn
     await playFirstMovie(page);
     expect(viaBackend).toEqual([]);
     await page.reload();
-    await nav(page, 'Sources');
+    await nav(page, 'Settings');
+    await page.getByRole('tab', { name: /Connection/ }).click();
     await expect(page.locator('.connection-status')).toHaveText(
         'Not using a home server'
     );
@@ -112,7 +111,7 @@ test('stopping the home server moves a saved source to direct requests', async (
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     await nav(page, 'Settings');
     await page.getByRole('tab', { name: /Connection/ }).click();
     const direct = page.waitForRequest((request) =>
@@ -192,7 +191,8 @@ test('a device provider service found over Luna carries Stalker without a home s
             tokens.push(request.headers()['authorization']);
     });
     await start(page);
-    await expect(page.locator('.backend-connection')).not.toContainText(
+    await page.getByRole('button', { name: 'STALKER', exact: true }).click();
+    await expect(page.locator('.source-form')).not.toContainText(
         'Stalker portals need a home server'
     );
     await addSource(page, 'stalker', { backend: '' });

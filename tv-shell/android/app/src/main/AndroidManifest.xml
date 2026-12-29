@@ -44,6 +44,10 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- Mimet: the phone's own speech screen, for searching by voice. -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
 
     <!-- Cleartext traffic is required: the app's own origin is http://127.0.0.1 (Android's

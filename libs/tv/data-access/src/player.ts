@@ -100,14 +100,9 @@ export class NativePlayer {
                 this.changed();
             },
             error: () => {
-                if (!this.item) return;
-                const media = this.video.error;
-                tvLog().error(
-                    'player',
-                    `Playback error${media ? ` ${media.code}` : ''}${
-                        media?.message ? `: ${media.message}` : ''
-                    }`
-                );
+                // One drop can report several errors: the reopen is on its way.
+                if (!this.item || this.reconnectTimer) return;
+                tvLog().error('player', live.playbackError(this.video.error));
                 if (this.tryTransportStream() || this.reconnect()) return;
                 if (this.item.kind === 'live' && !this.confirmed)
                     live.forgetLiveTs();
@@ -236,6 +231,7 @@ export class NativePlayer {
         const generation = this.generation;
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = setTimeout(() => {
+            this.reconnectTimer = undefined;
             if (this.generation !== generation || this.item !== item) return;
             this.clearSource();
             if (position > 0) this.startRestore(position);
@@ -276,6 +272,7 @@ export class NativePlayer {
     stop() {
         this.persist();
         clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = undefined;
         clearTimeout(this.startWatch);
         this.cancelRestore();
         this.item = undefined;

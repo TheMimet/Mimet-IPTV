@@ -226,6 +226,25 @@
             font: inherit;
         }
     }
+
+    &__voice {
+        flex: none;
+        color: #fff;
+        background: #e50914;
+        border-radius: 50%;
+    }
+
+    &__voice-tip,
+    &__voice-error {
+        margin: 10px 0 0;
+        font-size: 0.82rem;
+        opacity: 0.75;
+    }
+
+    &__voice-error {
+        color: #ff8a80;
+        opacity: 1;
+    }
 }
 
 .remote__channels {

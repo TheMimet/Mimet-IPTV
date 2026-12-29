@@ -1,5 +1,5 @@
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
-import { text } from '@iptvnator/tv/util';
+import { text, undotted } from '@iptvnator/tv/util';
 import { artworkReader, artworkWriter } from './title-artwork';
 import { tvLog } from './tv-log';
 
@@ -90,8 +90,8 @@ function searchKeys(index: Index): Promise<Keys> {
             for (let i = 0; i < index.rows.length; i++) {
                 if (breathe()) await pause(NEVER);
                 const name = text(index.rows[i].name);
-                keys.lower.push(name.toLowerCase());
-                keys.normalized.push(normalizeTitleKeys(name).exact);
+                keys.lower.push(undotted(name.toLowerCase()));
+                keys.normalized.push(undotted(normalizeTitleKeys(name).exact));
             }
             return keys;
         })();
@@ -389,8 +389,8 @@ export class TitleIndex {
     async search(type: string, query: string, signal: AbortSignal) {
         const index = await this.index(type, signal);
         const keys = await whileWanted(searchKeys(index), signal);
-        const literal = query.toLowerCase();
-        const normalized = normalizeTitleKeys(query).exact;
+        const literal = undotted(query.toLowerCase());
+        const normalized = undotted(normalizeTitleKeys(query).exact);
         // The screen gets a break every 40 ms: 3,000 titles at once stalled
         // the owner's TV for 1.7 s.
         const breathe = breather();

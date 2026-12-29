@@ -13,7 +13,8 @@
                 "main": "libs/shared/database/src/index.ts",
                 "tsConfig": "libs/shared/database/tsconfig.lib.json",
                 "assets": ["libs/shared/database/*.md"],
-                "format": ["cjs"]
+                "format": ["cjs"],
+                "declaration": false
             }
         },
         "lint": {

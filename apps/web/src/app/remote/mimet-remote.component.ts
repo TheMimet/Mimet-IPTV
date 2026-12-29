@@ -10,11 +10,13 @@ import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
     isAndroidApp,
+    listenOnAndroid,
     MimetRemoteLinkService,
     PlaylistsService,
+    spokenSearch,
 } from '@iptvnator/services';
 import { MimetTvUpdateComponent } from './mimet-tv-update.component';
 import { XTREAM_DATA_SOURCE } from '@iptvnator/portal/xtream/data-access';
@@ -55,6 +57,9 @@ export class MimetRemoteComponent {
     readonly android = isAndroidApp();
     readonly query = signal('');
     readonly searchKind = signal<'movie' | 'series'>('movie');
+    /** Why the last voice search heard nothing; a translation key. */
+    readonly voiceError = signal('');
+    private readonly translate = inject(TranslateService);
     /** Ticks once a second so the time bar moves between TV reports. */
     private readonly now = signal(Date.now());
 
@@ -132,6 +137,26 @@ export class MimetRemoteComponent {
             Math.max(0, (event.clientX - rect.left) / rect.width)
         );
         this.send({ c: 'seekTo', to: Math.round(share * duration) });
+    }
+
+    /** Speech goes straight to the TV; the field shows what was heard. */
+    async speak(): Promise<void> {
+        this.voiceError.set('');
+        const { text, error } = await listenOnAndroid(
+            this.translate.currentLang || 'tr',
+            this.translate.instant('MIMET_REMOTE.VOICE_PROMPT')
+        );
+        const { q, kind } = spokenSearch(text);
+        if (!q) {
+            if (error !== 'cancelled')
+                this.voiceError.set(
+                    `MIMET_REMOTE.VOICE_${(error || 'empty').toUpperCase()}`
+                );
+            return;
+        }
+        if (kind) this.searchKind.set(kind);
+        this.query.set(q);
+        this.search();
     }
 
     search(): void {

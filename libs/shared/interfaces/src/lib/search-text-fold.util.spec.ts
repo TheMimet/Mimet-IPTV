@@ -2,7 +2,7 @@ import { foldSearchText } from './search-text-fold.util';
 
 describe('foldSearchText', () => {
     it('folds the Turkish dotted capital I onto a plain lower-case i (issue #609)', () => {
-        expect(foldSearchText('İnşaat Kanalı')).toBe('inşaat kanalı');
+        expect(foldSearchText('İnşaat Kanalı')).toBe('inşaat kanali');
         expect(
             foldSearchText('İnşaat Kanalı').includes(foldSearchText('inş'))
         ).toBe(true);
@@ -48,11 +48,9 @@ describe('foldSearchText', () => {
         expect(foldSearchText('Amélie')).not.toBe(foldSearchText('Amelie'));
     });
 
-    it('does not fold the dotless ı onto i', () => {
-        // The Turkish I/ı pair is a separate letter, not a case form of i;
-        // it is deliberately left alone (see the FTS index, which does not
-        // fold it either).
-        expect(foldSearchText('Işık')).toBe('işık');
-        expect(foldSearchText('ışık')).toBe('ışık');
+    it('finds an upper-case Turkish title by its lower-case spelling', () => {
+        // Without the Turkish locale "KAPICI" lower-cases to "kapici".
+        expect(foldSearchText('KAPICI')).toBe(foldSearchText('Kapıcı'));
+        expect(foldSearchText('IŞIK')).toBe(foldSearchText('ışık'));
     });
 });

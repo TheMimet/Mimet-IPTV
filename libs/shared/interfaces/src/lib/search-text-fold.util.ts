@@ -19,6 +19,9 @@
  * filters were before. A lower-cased string of printable ASCII is already NFC
  * and carries no marks, which is the fast path taken by most titles.
  *
+ * The dotless "ı" becomes a plain "i": "KAPICI" lower-cases to "kapici", so
+ * a typed "kapıcı" would never find it.
+ *
  * `toLocaleLowerCase()` is deliberately not used: under a Turkish or Azeri
  * OS locale it maps ASCII "I" to the dotless "ı", so the same list would
  * filter differently per machine.
@@ -30,6 +33,9 @@ export function foldSearchText(value: string): string {
     const lowered = value.toLowerCase();
 
     return NON_PRINTABLE_ASCII_REGEXP.test(lowered)
-        ? lowered.normalize('NFC').replace(COMBINING_MARKS_REGEXP, '')
+        ? lowered
+              .normalize('NFC')
+              .replace(COMBINING_MARKS_REGEXP, '')
+              .replace(/ı/g, 'i')
         : lowered;
 }

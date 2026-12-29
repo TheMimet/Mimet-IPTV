@@ -1042,6 +1042,28 @@ another stream, playback opens.
   name so that every device finds the titles in its own source. It must not
   trigger a full catalog download on the TV.
 
+## Search by voice from the phone (Mimet)
+
+The remote page of the Android app opens the phone's own speech screen
+(`MimetVoice.java`, `android-voice.ts`), so the app holds no microphone
+permission. `spokenSearch()` drops request words ("filmini aç") and picks films
+or series; the result goes to the TV as the ordinary `search` remote command.
+Title matching on the TV reads "ı" as "i" on both sides, because "KAPICI"
+lower-cases to "kapici".
+
+## Focus rules learned on the owner's TV (Mimet)
+
+- The side menu is wide while it holds focus. It must narrow when the pointer
+  moves onto the page, or it covers the first posters after a Magic Remote click.
+- History reorders a moment after playback closes, when the position is saved.
+  Moving a card drops its focus, so History follows the focused title.
+- One stream drop can raise several media errors. While a reopen is scheduled,
+  later errors are ignored; they must not use up the three reconnects.
+
+The Playwright suite `apps/tv-e2e` runs in four shards on every pull request.
+Xtream and M3U sources connect directly from the TV there; pass `server: true`
+to `addSource` for a test about the home server.
+
 ## Artwork and optional TMDB metadata
 
 Stalker artwork resolves portal-root and protocol-relative paths through the

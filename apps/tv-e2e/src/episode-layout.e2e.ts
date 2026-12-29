@@ -7,7 +7,7 @@ for (const index of [30, 120])
     }) => {
         await start(page);
         await addSource(page, 'xtream');
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') !==
                 'get_series_info'
@@ -16,12 +16,9 @@ for (const index of [30, 120])
             const response = await route.fetch();
             const body = await response.json();
             const first = (
-                Object.values(body.payload.episodes)[0] as Record<
-                    string,
-                    unknown
-                >[]
+                Object.values(body.episodes)[0] as Record<string, unknown>[]
             )[0];
-            body.payload.episodes = {
+            body.episodes = {
                 '1': Array.from({ length: 200 }, (_, i) => ({
                     ...first,
                     id: String(900001 + i),

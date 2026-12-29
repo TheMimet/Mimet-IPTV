@@ -109,61 +109,59 @@ test('TV VOD comfort clears a failed checkpoint after marking the movie watched'
 });
 
 async function syntheticSeries(page: Page, nextStill?: string) {
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
         if (action === 'get_series_info')
             return route.fulfill({
                 json: {
-                    payload: {
-                        info: {
-                            plot: 'An invented journey between two seasons.',
-                        },
-                        episodes: {
-                            '0': [
-                                {
-                                    id: '80000',
-                                    season: 0,
-                                    episode_num: 1,
-                                    title: 'Synthetic extra',
-                                    container_extension: 'mp4',
-                                },
-                            ],
-                            '1': [
-                                {
-                                    id: '81001',
-                                    season: 1,
-                                    episode_num: 1,
-                                    title: 'Departure',
-                                    container_extension: 'mp4',
-                                },
-                                {
-                                    id: '81007',
-                                    season: 1,
-                                    episode_num: 4,
-                                    title: 'The crossing',
-                                    info: { movie_image: nextStill },
-                                    container_extension: 'mp4',
-                                },
-                            ],
-                            '2': [
-                                {
-                                    id: '99003',
-                                    season: 2,
-                                    episode_num: 1,
-                                    title: 'Arrival',
-                                    container_extension: 'mp4',
-                                },
-                            ],
-                        },
+                    info: {
+                        plot: 'An invented journey between two seasons.',
+                    },
+                    episodes: {
+                        '0': [
+                            {
+                                id: '80000',
+                                season: 0,
+                                episode_num: 1,
+                                title: 'Synthetic extra',
+                                container_extension: 'mp4',
+                            },
+                        ],
+                        '1': [
+                            {
+                                id: '81001',
+                                season: 1,
+                                episode_num: 1,
+                                title: 'Departure',
+                                container_extension: 'mp4',
+                            },
+                            {
+                                id: '81007',
+                                season: 1,
+                                episode_num: 4,
+                                title: 'The crossing',
+                                info: { movie_image: nextStill },
+                                container_extension: 'mp4',
+                            },
+                        ],
+                        '2': [
+                            {
+                                id: '99003',
+                                season: 2,
+                                episode_num: 1,
+                                title: 'Arrival',
+                                container_extension: 'mp4',
+                            },
+                        ],
                     },
                 },
             });
         if (action !== 'get_series') return route.fallback();
         const response = await route.fetch();
         const json = await response.json();
-        json.payload.forEach((r: Record<string, unknown>, i: number) => {
+        json.forEach((r: Record<string, unknown>, i: number) => {
             r.name = `Synthetic Journey ${i + 1}`;
             r.cover = '';
         });
@@ -474,7 +472,7 @@ for (const replay of [false, true])
         await expect(page.locator('.native-player.fullscreen')).toHaveCount(0);
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/xtream?**', async (route) => {
+        await page.route('**/player_api.php?**', async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') ===
                 'get_series_info'
@@ -676,7 +674,7 @@ test('TV VOD comfort Home finds the successor of an old unnamed episode when its
     let held = false;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') ===
             'get_series'
@@ -726,7 +724,7 @@ test('TV VOD comfort pending sequence lookup is canceled by Back and late result
     const gate = new Promise<void>((resolve) => {
         release = resolve;
     });
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -906,7 +904,7 @@ test('TV VOD comfort failed sequence lookup keeps playback and Retry finds the a
         .toBeGreaterThan(0.1);
     await page.keyboard.press('Escape');
     let fail = true;
-    await page.route('**/xtream?**', (route) => {
+    await page.route('**/player_api.php?**', (route) => {
         if (
             fail &&
             new URL(route.request().url()).searchParams.get('action') ===
@@ -986,7 +984,7 @@ test('TV VOD comfort remote arrows move along the episode rail, reach its option
     await disableUpNextAndAutoplay(page);
     await syntheticSeries(page);
     await addSource(page, 'xtream');
-    await page.route('**/xtream?**', (route) => {
+    await page.route('**/player_api.php?**', (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'
@@ -994,17 +992,15 @@ test('TV VOD comfort remote arrows move along the episode rail, reach its option
             return route.fallback();
         return route.fulfill({
             json: {
-                payload: {
-                    info: {},
-                    episodes: {
-                        '1': Array.from({ length: 9 }, (_, i) => ({
-                            id: String(88000 + i * 7),
-                            season: 1,
-                            episode_num: i + 1,
-                            title: `Synthetic chapter ${i + 1}`,
-                            container_extension: 'mp4',
-                        })),
-                    },
+                info: {},
+                episodes: {
+                    '1': Array.from({ length: 9 }, (_, i) => ({
+                        id: String(88000 + i * 7),
+                        season: 1,
+                        episode_num: i + 1,
+                        title: `Synthetic chapter ${i + 1}`,
+                        container_extension: 'mp4',
+                    })),
                 },
             },
         });

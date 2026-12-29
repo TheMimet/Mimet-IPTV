@@ -48,7 +48,7 @@ test('@tmdb credits and season stills/descriptions preserve episode playback and
 }) => {
     await start(page);
     await addSource(page, 'xtream');
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'
@@ -56,7 +56,7 @@ test('@tmdb credits and season stills/descriptions preserve episode playback and
             return route.fallback();
         const response = await route.fetch();
         const body = await response.json();
-        for (const episodes of Object.values(body.payload.episodes ?? {}))
+        for (const episodes of Object.values(body.episodes ?? {}))
             if (Array.isArray(episodes))
                 episodes.forEach((episode) => {
                     if (episode.info) delete episode.info.movie_image;

@@ -49,7 +49,9 @@ test('a stream that drops mid-playback reopens at the same place before showing 
         video.currentTime = 104;
         const before = loads;
         for (let drop = 1; drop <= 3; drop++) {
-            video.dispatchEvent(new dom.window.Event('error'));
+            // One drop can report itself more than once.
+            for (let report = 0; report < 4; report++)
+                video.dispatchEvent(new dom.window.Event('error'));
             assert.deepEqual(errors, [], `drop ${drop} is silent`);
             t.mock.timers.tick(2000);
             assert.equal(loads, before + drop);

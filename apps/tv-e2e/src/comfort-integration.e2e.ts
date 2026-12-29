@@ -160,7 +160,7 @@ test('TV daily comfort VOD resume ended Next and Live Previous share one player 
 }) => {
     await start(page);
     await disableUpNextAndAutoplay(page);
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'
@@ -168,28 +168,26 @@ test('TV daily comfort VOD resume ended Next and Live Previous share one player 
             return route.fallback();
         return route.fulfill({
             json: {
-                payload: {
-                    info: { plot: 'An invented two-season journey.' },
-                    episodes: {
-                        '1': [
-                            {
-                                id: '71001',
-                                season: 1,
-                                episode_num: 1,
-                                title: 'Opening',
-                                container_extension: 'mp4',
-                            },
-                        ],
-                        '2': [
-                            {
-                                id: '79003',
-                                season: 2,
-                                episode_num: 1,
-                                title: 'New shore',
-                                container_extension: 'mp4',
-                            },
-                        ],
-                    },
+                info: { plot: 'An invented two-season journey.' },
+                episodes: {
+                    '1': [
+                        {
+                            id: '71001',
+                            season: 1,
+                            episode_num: 1,
+                            title: 'Opening',
+                            container_extension: 'mp4',
+                        },
+                    ],
+                    '2': [
+                        {
+                            id: '79003',
+                            season: 2,
+                            episode_num: 1,
+                            title: 'New shore',
+                            container_extension: 'mp4',
+                        },
+                    ],
                 },
             },
         });

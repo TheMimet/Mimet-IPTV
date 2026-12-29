@@ -56,6 +56,7 @@ import org.tvshell.iptvnator.mimet.MimetAlerts;
 import org.tvshell.iptvnator.mimet.MimetDownloads;
 import org.tvshell.iptvnator.mimet.MimetNotices;
 import org.tvshell.iptvnator.mimet.MimetTvUpdate;
+import org.tvshell.iptvnator.mimet.MimetVoice;
 import org.tvshell.iptvnator.mimet.MimetWidget;
 import org.tvshell.iptvnator.mimet.MimetWishes;
 import org.tvshell.iptvnator.server.TvShellServer;
@@ -124,6 +125,10 @@ public class MainActivity extends ComponentActivity {
     /** Mimet: the page a tapped notification asks for. */
     private String mimetOpen;
     private final WebFileChooser fileChooser = new WebFileChooser(this);
+    private final MimetVoice voice = new MimetVoice(this, heard ->
+        // Posted: the result arrives before the page runs again.
+        this.handler.post(() -> js("window.dispatchEvent(new CustomEvent('iptvnator:android-voice',{detail:JSON.parse("
+            + JSONObject.quote(heard.toString()) + ")}))")));
     private HostedPairingFlow pairing;
     private LibraryQrScanner libraryQrScanner;
     private final PairingAttempts connectionAttempts = new PairingAttempts();
@@ -1037,6 +1042,9 @@ public class MainActivity extends ComponentActivity {
                 case "widget":
                     MimetWidget.set(this, args.getJSONObject(1));
                     break;
+                case "voice":
+                    voice.listen(args.getString(1), args.getString(2));
+                    break;
             }
         } catch (JSONException | RuntimeException e) {
             Log.w(ShellApp.TAG, "request ignored: " + command + " " + e.getClass().getSimpleName());
@@ -1561,7 +1569,8 @@ public class MainActivity extends ComponentActivity {
             if (queued != null) handler.post(queued);
             return;
         }
-        if (!fileChooser.onActivityResult(requestCode, resultCode, data)
+        if (!voice.onActivityResult(requestCode, resultCode, data)
+            && !fileChooser.onActivityResult(requestCode, resultCode, data)
             && !libraryQrScanner.onActivityResult(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data);
         }

@@ -108,6 +108,50 @@ jobs:
                       dist/executables/*.blockmap
                   retention-days: 30
 
+    # TV uygulamasını gerçek tarayıcıda baştan sona dener. Dört parça aynı anda
+    # çalışır; sadece pull request'te, yayını bekletmez.
+    tv-e2e:
+        name: TV uçtan uca testleri (${{ matrix.shard }}/4)
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: 'pnpm'
+
+            - name: Bağımlılıkları kur
+              run: pnpm install --frozen-lockfile --ignore-scripts
+
+            - name: Tarayıcıyı kur
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: TV uygulamasını derle
+              env:
+                  NX_DAEMON: 'false'
+                  NX_NO_CLOUD: 'true'
+              run: pnpm nx run-many -t build -p tv,tv-setup --skip-nx-cache
+
+            - name: Testleri çalıştır
+              run: pnpm exec playwright test --config apps/tv-e2e/playwright.config.ts --shard=${{ matrix.shard }}/4
+
+            - name: Hata ayrıntılarını yükle
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: tv-e2e-${{ matrix.shard }}
+                  path: dist/.playwright/apps/tv-e2e
+                  retention-days: 7
+
     build-webos:
         name: LG webOS TV paketi
         runs-on: ubuntu-latest

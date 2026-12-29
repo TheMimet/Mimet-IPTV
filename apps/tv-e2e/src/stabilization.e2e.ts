@@ -6,13 +6,14 @@ import {
     backend,
     nav,
     start,
+    connectHomeServer,
 } from './helpers';
 
 test('automatic retries are bounded and a network return can restart recovery', async ({
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     await page.clock.install();
     let registrations = 0;
     await page.route(`${backend}/provider-targets`, (route) => {
@@ -121,7 +122,7 @@ test('temporary startup outage reconnects automatically without losing the saved
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     await page.route(`${backend}/provider-targets`, (route) => route.abort());
     await page.reload();
     await expect(page.getByRole('alert')).toContainText('request failed');
@@ -227,8 +228,7 @@ test('one home server address can explicitly connect its shared sources', async 
         libraryReads++;
         return route.fulfill({ json: [] });
     });
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
+    await connectHomeServer(page);
     await expect(
         page.getByRole('button', { name: 'Use this server’s sources' })
     ).toBeVisible();
@@ -246,7 +246,7 @@ test('fast backend refusals still show the initial timeout and recover', async (
     page,
 }) => {
     await start(page);
-    await addSource(page, 'xtream');
+    await addSource(page, 'xtream', { server: true });
     await page.clock.install();
     await page.route(`${backend}/tv/connection**`, (route) => route.abort());
     let attempts = 0;

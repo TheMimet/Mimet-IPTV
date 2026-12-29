@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { start, xtream } from './helpers';
+import { scrollToEnd, start, xtream } from './helpers';
 
 const popular = 'https://popular.example/api/popular';
 const movies = ['Copper Rain', 'Not In This Source', 'Black Harbor'];
@@ -41,11 +41,13 @@ test('Home shows what is popular on Rotten Tomatoes and in the source', async ({
     await page.reload();
     // Someone already browsing further down keeps the card in place.
     const card = page.locator('main section').last().locator('.poster-card');
-    await card.first().focus();
     const main = page.locator('main');
-    await main.evaluate((element) => {
-        element.scrollTop = element.scrollHeight;
-    });
+    // Rows further down are drawn as the page nears them.
+    await expect(async () => {
+        await scrollToEnd(page);
+        await card.first().focus({ timeout: 500 });
+    }).toPass();
+    await scrollToEnd(page);
     // The section, not the card: a focused card is still growing.
     const section = main.locator('section').last();
     const before = await section.boundingBox();
@@ -60,6 +62,7 @@ test('Home shows what is popular on Rotten Tomatoes and in the source', async ({
             Math.abs(((await section.boundingBox())?.y ?? 0) - (before?.y ?? 0))
         )
         .toBeLessThan(3);
+    await films.scrollIntoViewIfNeeded();
     await expect(films.locator('.poster-card')).toHaveCount(3);
     for (const [index, title] of [
         'Copper Rain',

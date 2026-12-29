@@ -9,6 +9,7 @@ import {
     backend,
     fillTvField,
     nav,
+    pointAwayFromMenu,
     start,
 } from './helpers';
 import { enableMarketingTmdb } from './marketing-tmdb';
@@ -65,7 +66,6 @@ test('an invalid source submission keeps native validation visible', async ({
     await start(page);
     const name = page.getByRole('textbox', { name: 'Name', exact: true });
     const url = page.getByLabel('Provider URL');
-    await fillTvField(page.getByLabel('Mimet-IPTV backend URL'), backend);
     await name.focus();
     await expect(name).toHaveJSProperty('readOnly', true);
 
@@ -85,6 +85,7 @@ test('packaged classic script boots and connects from file protocol', async ({
 }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.name));
+    await pointAwayFromMenu(page);
     await page.goto(
         pathToFileURL(join(workspaceRoot, 'dist/apps/tv/index.html')).href
     );
@@ -106,6 +107,7 @@ test('remote arrows can leave source fields and reach native disclosure controls
             .getByRole('navigation')
             .getByRole('button', { name: 'Sources', exact: true })
     ).toBeFocused();
+    await page.getByRole('button', { name: 'STALKER', exact: true }).click();
     const backend = page.getByLabel('Mimet-IPTV backend URL');
     await backend.focus();
     await page.keyboard.press('ArrowDown');
@@ -177,9 +179,10 @@ test('cinema/showcase, direct catalog diagnostic and TV layout widths', async ({
                 const main = document.querySelector('main')!;
                 return (
                     Math.abs(rect.top) < 1 &&
-                    Math.abs(rect.left - main.getBoundingClientRect().left) <
-                        1 &&
-                    Math.abs(rect.width - main.clientWidth) < 1
+                    // It also runs on under the menu strip.
+                    rect.left <= main.getBoundingClientRect().left &&
+                    rect.right >=
+                        main.getBoundingClientRect().left + main.clientWidth - 1
                 );
             })
         )

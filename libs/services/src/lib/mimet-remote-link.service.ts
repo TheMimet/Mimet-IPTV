@@ -119,6 +119,8 @@ export class MimetRemoteLinkService {
             if (this.silence) clearTimeout(this.silence);
         };
         events.onopen = () => void this.sayHello();
+        // A relay that refuses the connection never opens: say so all the same.
+        this.awaitAnswer();
         this.hello = setInterval(() => void this.sayHello(), HELLO_EVERY_MS);
     }
 
@@ -135,6 +137,10 @@ export class MimetRemoteLinkService {
     private async sayHello() {
         if (this.status() !== 'online') this.status.set('connecting');
         await this.send({ c: 'hello' }, false);
+        this.awaitAnswer();
+    }
+
+    private awaitAnswer() {
         if (this.silence) clearTimeout(this.silence);
         this.silence = setTimeout(() => {
             if (this.status() === 'connecting') this.status.set('offline');

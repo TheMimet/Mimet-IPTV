@@ -66,9 +66,7 @@
 .episode-progress::-webkit-progress-value {
     background: var(--tv-accent);
 }
-.detail-hero .actions {
-    flex-wrap: nowrap;
-}
+/* A long row continues on a second line instead of leaving the screen. */
 .detail-hero .actions button {
     flex: none;
     white-space: nowrap;

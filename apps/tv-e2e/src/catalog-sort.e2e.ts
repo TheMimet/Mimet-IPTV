@@ -6,27 +6,29 @@ import {
     backend,
     nav,
     start,
+    servePlaylist,
+    holdAppend,
+    scrollToEnd,
 } from './helpers';
 async function xtreamCatalog(page: Page) {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
         if (action === 'get_vod_streams' || action === 'get_series') {
+            const rows = Array.from({ length: 125 }, (_, i) => ({
+                stream_id: i + 1,
+                series_id: i + 1,
+                name: `Title ${String(i).padStart(3, '0')}`,
+                ...(action === 'get_series'
+                    ? { last_modified: String(1700000000 + i) }
+                    : { added: String(1700000000 + i) }),
+                category_id: '1',
+                container_extension: 'mp4',
+            }));
             await route.fulfill({
-                json: {
-                    payload: Array.from({ length: 125 }, (_, i) => ({
-                        stream_id: i + 1,
-                        series_id: i + 1,
-                        name: `Title ${String(i).padStart(3, '0')}`,
-                        ...(action === 'get_series'
-                            ? { last_modified: String(1700000000 + i) }
-                            : { added: String(1700000000 + i) }),
-                        category_id: '1',
-                        container_extension: 'mp4',
-                    })),
-                },
+                json: rows,
             });
         } else await route.continue();
     });
@@ -152,45 +154,24 @@ test('Stalker sends server sort through append and changing order starts again a
 test('changing sort cancels an old append and a late reply cannot mix catalog orders', async ({
     page,
 }) => {
-    await xtreamCatalog(page);
-    let release!: () => void;
-    let started!: () => void;
-    const held = new Promise<void>((r) => {
-        release = r;
-    });
-    const pending = new Promise<void>((r) => {
-        started = r;
-    });
-    let once = true;
-    await page.route(`${backend}/xtream?**`, async (route) => {
-        const action = new URL(route.request().url()).searchParams.get(
-            'action'
-        );
-        if (action === 'get_vod_categories' && once) {
-            once = false;
-            const response = await route.fetch();
-            started();
-            await held;
-            await route.fulfill({ response }).catch(() => undefined);
-        } else await route.fallback();
-    });
+    await start(page);
+    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:01' });
+    await nav(page, 'Movies');
+    const append = await holdAppend(page);
     try {
-        await page.locator('main').evaluate((e) => {
-            e.scrollTop = e.scrollHeight;
-        });
-        await pending;
+        await scrollToEnd(page);
+        await append.started;
         await chooseTv(page, 'Sort by', 'title');
-        await expect(title(page)).toHaveText('Title 000');
-        release();
-        await expect(page.locator('.virtual-collection')).toHaveAttribute(
-            'data-loaded',
-            '60'
-        );
-        await expect(page.locator('.poster-card strong').last()).toHaveText(
-            'Title 059'
-        );
+        await expect(page.locator('.loading')).toBeHidden();
+        const collection = page.locator('.virtual-collection');
+        const loaded = await collection.getAttribute('data-loaded');
+        const first = await title(page).innerText();
+        append.release();
+        await page.waitForTimeout(500);
+        await expect(collection).toHaveAttribute('data-loaded', loaded ?? '');
+        await expect(title(page)).toHaveText(first);
     } finally {
-        release();
+        append.release();
     }
 });
 test('failed sort persistence leaves the previous order active and exposes the failure', async ({
@@ -216,24 +197,16 @@ test('M3U explains the missing recency dates and offers alphabetical movies', as
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
-        route.fulfill({
-            json: {
-                playlist: {
-                    items: [
-                        {
-                            name: 'Z movie',
-                            url: 'http://127.0.0.1:3421/movie/z.mp4',
-                        },
-                        {
-                            name: 'A movie',
-                            url: 'http://127.0.0.1:3421/movie/a.mp4',
-                        },
-                    ],
-                },
-            },
-        })
-    );
+    await servePlaylist(page, [
+        {
+            name: 'Z movie',
+            url: 'http://127.0.0.1:3421/movie/z.mp4',
+        },
+        {
+            name: 'A movie',
+            url: 'http://127.0.0.1:3421/movie/a.mp4',
+        },
+    ]);
     await addSource(page, 'm3u');
     await nav(page, 'Movies');
     await expect(title(page)).toHaveText('Z movie');

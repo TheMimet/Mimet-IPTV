@@ -9,7 +9,7 @@ const artwork =
 
 async function setup(page: Page) {
     await start(page);
-    await page.route('**/xtream?**', async (route) => {
+    await page.route('**/player_api.php?**', async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -71,7 +71,7 @@ async function setup(page: Page) {
             },
         };
         if (action && action in payloads)
-            return route.fulfill({ json: { payload: payloads[action] } });
+            return route.fulfill({ json: payloads[action] });
         return route.fallback();
     });
     await addSource(page, 'xtream', {
@@ -279,7 +279,7 @@ test('provider-only details show supplied chips without requesting TMDB or rende
     page,
 }) => {
     await setup(page);
-    await page.route('**/xtream?**', (route) => {
+    await page.route('**/player_api.php?**', (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'
@@ -287,12 +287,10 @@ test('provider-only details show supplied chips without requesting TMDB or rende
             return route.fallback();
         return route.fulfill({
             json: {
-                payload: {
-                    info: {
-                        releasedate: '1895-03-04',
-                        genre: 'Provider Adventure',
-                        country: 'N/A',
-                    },
+                info: {
+                    releasedate: '1895-03-04',
+                    genre: 'Provider Adventure',
+                    country: 'N/A',
                 },
             },
         });
