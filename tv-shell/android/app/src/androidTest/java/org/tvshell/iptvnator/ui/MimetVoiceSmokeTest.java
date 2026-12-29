@@ -24,13 +24,14 @@ public class MimetVoiceSmokeTest extends TestCase {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
 
     public void testSpokenTitleReachesThePage() throws Exception {
+        MainActivity page = (MainActivity) instrumentation.startActivitySync(
+            new Intent(instrumentation.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        // Only now: this filter also catches intents without an action, such as the page's own start.
         Instrumentation.ActivityMonitor speech = instrumentation.addMonitor(
             new IntentFilter(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
             new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().putStringArrayListExtra(
                 RecognizerIntent.EXTRA_RESULTS, new ArrayList<>(Collections.singletonList("Deneme \"dizisi\"")))),
             true);
-        MainActivity page = (MainActivity) instrumentation.startActivitySync(
-            new Intent(instrumentation.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             until(() -> page(page, "typeof window.__tvShell").contains("object"));
             page(page, "window.addEventListener('iptvnator:android-voice',function(e){window.heard=e.detail.text+'|'+e.detail.error})");
