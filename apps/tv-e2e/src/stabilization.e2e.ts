@@ -53,14 +53,7 @@ test('returning to the app preserves an existing playback session without resolv
     await page.locator('.channel').first().click();
     await expect(page.locator('video[src], video source')).toHaveAttribute(
         'src',
-        // This browser refuses the HLS form first; the session is the .ts one.
-        /live.*\.ts$/
-    );
-    // Chromium refuses the HLS form, so the player moves on to MPEG-TS by
-    // itself: compare the address only once that has happened.
-    await expect(page.locator('video[src], video source')).toHaveAttribute(
-        'src',
-        /live.*\.ts$/
+        /live/
     );
     // Chromium refuses the HLS form, so the player moves on to MPEG-TS by
     // itself: compare the address only once that has happened.
