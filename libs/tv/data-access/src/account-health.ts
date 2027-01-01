@@ -108,9 +108,9 @@ export function noteFailures<T>(sourceId: string, request: Promise<T>) {
 }
 
 /** The source's Xtream requests, their failures noted. */
-export const notedRequests =
+export const noted =
     (source: Source, transport: ProviderGateway) =>
-    (params: Record<string, string>, signal: AbortSignal) =>
+    (params: Record<string, string | number>, signal: AbortSignal) =>
         noteFailures(
             source.id,
             transport.request(source, 'xtream', params, signal)
