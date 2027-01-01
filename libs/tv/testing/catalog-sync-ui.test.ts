@@ -292,3 +292,41 @@ test('a list that loads for minutes and then fails uses up a retry', async (t) =
     await show(true, false);
     assert.match(status, /\(2\/4\)/, 'a minute spent loading is not healthy');
 });
+
+test('a short leave keeps the connected source; a long one connects again', async (t) => {
+    browser(t);
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    let retries = 0;
+    function Probe() {
+        useReconnect({
+            key: 'source',
+            enabled: true,
+            failed: false,
+            busy: false,
+            playing: false,
+            ready: 1,
+            retry: () => retries++,
+        });
+        return null;
+    }
+    const hide = (value: boolean) =>
+        act(() => {
+            Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                value,
+            });
+            document.dispatchEvent(new window.Event('visibilitychange'));
+        });
+    await act(() => render(h(Probe, {}), document.createElement('div')));
+    await hide(true);
+    t.mock.timers.tick(4_000);
+    await hide(false);
+    assert.equal(retries, 0);
+    await hide(true);
+    t.mock.timers.tick(6 * 60_000);
+    await hide(false);
+    assert.equal(retries, 1);
+    // The network came back: the old connections are dead.
+    await act(() => void window.dispatchEvent(new window.Event('online')));
+    assert.equal(retries, 2);
+});

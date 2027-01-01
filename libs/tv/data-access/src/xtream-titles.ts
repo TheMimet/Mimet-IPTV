@@ -1,13 +1,20 @@
 import { awaitedWork, breather, launch, pause } from './background-work';
+import { besidePlayback, givingWay, streamOpen, wait } from './beside-playback';
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
+import {
+    abortError,
+    toEntry,
+    toRow,
+    whileWanted,
+    type Entry,
+    type Row,
+} from './title-rows';
 import { text, undotted } from '@iptvnator/tv/util';
 import { artworkReader, artworkWriter } from './title-artwork';
 import { tvLog } from './tv-log';
 
 export { withArtwork } from './title-artwork';
 export { titleLines } from './title-lines';
-
-type Row = Record<string, unknown>;
 
 /**
  * Mimet: search without the whole list. On the owner's TV a whole list does
@@ -33,15 +40,13 @@ const PREFIX = 'mimet:titles:';
 export const WARM_AFTER_MS = 15000;
 /** How often a paused warm-up looks again. */
 const WARM_RETRY_MS = 30000;
-let titleWarmPaused = false;
-/** Mimet: true while something plays; search titles are gathered after. */
-export function pauseTitleWarm(paused: boolean) {
-    titleWarmPaused = paused;
-    // Reading the list again took 52 s beside a live channel on the owner's
-    // TV: it gives way, and starts over once nothing plays.
-    if (paused) refreshing?.abort();
-}
-let refreshing: AbortController | undefined;
+/**
+ * More categories than this are never read one by one: the owner's 299
+ * channel categories took 160 s, and no film opened meanwhile.
+ */
+const MOST_CATEGORIES = 100;
+/** A whole list that did not arrive is asked for once more after this. */
+const LINES_AGAIN_MS = 2000;
 /** Titles per stored piece. */
 const PART_SIZE = 2000;
 /** A signal that never aborts, for work no viewer waits on. */
@@ -63,8 +68,6 @@ export function dropSearchTitles() {
     }
     return dropped;
 }
-/** id, name, category, extension, added, artwork */
-type Entry = [string, string, string, string, string, string?];
 interface Index {
     at: number;
     rows: Row[];
@@ -129,10 +132,12 @@ export class TitleIndex {
             held = this.read(type)
                 .then((kept) => {
                     if (!kept)
-                        return this.build(type, NEVER).then((index) => {
-                            this.settled.add(type);
-                            return index;
-                        });
+                        return this.build(type, this.life.signal).then(
+                            (index) => {
+                                this.settled.add(type);
+                                return index;
+                            }
+                        );
                     // Kept titles answer now; without artwork, the next
                     // reading of the list brings it (see warmLater).
                     if (kept.artwork) this.settled.add(type);
@@ -154,9 +159,13 @@ export class TitleIndex {
         const kept = await this.held.get(type)?.catch(() => undefined);
         if (!kept || (kept.artwork && this.now() - kept.at < REFRESH_MS))
             return true;
-        const own = (refreshing = new AbortController());
-        const index = await this.lines(type, own.signal);
-        if (own.signal.aborted) return false;
+        // Reading the list again took 52 s beside a live channel on the
+        // owner's TV: it gives way, and starts over once nothing plays.
+        const { value: index, gaveWay } = await givingWay(
+            (own) => this.lines(type, own),
+            this.life.signal
+        );
+        if (gaveWay) return false;
         if (index) this.held.set(type, Promise.resolve(index));
         this.settled.add(type);
         if (index) await searchKeys(index);
@@ -249,10 +258,22 @@ export class TitleIndex {
     }
 
     private async build(type: string, signal: AbortSignal): Promise<Index> {
-        const fast = await this.lines(type, NEVER);
+        const whole = () =>
+            besidePlayback((own) => this.lines(type, own), signal);
+        const fast = await whole();
         if (fast) return fast;
         const started = this.now();
         const ids = await this.categories(type, signal);
+        if (this.whole && ids.length > MOST_CATEGORIES) {
+            await wait(LINES_AGAIN_MS, signal);
+            const late = await whole();
+            if (late) return late;
+            tvLog().warn(
+                'lists',
+                `Search titles for ${type} did not arrive; ${ids.length} categories are too many to read one by one`
+            );
+            throw new Error('The title list did not arrive');
+        }
         const entries: Entry[] = [];
         const seen = new Set<string>();
         let next = 0;
@@ -261,13 +282,14 @@ export class TitleIndex {
             while (next < ids.length) {
                 const id = ids[next++];
                 if (signal.aborted) throw abortError();
-                const rows = await this.category(type, id, signal).catch(
-                    (error: unknown) => {
-                        if (signal.aborted) throw error;
-                        failed++;
-                        return [] as Row[];
-                    }
-                );
+                const rows = await besidePlayback(
+                    (own) => this.category(type, id, own),
+                    signal
+                ).catch((error: unknown) => {
+                    if (signal.aborted) throw error;
+                    failed++;
+                    return [] as Row[];
+                });
                 for (const row of rows) {
                     const entry = toEntry(row);
                     if (!entry[2]) entry[2] = id;
@@ -362,7 +384,7 @@ export class TitleIndex {
         this.warming = setTimeout(async () => {
             // Gathering 32,000 films froze the owner's TV for up to 4 s at a
             // time while an episode had just started: wait for the player.
-            if (titleWarmPaused) {
+            if (streamOpen()) {
                 this.warmLater(wanted, WARM_RETRY_MS);
                 return;
             }
@@ -371,8 +393,7 @@ export class TitleIndex {
             for (const type of types) await this.warm(type);
             this.prepared = true;
             for (const type of types)
-                if (titleWarmPaused || !(await this.refresh(type)))
-                    later = true;
+                if (streamOpen() || !(await this.refresh(type))) later = true;
             if (this.stopped) return;
             if (later) this.warmLater(wanted, WARM_RETRY_MS);
             // A first start learns only later which lists do not fit.
@@ -389,6 +410,12 @@ export class TitleIndex {
     stop() {
         this.stopped = true;
         clearTimeout(this.warming);
+    }
+    /** Stops everything under way when its source is left. */
+    private life = new AbortController();
+    dispose() {
+        this.stop();
+        this.life.abort();
     }
     /** Mimet: whether `all` answers at once, without a download. */
     ready(type: string) {
@@ -440,45 +467,4 @@ export class TitleIndex {
             // Nothing kept.
         }
     }
-}
-
-const abortError = () => new DOMException('Cancelled', 'AbortError');
-
-/** The answer, unless `signal` gives up waiting first. */
-const whileWanted = <T>(work: Promise<T>, signal: AbortSignal) =>
-    new Promise<T>((done, fail) => {
-        if (signal.aborted) return fail(abortError());
-        const stop = () => fail(abortError());
-        signal.addEventListener('abort', stop);
-        work.then(done, fail).then(
-            () => signal.removeEventListener('abort', stop),
-            () => signal.removeEventListener('abort', stop)
-        );
-    });
-
-function toEntry(row: Row): Entry {
-    return [
-        text(row.stream_id ?? row.series_id ?? row.id),
-        text(row.name ?? row.title),
-        text(row.category_id),
-        text(row.container_extension),
-        text(row.added ?? row.last_modified),
-        text(row.stream_icon ?? row.cover),
-    ];
-}
-
-function toRow([id, name, category, extension, added, artwork]: Entry): Row {
-    const row: Row = {
-        stream_id: id,
-        series_id: id,
-        name,
-        category_id: category,
-    };
-    if (extension) row.container_extension = extension;
-    if (added) row.added = added;
-    if (artwork) {
-        row.stream_icon = artwork;
-        row.cover = artwork;
-    }
-    return row;
 }

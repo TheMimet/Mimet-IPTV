@@ -221,6 +221,11 @@ export function startLogUpload(
 /** A late one-second tick means the screen did not respond meanwhile. */
 function watchStalls(log: TvLog) {
     let expected = Date.now() + STALL_CHECK_MS;
+    // The TV stops a hidden app's timers: time spent away is no stall.
+    if (typeof document !== 'undefined' && document.addEventListener)
+        document.addEventListener('visibilitychange', () => {
+            expected = Date.now() + STALL_CHECK_MS;
+        });
     setInterval(() => {
         const now = Date.now();
         const late = now - expected;
