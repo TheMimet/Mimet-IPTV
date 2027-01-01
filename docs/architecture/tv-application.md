@@ -1080,8 +1080,14 @@ that carry a signal over XHR, whose abort closes the connection.
 Direct Xtream requests run at most four at a time, newest first
 (`steady-requests.ts`). One that stays silent is asked again on another
 connection after 4 and 7 seconds, and the losers are aborted. Whole lists are
-never asked twice. A film that has not begun after 10 seconds is opened once
-more, then reported; a picture not finished after 20 seconds is dropped.
+never asked twice. A film that has not begun after 10 seconds is opened again,
+once more 25 seconds later, and reported after 65; a picture not finished after
+20 seconds is dropped.
+
+On an account with one connection nothing is read beside a playing film: its
+track names are read before it opens, for 3 seconds at most
+(`prepared-tracks.ts`). The player lets the stream go as soon as the app leaves
+the screen and opens it again at the same place on return.
 
 The launch screen also covers a start with kept Home rows. Behind it
 (`launch.loading`) search titles and Home rows are made at full speed; it closes

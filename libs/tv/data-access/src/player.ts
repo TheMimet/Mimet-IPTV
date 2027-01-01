@@ -2,7 +2,9 @@ import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { playbackState } from './playback-state';
 import { tvLog } from './tv-log';
 import * as live from './live-format';
-import { seekReady, StartWatch } from './video-start';
+import { PositionRestore } from './position-restore';
+import { prepareTracks } from './prepared-tracks';
+import { StartWatch } from './video-start';
 
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
@@ -15,7 +17,7 @@ export class NativePlayer {
         return this.confirmed && !this.video.paused && !this.video.ended;
     }
     get restoringPosition() {
-        return !!this.restore && !this.restore.failed;
+        return this.restore.pending && !this.restore.failed;
     }
     private confirmed = false;
     private completed = false;
@@ -23,15 +25,10 @@ export class NativePlayer {
     private opened = 0;
     private revision = 0;
     private timer?: ReturnType<typeof setInterval>;
-    private restore?: {
-        target: number;
-        deadline: number;
-        lastAttempt: number;
-        attempted: boolean;
-        failed: boolean;
-    };
+    private restore: PositionRestore;
+    /** Mimet: the stream let go while the app is in the background. */
+    private away?: { position: number; paused: boolean };
     private newState: (restoring: boolean) => boolean;
-    private restoreTimer?: ReturnType<typeof setInterval>;
     private generation = 0;
     private reconnects: number[] = [];
     private reconnectTimer?: ReturnType<typeof setTimeout>;
@@ -49,6 +46,17 @@ export class NativePlayer {
         private onPlaying: (item: Media) => void = () => undefined
     ) {
         this.newState = playbackState(video);
+        this.restore = new PositionRestore(video, {
+            confirmed: () => this.confirmed,
+            done: () => (this.completed = false),
+            fail: () => {
+                video.pause();
+                this.failure(
+                    'Could not restore the saved position. It is preserved. Retry playback or choose a position on the timeline.'
+                );
+                this.changed();
+            },
+        });
         this.handlers = {
             playing: () => {
                 const source = this.video.getAttribute('src')
@@ -74,16 +82,16 @@ export class NativePlayer {
                     this.opened = 0;
                 }
                 this.onPlaying(this.item);
-                this.tryRestore(true);
+                this.restore.try(true);
                 this.persist();
                 this.changed();
             },
-            loadedmetadata: () => this.tryRestore(),
-            durationchange: () => this.tryRestore(),
-            canplay: () => this.tryRestore(),
-            progress: () => this.tryRestore(),
+            loadedmetadata: () => this.restore.try(),
+            durationchange: () => this.restore.try(),
+            canplay: () => this.restore.try(),
+            progress: () => this.restore.try(),
             seeked: () => {
-                this.tryRestore(true);
+                this.restore.try(true);
                 this.persist();
                 this.changed();
             },
@@ -94,14 +102,14 @@ export class NativePlayer {
             ended: () => {
                 if (this.confirmed && this.item?.kind !== 'live') {
                     this.completed = true;
-                    this.cancelRestore();
+                    this.restore.cancel();
                 }
                 this.persist();
                 this.changed();
             },
             error: () => {
                 // One drop can report several errors: the reopen is on its way.
-                if (!this.item || this.reconnectTimer) return;
+                if (!this.item || this.reconnectTimer || this.away) return;
                 tvLog().error('player', live.playbackError(this.video.error));
                 if (this.tryTransportStream() || this.reconnect()) return;
                 if (this.item.kind === 'live' && !this.confirmed)
@@ -110,8 +118,8 @@ export class NativePlayer {
                 this.failure(live.UNPLAYABLE);
             },
             timeupdate: () => {
-                this.tryRestore(true);
-                if (this.newState(!!this.restore)) this.changed();
+                this.restore.try(true);
+                if (this.newState(this.restore.pending)) this.changed();
             },
         };
         Object.keys(this.handlers).forEach((name) =>
@@ -121,10 +129,52 @@ export class NativePlayer {
         window.addEventListener('pagehide', this.visibility);
         this.timer = setInterval(() => this.persist(), 10000);
     }
-    private visibility = () => {
-        this.persist();
-        if (document.hidden) this.video.pause();
+    /**
+     * Mimet: the stream is let go as soon as the app leaves the screen. A
+     * paused film kept the provider's only connection; after closing and
+     * opening the app again nothing played until that one ran out.
+     */
+    private visibility = (event: Event) => {
+        if (document.hidden || event.type === 'pagehide') this.leave();
+        else if (this.away && !this.away.paused) this.comeBack();
     };
+    private leave() {
+        this.persist();
+        // A film that ended holds no stream; its next episode is decided here.
+        if (!this.item || this.away || this.video.ended) return;
+        this.away = {
+            position: this.position(),
+            paused: this.confirmed && this.video.paused,
+        };
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = undefined;
+        this.startWatch.stop();
+        this.restore.cancel();
+        this.clearSource();
+        this.video.load();
+        this.changed();
+    }
+    private comeBack() {
+        const item = this.item;
+        const url = this.lastPlayback?.url;
+        const position = this.away?.position ?? 0;
+        this.away = undefined;
+        if (!item || !url) return;
+        this.startAgain();
+        this.reopen(item, url, 0, position);
+        this.watchStart();
+    }
+    /** Where the film is, or is on its way to; 0 for live. */
+    private position() {
+        const time = this.restore.target ?? this.video.currentTime;
+        return this.item?.kind !== 'live' && Number.isFinite(time) ? time : 0;
+    }
+    /** The title opens anew: it counts as playing only once it plays again. */
+    private startAgain() {
+        this.confirmed = false;
+        this.startRetries = 0;
+        this.opened = Date.now();
+    }
     async play(item: Media, playback: Playback, resume: number, revision = 0) {
         this.stop();
         if (this.lastPlayback?.url !== playback.url) this.reconnects = [];
@@ -143,8 +193,14 @@ export class NativePlayer {
             `Opening ${item.kind} (${live.mediaType(playback.url)})`
         );
         if (item.kind !== 'live' && Number.isFinite(resume) && resume > 0)
-            this.startRestore(resume);
+            this.restore.start(resume);
         this.confirmed = false;
+        if (item.kind !== 'live') {
+            await prepareTracks(item.sourceId, url);
+            if (this.generation !== generation) return;
+            // The app went to the background meanwhile: it opens on return.
+            if (this.away) return;
+        }
         this.setSource(url);
         this.video.load();
         this.watchStart();
@@ -187,7 +243,8 @@ export class NativePlayer {
         else if (item)
             this.startWatch.film(this.video, gone, fail, () => {
                 const url = this.lastPlayback?.url;
-                if (url && !this.reconnectTimer) this.reopen(item, url, 1000);
+                if (url && !this.reconnectTimer)
+                    this.reopen(item, url, 1000, this.restore.target);
             });
     }
     /** A live HLS (.m3u8) the TV refused is tried once as MPEG-TS (.ts); see live-format. */
@@ -221,15 +278,17 @@ export class NativePlayer {
         this.reconnects = this.reconnects.filter((t) => now - t < 300000);
         if (this.reconnects.length >= 3) return false;
         this.reconnects.push(now);
-        const time = this.video.currentTime;
-        const position =
-            item.kind !== 'live' && Number.isFinite(time) ? time : 0;
+        const position = this.position();
         this.persist();
         tvLog().warn(
             'player',
             `Stream dropped; reconnecting (${this.reconnects.length}/3)`
         );
         this.reopen(item, url, 2000, position);
+        if (item.kind !== 'live') {
+            this.startAgain();
+            this.watchStart();
+        }
         return true;
     }
     private reopen(item: Media, url: string, delay: number, position = 0) {
@@ -239,7 +298,7 @@ export class NativePlayer {
             this.reconnectTimer = undefined;
             if (this.generation !== generation || this.item !== item) return;
             this.clearSource();
-            if (position > 0) this.startRestore(position);
+            if (position > 0) this.restore.start(position);
             this.setSource(url);
             this.video.load();
             this.video.play().catch(() => undefined);
@@ -250,7 +309,13 @@ export class NativePlayer {
         live.attachSource(this.video, url, () => this.handlers.error());
     persist() {
         const item = this.item;
-        if (!item || !this.confirmed || this.restore || this.video.seeking)
+        if (
+            !item ||
+            !this.confirmed ||
+            this.away ||
+            this.restore.pending ||
+            this.video.seeking
+        )
             return;
         const seconds = Number.isFinite(this.video.currentTime)
             ? this.video.currentTime
@@ -279,8 +344,9 @@ export class NativePlayer {
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = undefined;
         this.startWatch.stop();
-        this.cancelRestore();
+        this.restore.cancel();
         this.item = undefined;
+        this.away = undefined;
         this.confirmed = false;
         this.generation++;
         this.clearSource();
@@ -294,7 +360,8 @@ export class NativePlayer {
             .forEach((source) => source.remove());
     }
     resume() {
-        if (this.restore?.failed) this.startRestore(this.restore.target);
+        if (this.away) return this.comeBack();
+        if (this.restore.failed) this.restore.start(this.restore.target ?? 0);
         this.video
             .play()
             .catch(() => this.failure('Playback could not resume.'));
@@ -323,13 +390,13 @@ export class NativePlayer {
                 : seconds
         );
         if (target > 0) {
-            this.startRestore(target);
-            this.tryRestore();
+            this.restore.start(target);
+            this.restore.try();
         } else {
             try {
                 this.video.currentTime = 0;
                 this.completed = false;
-                this.cancelRestore();
+                this.restore.cancel();
             } catch {
                 this.failure(
                     'This stream is not ready to seek. Try again after playback starts.'
@@ -337,69 +404,6 @@ export class NativePlayer {
             }
         }
         this.changed();
-    }
-    private cancelRestore() {
-        clearInterval(this.restoreTimer);
-        this.restoreTimer = undefined;
-        this.restore = undefined;
-    }
-    private startRestore(target: number) {
-        this.cancelRestore();
-        this.restore = {
-            target,
-            deadline: Date.now() + 30000,
-            lastAttempt: -Infinity,
-            attempted: false,
-            failed: false,
-        };
-        this.restoreTimer = setInterval(() => this.tryRestore(), 250);
-    }
-    private tryRestore(confirm = false) {
-        const pending = this.restore;
-        const v = this.video;
-        if (!pending || pending.failed || !this.item) return;
-        // A seek may be accepted before it happens: keep old progress until a media event confirms.
-        const target =
-            Number.isFinite(v.duration) && v.duration > 0
-                ? Math.min(pending.target, Math.max(0, v.duration - 1))
-                : pending.target;
-        if (
-            confirm &&
-            pending.attempted &&
-            !v.seeking &&
-            v.readyState >= 2 &&
-            Math.abs(v.currentTime - target) <= Math.min(2, target / 4)
-        ) {
-            this.completed = false;
-            this.cancelRestore();
-            return;
-        }
-        if (Date.now() >= pending.deadline) {
-            pending.failed = true;
-            clearInterval(this.restoreTimer);
-            v.pause();
-            this.failure(
-                'Could not restore the saved position. It is preserved. Retry playback or choose a position on the timeline.'
-            );
-            this.changed();
-            return;
-        }
-        // webOS may report metadata long before it accepts a VOD seek.
-        if (
-            !this.confirmed ||
-            v.readyState < 2 ||
-            v.seeking ||
-            Date.now() - pending.lastAttempt < 750
-        )
-            return;
-        if (!seekReady(v, target)) return;
-        pending.lastAttempt = Date.now();
-        try {
-            v.currentTime = target;
-            pending.attempted = true;
-        } catch {
-            // Readiness events and the bounded timer retry rejected early seeks.
-        }
     }
     dispose() {
         this.stop();

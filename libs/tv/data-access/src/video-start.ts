@@ -9,13 +9,13 @@ import { tvLog } from './tv-log';
  */
 export const LIVE_START_MS = 10000;
 /**
- * A film or episode that shows nothing for this long is opened once more on
- * a new connection: starts take 1.5 to 3 s on the owner's TV, and the ones
- * left waiting took 13 to 17 s or never came, without a word on screen.
+ * A film or episode that shows nothing for this long is opened again on a
+ * new connection, then once more after a longer wait: starts take 1.5 to 3 s
+ * on the owner's TV, and the ones left waiting never came. A provider that
+ * had just lost a connection took 36 s to answer again (2027-01-01), so the
+ * viewer is told only after all of them: 65 s in all.
  */
-export const FILM_START_MS = 10000;
-/** After the second opening: time to say that it does not start. */
-export const FILM_GIVE_UP_MS = 25000;
+export const FILM_START_MS = [10000, 25000, 30000];
 
 /** Whether the video can be moved to `target` seconds now. */
 export function seekReady(v: HTMLVideoElement, target: number) {
@@ -48,29 +48,22 @@ export class StartWatch {
             late();
         });
     }
-    /** Opens a silent film again once, then reports it. */
+    /** Opens a silent film again, twice at most, then reports it. */
     film(
         video: HTMLVideoElement,
         gone: () => boolean,
         fail: () => void,
-        reopen: () => void
+        reopen: () => void,
+        turn = 0
     ) {
-        // Paused, or the app went to the background: nothing to wait for.
-        const idle = () => video.paused || document.hidden;
-        const last = () =>
-            this.wait(FILM_GIVE_UP_MS, gone, () => {
-                if (idle()) return;
-                note('Film', FILM_GIVE_UP_MS);
-                fail();
-            });
-        this.wait(FILM_START_MS, gone, () => {
-            if (idle()) return;
+        this.wait(FILM_START_MS[turn], gone, () => {
+            // Paused, or the app went to the background: nothing to wait for.
+            if (video.paused || document.hidden) return;
+            note('Film', FILM_START_MS[turn]);
+            if (turn === FILM_START_MS.length - 1) return fail();
             // With metadata the TV has the film and only fills its buffer.
-            if (video.readyState === 0) {
-                note('Film', FILM_START_MS);
-                reopen();
-            }
-            last();
+            if (video.readyState === 0) reopen();
+            this.film(video, gone, fail, reopen, turn + 1);
         });
     }
 }
