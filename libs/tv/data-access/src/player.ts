@@ -183,7 +183,7 @@ export class NativePlayer {
         this.opened = Date.now();
         tvLog().info(
             'player',
-            `Opening ${item.kind} (${live.mediaType(playback.url)})`
+            `Opening ${item.kind} (${live.mediaType(playback.url)}) #${item.providerId.slice(-4)}`
         );
         if (item.kind !== 'live' && Number.isFinite(resume) && resume > 0)
             this.restore.start(resume);
