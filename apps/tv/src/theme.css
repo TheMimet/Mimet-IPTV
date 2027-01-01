@@ -1124,6 +1124,10 @@ main.live-page {
     margin: var(--tv-space-3) 0 0;
     font-size: var(--tv-type-meta);
 }
+/* Buttons that wrap to a second row stay apart. */
+.player-bottom .actions > * {
+    margin-top: var(--tv-space-2);
+}
 .player-bottom .actions > span {
     font-size: var(--tv-type-body);
     margin-right: var(--tv-space-3);

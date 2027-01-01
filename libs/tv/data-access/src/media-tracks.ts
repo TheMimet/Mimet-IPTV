@@ -21,6 +21,8 @@ export interface FileTrack {
 export interface FileTracks {
     readonly audio: FileTrack[];
     readonly text: FileTrack[];
+    /** The picture's codec, size and profile, when the file says so. */
+    readonly video?: string;
 }
 
 /** A choice the player offers; `index` is the position among tracks of its kind. */
@@ -421,7 +423,7 @@ export function saveTrackPreferences(change: TrackPreferences) {
 }
 
 /** ` · video V_MPEGH/ISO/HEVC · audio A_EAC3, A_AC3`: why a TV may refuse a file. */
-function codecs(tracks: FileTracks & { video?: string }) {
+export function codecs(tracks: FileTracks) {
     const audio = [...new Set(tracks.audio.map((t) => t.codec))].filter(
         Boolean
     );
