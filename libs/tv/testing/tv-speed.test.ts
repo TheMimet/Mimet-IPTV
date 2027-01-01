@@ -159,14 +159,18 @@ test('a start with kept titles downloads nothing for a day', async (t) => {
     const { make, later } = titles(() => (asked++, list));
     const first = make();
     first.warmLater(() => true, 0);
+    await written(kept, 'vod');
     await written(kept, 'series');
+    // Done with its own look at the age, before the clock moves on.
+    await until(() => first.prepared);
+    await settle();
     first.stop();
     assert.equal(asked, 2, 'films and series, once each');
 
     later(DAY / 2);
     const second = make();
     second.warmLater((type) => type === 'vod', 0);
-    await until(() => second.ready('vod'));
+    await until(() => second.ready('vod') && second.prepared);
     await settle();
     assert.equal(asked, 2, 'kept titles are used as they are');
     assert.equal(second.ready('vod'), true);
@@ -178,12 +182,16 @@ test('a start with kept titles downloads nothing for a day', async (t) => {
     );
     second.stop();
 
+    const saved = Number(kept.get('mimet:titles:src:vod')?.split('|')[1]);
     later(DAY);
     const third = make();
     third.warmLater((type) => type === 'vod', 0);
     await until(() => asked === 3);
     assert.equal(asked, 3, 'read again after a day');
     third.stop();
+    // Still being kept: on a busy machine it ended up in the next test's store.
+    const at = (head?: string) => Number(head?.split('|')[1]);
+    await until(() => at(kept.get('mimet:titles:src:vod')) > saved);
 });
 
 test('reading the list again gives way to playback', async (t) => {

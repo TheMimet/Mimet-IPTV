@@ -155,4 +155,88 @@ describe('MimetRemoteLinkService', () => {
         await jest.advanceTimersByTimeAsync(REMOTE_HELLO_TIMEOUT_MS + 1);
         expect(service.status()).toBe('no-relay');
     });
+
+    describe('when the phone cannot reach the relay', () => {
+        const DETOUR = 'https://baglan.mimet.uk/api/relay';
+        let waiting: string[];
+        const detoured = () =>
+            post.mock.calls.filter(([url]) => url.startsWith(DETOUR));
+
+        beforeEach(() => {
+            waiting = [];
+            post.mockImplementation(async (url: string, init: RequestInit) => {
+                if (!url.startsWith(DETOUR)) throw new Error('blocked');
+                if (init.method === 'POST') {
+                    waiting.push(
+                        JSON.stringify({
+                            id: `m${detoured().length}`,
+                            event: 'message',
+                            time: 1,
+                            message: sealRemote(topicsOf('second'), {
+                                view: 'home',
+                            }),
+                        })
+                    );
+                    return { ok: true, status: 200 };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    text: async () => waiting.splice(0).join('\n'),
+                };
+            });
+        });
+
+        it('reaches the TV through the Mimet service', async () => {
+            await service.connect();
+            // The relay's stream never opens either.
+            await jest.advanceTimersByTimeAsync(8_000);
+            expect(service.status()).toBe('online');
+            expect(service.playlistId()).toBe('b');
+
+            await service.send({ c: 'toggle' });
+            const [url, init] = detoured()
+                .filter(([, i]) => i.method === 'POST')
+                .pop() as [string, { body: string }];
+            expect(url).toContain(`t=${topicsOf('second').commands}`);
+            expect(openRemote(topicsOf('second'), init.body)?.p).toEqual({
+                c: 'toggle',
+            });
+        });
+
+        it('stops asking once the relay itself answers, or the page closes', async () => {
+            await service.connect();
+            await jest.advanceTimersByTimeAsync(8_000);
+            answerOn('second');
+            const asked = detoured().length;
+            // Until the next hello, which this TV would answer there too.
+            await jest.advanceTimersByTimeAsync(12_000);
+            expect(detoured()).toHaveLength(asked);
+            service.disconnect();
+            await jest.advanceTimersByTimeAsync(600_000);
+            expect(detoured()).toHaveLength(asked);
+        });
+    });
+
+    it('reads a stuck answer through the service when the TV seems silent', async () => {
+        await service.connect();
+        FakeEvents.last.onopen?.();
+        post.mockImplementation(async (url: string) => ({
+            ok: true,
+            status: 200,
+            text: async () =>
+                url.includes('/api/relay')
+                    ? JSON.stringify({
+                          id: 'x',
+                          event: 'message',
+                          time: 1,
+                          message: sealRemote(topicsOf('first'), {
+                              view: 'home',
+                          }),
+                      })
+                    : '',
+        }));
+        await jest.advanceTimersByTimeAsync(REMOTE_HELLO_TIMEOUT_MS + 3_000);
+        expect(service.status()).toBe('online');
+    });
 });
