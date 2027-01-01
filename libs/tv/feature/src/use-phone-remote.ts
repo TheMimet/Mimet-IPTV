@@ -9,10 +9,12 @@ import {
     remoteCommandNow,
     remoteLinkTopics,
     sealRemote,
+    signInAccount,
     watchSyncEndpoint,
     type RemoteCommand,
     type RemoteLinkTopics,
     type RemoteState,
+    type WatchSyncAccount,
 } from '@iptvnator/shared/interfaces';
 import { tvLog } from '@iptvnator/tv/data-access';
 import { tvMediaFor, tvWatchSyncGroups } from '@iptvnator/tv/util';
@@ -56,6 +58,15 @@ function relayBase(): string {
     } catch {
         return REMOTE_LINK_RELAY;
     }
+}
+
+/** The account as the phone may know it: with this server address, or without. */
+function remoteAccounts(
+    group: ReturnType<typeof tvWatchSyncGroups>[number]
+): WatchSyncAccount[] {
+    const { username, password } = group.sources[0];
+    const signIn = signInAccount(username, password);
+    return signIn ? [group.account, signIn] : [group.account];
 }
 
 function lastCommand(): number {
@@ -186,8 +197,8 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
     /** The active source when it is on that account, else its first one. */
     function sourceFor(accountId: string): string {
         const { data } = latest.current.tv;
-        const group = tvWatchSyncGroups(data).filter(
-            (one) => one.account.id === accountId
+        const group = tvWatchSyncGroups(data).filter((one) =>
+            remoteAccounts(one).some((a) => a.id === accountId)
         )[0];
         const ids = group ? group.sources.map((s) => s.id) : [];
         return ids.indexOf(data.activeId) >= 0 ? data.activeId : ids[0] || '';
@@ -297,10 +308,14 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
         if (!tv.storageReady || !groups.length || !watchSyncEndpoint(window))
             return;
         if (typeof EventSource === 'undefined') return;
-        const accounts: Account[] = groups.map(({ account }) => ({
-            id: account.id,
-            topics: remoteLinkTopics(account),
-        }));
+        const accounts: Account[] = [];
+        for (const group of groups)
+            for (const { id, key } of remoteAccounts(group))
+                if (!accounts.some((known) => known.id === id))
+                    accounts.push({
+                        id,
+                        topics: remoteLinkTopics({ id, key }),
+                    });
         const from = lastCommand();
         const s = state.current;
         const path = accounts.map((a) => a.topics.commands).join(',');

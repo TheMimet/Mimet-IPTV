@@ -16,14 +16,32 @@
  * the Angular app, and is compiled without DOM types (web-backend).
  */
 import {
+    PHONE_LINK_PAGE,
     PHONE_LINK_RELAY,
     hmacSha256,
     openPhoneLink,
     sealPhoneLink,
 } from './phone-link';
-import type { WatchSyncAccount } from './watch-sync';
+import type { WatchSyncAccount, WatchSyncHost } from './watch-sync';
 
 export const REMOTE_LINK_RELAY = PHONE_LINK_RELAY;
+/** Most topics the detour reads at once (apps/phone-link/api/relay.js). */
+export const REMOTE_DETOUR_TOPICS = 16;
+/**
+ * The remote's second way to the relay, through Mimet's own service, for
+ * networks that do not let the phone reach it; null for "none". A test relay
+ * has no detour unless the test names one.
+ */
+export function remoteDetour(host?: WatchSyncHost): string | null {
+    try {
+        const own = host?.localStorage?.getItem('mimet:relay-detour');
+        if (own) return own;
+        if (host?.localStorage?.getItem('mimet:remote-relay')) return null;
+    } catch {
+        // No storage: the usual service.
+    }
+    return host?.navigator?.webdriver ? null : `${PHONE_LINK_PAGE}/api/relay`;
+}
 /** A remote that heard nothing for this long says the TV app is closed. */
 export const REMOTE_HELLO_TIMEOUT_MS = 10_000;
 /** While its screen is open, a remote says hello at least this often. */

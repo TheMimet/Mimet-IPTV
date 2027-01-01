@@ -1019,6 +1019,8 @@ viewing status.
 
 `listenToRelay` (shared interfaces) keeps the connection alive for the remote and the stream guard: the relay sends a keepalive every 45 s, so silence means a dead line and the connection is opened anew. On every connect the TV reads the last five minutes back (`REMOTE_BACKLOG`), so a remote that was opened before the TV app, or during a network gap, still gets its answer. Old key presses in that backlog are not carried out (`remoteCommandNow`); their age is measured by the relay's clock. Connection changes and failed answers are in the TV log under `remote`.
 
+The phone has a second way (`remoteDetour`): when the relay does not take its message, its stream does not open within 4 s, or the TV seems silent, the same sealed message goes through `/api/relay` of the Mimet service, and the TV's answers are read there every 2.5 s until the relay itself brings one. The TV always stays on the relay. The service log names the reason (`why=direct-0` unreachable, `direct-429` limit, `no-stream`, `silent`).
+
 ## One stream per account (Mimet)
 
 `libs/shared/interfaces` `stream-guard*.ts` holds the shared protocol. On an

@@ -65,13 +65,13 @@ function titles(whole: (type: string, signal: AbortSignal) => unknown) {
         );
     return { make, later: (ms: number) => (now += ms) };
 }
-const written = async (kept: Map<string, string>, type: string) => {
-    for (let i = 0; i < 200 && !kept.has(`mimet:titles:src:${type}`); i++)
-        await new Promise((done) => setTimeout(done, 5));
-};
+// Ends as soon as it is done; a busy test machine may need far longer than 2 s.
 const until = async (done: () => boolean) => {
-    for (let i = 0; i < 400 && !done(); i++) await settle(5);
+    const end = Date.now() + 30_000;
+    while (!done() && Date.now() < end) await settle(5);
 };
+const written = (kept: Map<string, string>, type: string) =>
+    until(() => kept.has(`mimet:titles:src:${type}`));
 const settle = (ms = 60) => new Promise((done) => setTimeout(done, ms));
 
 test('playback alone never draws the app again', () => {
@@ -159,14 +159,18 @@ test('a start with kept titles downloads nothing for a day', async (t) => {
     const { make, later } = titles(() => (asked++, list));
     const first = make();
     first.warmLater(() => true, 0);
+    await written(kept, 'vod');
     await written(kept, 'series');
+    // Done with its own look at the age, before the clock moves on.
+    await until(() => first.prepared);
+    await settle();
     first.stop();
     assert.equal(asked, 2, 'films and series, once each');
 
     later(DAY / 2);
     const second = make();
     second.warmLater((type) => type === 'vod', 0);
-    await until(() => second.ready('vod'));
+    await until(() => second.ready('vod') && second.prepared);
     await settle();
     assert.equal(asked, 2, 'kept titles are used as they are');
     assert.equal(second.ready('vod'), true);
@@ -178,12 +182,16 @@ test('a start with kept titles downloads nothing for a day', async (t) => {
     );
     second.stop();
 
+    const saved = Number(kept.get('mimet:titles:src:vod')?.split('|')[1]);
     later(DAY);
     const third = make();
     third.warmLater((type) => type === 'vod', 0);
     await until(() => asked === 3);
     assert.equal(asked, 3, 'read again after a day');
     third.stop();
+    // Still being kept: on a busy machine it ended up in the next test's store.
+    const at = (head?: string) => Number(head?.split('|')[1]);
+    await until(() => at(kept.get('mimet:titles:src:vod')) > saved);
 });
 
 test('reading the list again gives way to playback', async (t) => {

@@ -38,6 +38,14 @@ user name and password (client and wire format:
 - Testing: `localStorage['mimet:watch-sync-endpoint']` points an app at a local
   service; automated browsers stay off the real one without it.
 
+## Remote detour (`/api/relay`)
+
+The phone remote talks to the TV through ntfy.sh. When the phone cannot reach
+it, or the TV does not answer there, the phone sends the same sealed message
+through `api/relay.js`, which passes it on to ntfy.sh, and reads the TV's answers
+the same way. The TV needs nothing new. Only the remote's own topics pass.
+Tests point the apps elsewhere with localStorage `mimet:relay-detour`.
+
 ## Popular titles (`/api/popular`)
 
 `api/popular.js` reads the "popular" browse pages of Rotten Tomatoes (at home,

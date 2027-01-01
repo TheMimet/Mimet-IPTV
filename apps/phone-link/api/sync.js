@@ -57,6 +57,7 @@ async function handle(request) {
         const account = url.searchParams.get('a');
         if (!validAccount(account)) return answer(400, { error: 'account' });
         // Fresh: a device that just stopped must be seen at once.
+        note(request, account, 0);
         const { doc } = await load(`watch/${account}.json`, true);
         return answer(200, reply(doc, Date.now()));
     }
@@ -69,6 +70,7 @@ async function handle(request) {
     }
     if (!body || !validAccount(body.a))
         return answer(400, { error: 'account' });
+    note(request, body.a, (body.items || []).length);
     const pathname = `watch/${body.a}.json`;
     for (let attempt = 0; attempt < 3; attempt++) {
         const now = Date.now();
@@ -91,6 +93,25 @@ async function handle(request) {
         }
     }
     return answer(409, { error: 'busy' });
+}
+
+/**
+ * Which kind of device asked for which account, for finding devices that do
+ * not meet: only the start of the derived id, never an address or a name.
+ */
+function note(request, account, items) {
+    const agent = request.headers.get('user-agent') || '';
+    const app = /(?:Electron|IPTVnator)\/[\d.]+/g;
+    const device = /Web0S/i.test(agent)
+        ? 'tv'
+        : /Android/i.test(agent)
+          ? 'phone'
+          : /Electron/i.test(agent)
+            ? 'pc'
+            : 'other';
+    console.log(
+        `sync ${request.method} ${device} ${(agent.match(app) || []).join(' ')} account=${String(account).slice(0, 6)} items=${items}`
+    );
 }
 
 async function safely(request) {

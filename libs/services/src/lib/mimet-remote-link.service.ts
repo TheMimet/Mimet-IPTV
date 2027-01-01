@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+    REMOTE_DETOUR_TOPICS,
     REMOTE_HELLO_EVERY_MS,
     REMOTE_HELLO_TIMEOUT_MS,
     REMOTE_LINK_RELAY,
@@ -15,8 +16,10 @@ import {
     openRemote,
     parseRemoteState,
     relayEvent,
+    remoteDetour,
     remoteLinkTopics,
     sealRemote,
+    signInAccount,
     watchSyncAccount,
     type Playlist,
     type RemoteCommand,
@@ -30,6 +33,18 @@ import { PlaylistsService } from './playlists.service';
 
 /** No answer yet: hello is said again after these, then at the usual pace. */
 const HELLO_AGAIN_MS = [20_000, 60_000];
+
+/** A relay connection that is not up by then: the detour is tried as well. */
+const STREAM_LATE_MS = 4_000;
+/** A relay that does not take a message by then is passed over... */
+const DIRECT_TIMEOUT_MS = 6_000;
+/** ...for this long. */
+const DIRECT_REST_MS = 5 * 60_000;
+const DETOUR_TIMEOUT_MS = 12_000;
+/** The detour is asked this often while the TV is expected to speak. */
+const DETOUR_EVERY_MS = 2_500;
+const DETOUR_IDLE_MS = 15_000;
+const DETOUR_BUSY_MS = 60_000;
 
 interface RemoteAccount {
     topics: RemoteLinkTopics;
@@ -80,6 +95,21 @@ export class MimetRemoteLinkService {
     private unanswered = 0;
     private silence?: ReturnType<typeof setTimeout>;
     private listeners = 0;
+    /** The relay's stream came up at least once. */
+    private streamed = false;
+    /** The TV's last answer came over that stream. */
+    private streamHears = false;
+    private late?: ReturnType<typeof setTimeout>;
+    /** Messages skip the relay's own address until then. */
+    private directRestsUntil = 0;
+    /** Reading the TV's answers through the detour, and why. */
+    private detour = '';
+    private poll?: ReturnType<typeof setTimeout>;
+    private polling = false;
+    private expectUntil = 0;
+    /** Relay time (s) of the newest answer read there. */
+    private newest = 0;
+    private readonly heard = new Set<string>();
 
     private relay(): string {
         try {
@@ -94,7 +124,8 @@ export class MimetRemoteLinkService {
 
     /**
      * Every Xtream account on this device. The TV may be on any of them, so
-     * the remote asks on all and keeps to the one the TV answers on.
+     * the remote asks on all and keeps to the one the TV answers on. Each is
+     * tried with and without its server address, which may differ on the TV.
      */
     private async findAccounts(): Promise<RemoteAccount[]> {
         const rows = (await firstValueFrom(
@@ -103,19 +134,20 @@ export class MimetRemoteLinkService {
         const found = new Map<string, RemoteAccount>();
         for (const playlist of rows) {
             if (!playlist.serverUrl || playlist.macAddress) continue;
-            const account = watchSyncAccount(
-                playlist.serverUrl,
-                playlist.username,
-                playlist.password
-            );
-            if (!account) continue;
-            const known = found.get(account.id);
-            if (known) known.playlistIds.push(playlist._id);
-            else
-                found.set(account.id, {
-                    topics: remoteLinkTopics(account),
-                    playlistIds: [playlist._id],
-                });
+            const { serverUrl, username, password } = playlist;
+            for (const account of [
+                watchSyncAccount(serverUrl, username, password),
+                signInAccount(username, password),
+            ]) {
+                if (!account) continue;
+                const known = found.get(account.id);
+                if (known) known.playlistIds.push(playlist._id);
+                else
+                    found.set(account.id, {
+                        topics: remoteLinkTopics(account),
+                        playlistIds: [playlist._id],
+                    });
+            }
         }
         return (this.accounts = [...found.values()]);
     }
@@ -140,10 +172,24 @@ export class MimetRemoteLinkService {
             `${this.relay()}/${path}/sse`,
             (url) => new EventSource(url),
             {
-                line: (line) => this.hear(line),
-                opened: () => void this.sayHello(),
+                line: (line) => {
+                    // The relay itself reaches this device: no detour needed.
+                    if (!this.hear(line)) return;
+                    this.streamHears = true;
+                    this.leaveDetour();
+                },
+                opened: () => {
+                    this.streamed = true;
+                    void this.sayHello();
+                },
             }
         );
+        this.streamed = this.streamHears = false;
+        this.late = setTimeout(() => {
+            if (this.streamed) return;
+            this.takeDetour('no-stream');
+            void this.sayHello();
+        }, STREAM_LATE_MS);
         this.window?.document.addEventListener('visibilitychange', this.wake);
         // A relay that refuses the connection never opens: say so all the same.
         this.awaitAnswer();
@@ -160,16 +206,21 @@ export class MimetRemoteLinkService {
         this.events?.close();
         this.events = undefined;
         if (this.hello) clearTimeout(this.hello);
+        if (this.late) clearTimeout(this.late);
+        this.leaveDetour();
         this.stopWaiting();
     }
 
     private readonly wake = () => {
-        if (!this.window?.document.hidden) this.events?.wake();
+        if (this.window?.document.hidden) return;
+        this.events?.wake();
+        this.expectAnswer();
     };
 
-    private hear(line: string): void {
+    /** True when the line came from the TV. */
+    private hear(line: string): boolean {
         const event = relayEvent(line);
-        if (!event) return;
+        if (!event) return false;
         for (const account of this.accounts) {
             const opened = openRemote(account.topics, event.body);
             const state = opened && parseRemoteState(opened.p);
@@ -182,7 +233,90 @@ export class MimetRemoteLinkService {
             this.stateAt.set(Date.now());
             this.status.set('online');
             this.stopWaiting();
+            return true;
+        }
+        return false;
+    }
+
+    /** Reads the TV's answers through Mimet's own service as well. */
+    private takeDetour(why: string): void {
+        if (
+            !this.events ||
+            this.detour ||
+            !remoteDetour(this.window ?? undefined)
+        )
             return;
+        this.detour = why;
+        this.newest = 0;
+        this.expectAnswer();
+    }
+
+    private leaveDetour(): void {
+        this.detour = '';
+        if (this.poll) clearTimeout(this.poll);
+        this.poll = undefined;
+    }
+
+    /** The TV is about to speak: the detour is asked at the quick pace. */
+    private expectAnswer(): void {
+        this.expectUntil = Date.now() + DETOUR_BUSY_MS;
+        if (!this.detour || this.polling) return;
+        this.planPoll(DETOUR_EVERY_MS / 2);
+    }
+
+    private planPoll(after: number): void {
+        if (this.poll) clearTimeout(this.poll);
+        this.poll = setTimeout(() => void this.readDetour(), after);
+    }
+
+    private async readDetour(): Promise<void> {
+        const base = remoteDetour(this.window ?? undefined);
+        if (!base || !this.detour || this.window?.document.hidden) return;
+        this.polling = true;
+        const topics = this.accounts
+            .map((account) => account.topics.state)
+            .slice(0, REMOTE_DETOUR_TOPICS);
+        // The relay files messages a moment late; repeats are dropped below.
+        const since = this.newest ? Math.max(1, this.newest - 5) : '30s';
+        try {
+            const response = await this.ask(
+                `${base}?t=${topics.join(',')}&since=${since}&why=${this.detour}`,
+                {},
+                DETOUR_TIMEOUT_MS
+            );
+            const lines = response.ok
+                ? (await response.text()).split('\n')
+                : [];
+            for (const line of lines) {
+                const event = relayEvent(line);
+                if (!event || !this.detour || this.heard.has(event.id))
+                    continue;
+                this.heard.add(event.id);
+                this.newest = Math.max(this.newest, event.time);
+                this.hear(line);
+            }
+        } catch {
+            // Asked again below.
+        }
+        this.polling = false;
+        if (!this.detour) return;
+        const busy =
+            this.status() === 'online' || Date.now() < this.expectUntil;
+        this.planPoll(busy ? DETOUR_EVERY_MS : DETOUR_IDLE_MS);
+    }
+
+    /** `fetch` that gives up: a blocked address may never answer. */
+    private async ask(
+        url: string,
+        init: RequestInit,
+        timeout: number
+    ): Promise<Response> {
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), timeout);
+        try {
+            return await fetch(url, { ...init, signal: abort.signal });
+        } finally {
+            clearTimeout(timer);
         }
     }
 
@@ -214,6 +348,9 @@ export class MimetRemoteLinkService {
         this.silence = setTimeout(() => {
             this.silence = undefined;
             const before = this.status();
+            // Sent, but nothing came back: the answer may be stuck on its way.
+            this.streamHears = false;
+            this.takeDetour('silent');
             if (before !== 'connecting' && before !== 'online') return;
             this.status.set('offline');
             if (before === 'online') this.planHello();
@@ -264,16 +401,53 @@ export class MimetRemoteLinkService {
         return false;
     }
 
-    /** 200, the relay's refusal, or 0 when it was not reached. */
+    /**
+     * 200, the relay's refusal, or 0 when it was not reached. What the relay
+     * does not take goes through the detour; the TV drops a repeat.
+     */
     private async post(
         topics: RemoteLinkTopics,
         command: RemoteCommand
     ): Promise<number> {
+        const init = { method: 'POST', body: sealRemote(topics, command) };
+        const detour = remoteDetour(this.window ?? undefined);
+        let status = 0;
+        if (!detour || Date.now() >= this.directRestsUntil) {
+            status = await this.deliver(
+                `${this.relay()}/${topics.commands}`,
+                init,
+                DIRECT_TIMEOUT_MS
+            );
+            if (status === 200) {
+                this.expectAnswer();
+                return 200;
+            }
+            this.directRestsUntil = Date.now() + DIRECT_REST_MS;
+            this.directStatus = status;
+        }
+        if (!detour) return status;
+        const why = `direct-${this.directStatus}`;
+        const around = await this.deliver(
+            `${detour}?t=${topics.commands}&why=${why}`,
+            init,
+            DETOUR_TIMEOUT_MS
+        );
+        if (around === 200) {
+            if (!this.streamHears) this.takeDetour(why);
+            this.expectAnswer();
+        }
+        return around === 200 ? 200 : this.directStatus;
+    }
+    /** How the relay last refused a message. */
+    private directStatus = 0;
+
+    private async deliver(
+        url: string,
+        init: RequestInit,
+        timeout: number
+    ): Promise<number> {
         try {
-            const response = await fetch(`${this.relay()}/${topics.commands}`, {
-                method: 'POST',
-                body: sealRemote(topics, command),
-            });
+            const response = await this.ask(url, init, timeout);
             return response.ok ? 200 : response.status;
         } catch {
             return 0;

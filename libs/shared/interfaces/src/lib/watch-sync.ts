@@ -66,7 +66,8 @@ const KEY_ROUNDS = 1000;
 export function watchSyncEndpoint(host?: WatchSyncHost): string | null {
     let custom: string | null = null;
     try {
-        custom = host?.localStorage?.getItem('mimet:watch-sync-endpoint') ?? null;
+        custom =
+            host?.localStorage?.getItem('mimet:watch-sync-endpoint') ?? null;
     } catch {
         custom = null;
     }
@@ -200,7 +201,25 @@ export function watchSyncAccount(
     const user = String(username || '').trim();
     const pass = String(password || '').trim();
     if (!server || !user || !pass) return null;
-    const seed = `mimet-watch-sync:${server}\n${user}\n${pass}`;
+    return derivedAccount(`mimet-watch-sync:${server}\n${user}\n${pass}`);
+}
+
+/**
+ * The same sign-in whatever the server is called: providers hand out several
+ * addresses for one account. Only for the phone remote, where the devices
+ * must find each other; the stored exchange stays per server.
+ */
+export function signInAccount(
+    username: string | undefined,
+    password: string | undefined
+): WatchSyncAccount | null {
+    const user = String(username || '').trim();
+    const pass = String(password || '').trim();
+    if (!user || !pass) return null;
+    return derivedAccount(`mimet-sign-in:${user}\n${pass}`);
+}
+
+function derivedAccount(seed: string): WatchSyncAccount {
     // Derivation is slow on purpose; the TV asks on every render.
     const known = ACCOUNTS[seed];
     if (known) return known;
@@ -356,7 +375,9 @@ export class WatchSync {
                 const sealed =
                     entry.meta ||
                     entry.favorite ||
-                    (entry.reminder ? reminderMeta(entry.reminder) : undefined) ||
+                    (entry.reminder
+                        ? reminderMeta(entry.reminder)
+                        : undefined) ||
                     (entry.wish ? wishMeta(entry.wish) : undefined) ||
                     (entry.tag !== undefined ? { v: entry.tag } : undefined);
                 if (sealed) item.m = sealPhoneLink(this.account.key, sealed);
@@ -397,11 +418,7 @@ export class WatchSync {
                 watched: item.w === 1,
                 updated: received - finite(item.age),
             };
-            if (
-                kind === 'setting' ||
-                kind === 'order' ||
-                kind === 'episodes'
-            ) {
+            if (kind === 'setting' || kind === 'order' || kind === 'episodes') {
                 const value = item.m
                     ? parseSettingValue(openPhoneLink(this.account.key, item.m))
                     : undefined;
