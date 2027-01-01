@@ -1013,6 +1013,12 @@ A confirmed playback at the current revision replaces the override with actual
 progress. Failed status writes leave committed state visible and offer Retry
 viewing status.
 
+## Phone remote and the relay connection
+
+`use-phone-remote.ts` listens on the relay for every Xtream account the TV has, and answers on the one a command came in on. "Open on TV" for another source switches to it first.
+
+`listenToRelay` (shared interfaces) keeps the connection alive for the remote and the stream guard: the relay sends a keepalive every 45 s, so silence means a dead line and the connection is opened anew. On every connect the TV reads the last five minutes back (`REMOTE_BACKLOG`), so a remote that was opened before the TV app, or during a network gap, still gets its answer. Old key presses in that backlog are not carried out (`remoteCommandNow`); their age is measured by the relay's clock. Connection changes and failed answers are in the TV log under `remote`.
+
 ## One stream per account (Mimet)
 
 `libs/shared/interfaces` `stream-guard*.ts` holds the shared protocol. On an

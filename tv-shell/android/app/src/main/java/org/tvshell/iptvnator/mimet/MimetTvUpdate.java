@@ -9,6 +9,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 
@@ -49,6 +50,7 @@ public final class MimetTvUpdate {
     private static final String DOWNLOADS = "https://github.com/TheMimet/Mimet-IPTV/releases/download/";
     private static final String TV_APP = "com.mimet.iptv";
     private static final long MAX_BYTES = 200L * 1024 * 1024;
+    private static final long RESULT_NEWS_MS = 5 * 60_000;
     private static MimetTvUpdate instance;
 
     private final Context context;
@@ -58,6 +60,7 @@ public final class MimetTvUpdate {
     private final OkHttpClient http = new OkHttpClient();
     private Consumer<JSONObject> listener;
     private JSONObject last;
+    private long lastAt;
     private boolean busy;
 
     private MimetTvUpdate(Context context) {
@@ -82,8 +85,9 @@ public final class MimetTvUpdate {
     public void handle(String method, JSONArray args) {
         switch (method) {
             case "state":
-                if (last != null) tell(last);
-                else step("idle", 0);
+                // An old result is no news: the TV may have another version since.
+                if (last == null || (!busy && SystemClock.elapsedRealtime() - lastAt > RESULT_NEWS_MS)) step("idle", 0);
+                else if (listener != null) listener.accept(last);
                 break;
             case "forget":
                 if (busy) return;
@@ -118,6 +122,7 @@ public final class MimetTvUpdate {
 
     private void tell(JSONObject state) {
         last = state;
+        lastAt = SystemClock.elapsedRealtime();
         if (listener != null) listener.accept(state);
     }
 

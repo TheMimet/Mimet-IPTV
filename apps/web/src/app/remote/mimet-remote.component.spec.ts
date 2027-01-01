@@ -1,9 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MimetRemoteLinkService, PlaylistsService } from '@iptvnator/services';
+import { MimetRemoteLinkService } from '@iptvnator/services';
 import { XTREAM_DATA_SOURCE } from '@iptvnator/portal/xtream/data-access';
 import { TranslateModule } from '@ngx-translate/core';
-import { of } from 'rxjs';
 import { MimetRemoteComponent } from './mimet-remote.component';
 
 describe('TV remote: search by voice', () => {
@@ -28,14 +27,11 @@ describe('TV remote: search by voice', () => {
                         status: signal('online'),
                         state: signal(null),
                         stateAt: signal(0),
+                        playlistId: signal(''),
                         connect: () => Promise.resolve(),
                         disconnect: () => undefined,
                         send,
                     },
-                },
-                {
-                    provide: PlaylistsService,
-                    useValue: { getAllPlaylists: () => of([]) },
                 },
                 { provide: XTREAM_DATA_SOURCE, useValue: {} },
             ],

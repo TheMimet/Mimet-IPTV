@@ -19,6 +19,15 @@
                 {{ 'MIMET_REMOTE.NO_ACCOUNT' | translate }}
             </p>
         }
+        @case ('no-relay') {
+            <div class="remote__card remote__card--empty">
+                <mat-icon aria-hidden="true">cloud_off</mat-icon>
+                <p>{{ 'MIMET_REMOTE.NO_RELAY_HINT' | translate }}</p>
+                <button mat-flat-button type="button" (click)="retry()">
+                    {{ 'MIMET_REMOTE.RETRY' | translate }}
+                </button>
+            </div>
+        }
         @case ('offline') {
             <div class="remote__card remote__card--empty">
                 <mat-icon aria-hidden="true">tv_off</mat-icon>

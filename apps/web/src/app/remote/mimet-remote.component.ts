@@ -3,10 +3,10 @@ import {
     Component,
     DestroyRef,
     computed,
+    effect,
     inject,
     signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,7 +15,6 @@ import {
     isAndroidApp,
     listenOnAndroid,
     MimetRemoteLinkService,
-    PlaylistsService,
     spokenSearch,
 } from '@iptvnator/services';
 import { MimetTvUpdateComponent } from './mimet-tv-update.component';
@@ -65,7 +64,6 @@ export class MimetRemoteComponent {
 
     /** Favorite channels of this device, to open on the TV with one tap. */
     readonly channels = signal<RemoteItem[]>([]);
-    private readonly playlists = inject(PlaylistsService);
     private readonly dataSource = inject(XTREAM_DATA_SOURCE);
 
     readonly playing = computed(() => this.state()?.playing ?? null);
@@ -88,7 +86,10 @@ export class MimetRemoteComponent {
 
     constructor() {
         void this.link.connect();
-        void this.loadChannels().catch(() => undefined);
+        effect(() => {
+            const id = this.link.playlistId();
+            if (id) void this.loadChannels(id).catch(() => undefined);
+        });
         const timer = setInterval(() => this.now.set(Date.now()), 1000);
         inject(DestroyRef).onDestroy(() => {
             clearInterval(timer);
@@ -100,14 +101,10 @@ export class MimetRemoteComponent {
         void this.link.send(command);
     }
 
-    /** The remote pairs by the first Xtream source; its favorites count. */
-    private async loadChannels(): Promise<void> {
-        const playlists = await firstValueFrom(
-            this.playlists.getAllPlaylists()
-        );
-        const source = playlists.find((p) => p.serverUrl && !p.macAddress);
-        if (!source) return;
-        const rows = await this.dataSource.getFavorites(source._id, false);
+    /** Favorite channels of the source the TV is on. */
+    private async loadChannels(playlistId: string): Promise<void> {
+        const rows = await this.dataSource.getFavorites(playlistId, false);
+        if (this.link.playlistId() !== playlistId) return;
         this.channels.set(
             rows
                 .filter((row) => row.type === 'live')
