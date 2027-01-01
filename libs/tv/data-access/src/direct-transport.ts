@@ -10,7 +10,9 @@ import {
     ProviderRequestError,
     ProviderRoute,
     ProviderUnavailableError,
+    XTREAM_LIST_ACTIONS,
 } from './gateway';
+import { firstAnswer, RequestQueue } from './steady-requests';
 
 export const STALKER_NEEDS_SERVER =
     'Stalker portals need Mimet-IPTV’s home server on this TV. Add its address in Sources or Settings.';
@@ -18,7 +20,9 @@ export const STALKER_NEEDS_SERVER =
 async function download(
     url: string,
     signal: AbortSignal,
-    timeoutMs: number
+    timeoutMs: number,
+    /** Silent requests are asked again; a playlist may take its time. */
+    askAgain = false
 ): Promise<string> {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     const deadline = new AbortController();
@@ -26,12 +30,22 @@ async function download(
     signal.addEventListener('abort', cancel);
     const timer = setTimeout(cancel, timeoutMs);
     try {
-        const response = await fetch(url, {
-            signal: deadline.signal,
-            credentials: 'omit',
-            cache: 'no-store',
-        });
-        if (!response.ok) throw new ProviderRequestError(response.status, true);
+        const ask = (own: AbortSignal) =>
+            fetch(url, {
+                signal: own,
+                credentials: 'omit',
+                cache: 'no-store',
+            });
+        // A refusal is a failure of its own try: another may still answer.
+        const good = async (own: AbortSignal) => {
+            const response = await ask(own);
+            if (!response.ok)
+                throw new ProviderRequestError(response.status, true);
+            return response;
+        };
+        const response = askAgain
+            ? await firstAnswer(good, deadline.signal)
+            : await good(deadline.signal);
         return await response.text();
     } catch (error) {
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -51,6 +65,10 @@ async function download(
     }
 }
 
+const wholeList = (params: Record<string, string | number>) =>
+    XTREAM_LIST_ACTIONS.includes(String(params['action'])) &&
+    !params['category_id'];
+
 function parseBody(text: string): unknown {
     try {
         return JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -65,6 +83,7 @@ function parseBody(text: string): unknown {
  * and User-Agent or a source's custom User-Agent, so Stalker needs a server.
  */
 export class DirectProviderTransport implements ProviderGateway {
+    private readonly queue = new RequestQueue();
     assertCarries(route: ProviderRoute) {
         // Only a home server can change this, and that reconnects anyway.
         if (route === 'stalker')
@@ -105,10 +124,14 @@ export class DirectProviderTransport implements ProviderGateway {
         Object.keys(search).forEach((key) =>
             url.searchParams.set(key, search[key])
         );
-        const text = await download(
-            url.href,
-            signal,
-            providerClientTimeout(route, params)
+        const text = await this.queue.run(signal, () =>
+            download(
+                url.href,
+                signal,
+                providerClientTimeout(route, params),
+                // A whole list is made slowly and too big to ask for twice.
+                !wholeList(params)
+            )
         );
         return xtreamGatewayReply(query, parseBody(text)).payload;
     }

@@ -1,3 +1,4 @@
+import { awaitedWork, breather, launch, pause } from './background-work';
 import { normalizeTitleKeys } from '@iptvnator/shared/interfaces';
 import { text, undotted } from '@iptvnator/tv/util';
 import { artworkReader, artworkWriter } from './title-artwork';
@@ -352,7 +353,10 @@ export class TitleIndex {
     }
     private warming?: ReturnType<typeof setTimeout>;
     /** Films, then series, for the lists `wanted` names, once Home has settled. */
-    warmLater(wanted: (type: string) => boolean, after = WARM_AFTER_MS) {
+    warmLater(
+        wanted: (type: string) => boolean,
+        after = launch.loading ? 0 : WARM_AFTER_MS
+    ) {
         this.stop();
         this.stopped = false;
         this.warming = setTimeout(async () => {
@@ -363,15 +367,24 @@ export class TitleIndex {
                 return;
             }
             let later = false;
-            for (const type of ['vod', 'series'])
-                if (wanted(type)) {
-                    await this.warm(type);
-                    if (titleWarmPaused || !(await this.refresh(type)))
-                        later = true;
-                }
-            if (later && !this.stopped) this.warmLater(wanted, WARM_RETRY_MS);
+            const types = ['vod', 'series'].filter(wanted);
+            for (const type of types) await this.warm(type);
+            this.prepared = true;
+            for (const type of types)
+                if (titleWarmPaused || !(await this.refresh(type)))
+                    later = true;
+            if (this.stopped) return;
+            if (later) this.warmLater(wanted, WARM_RETRY_MS);
+            // A first start learns only later which lists do not fit.
+            else if (!after && types.length < 2)
+                this.warmLater(
+                    (type) => types.indexOf(type) < 0 && wanted(type),
+                    WARM_AFTER_MS
+                );
         }, after);
     }
+    /** The titles are in memory, ready for the first search. */
+    prepared = false;
     private stopped = false;
     stop() {
         this.stopped = true;
@@ -386,7 +399,10 @@ export class TitleIndex {
         return (await this.index(type, signal)).rows;
     }
     /** Rows whose title matches, in list order; the screen gets a break every 3,000. */
-    async search(type: string, query: string, signal: AbortSignal) {
+    search(type: string, query: string, signal: AbortSignal) {
+        return awaitedWork(() => this.find(type, query, signal));
+    }
+    private async find(type: string, query: string, signal: AbortSignal) {
         const index = await this.index(type, signal);
         const keys = await whileWanted(searchKeys(index), signal);
         const literal = undotted(query.toLowerCase());
@@ -439,26 +455,6 @@ const whileWanted = <T>(work: Promise<T>, signal: AbortSignal) =>
             () => signal.removeEventListener('abort', stop)
         );
     });
-
-/**
- * True once 40 ms of work have passed: the caller then awaits a pause. Only
- * then, as one await per title cost the owner's TV seconds per search.
- */
-export function breather() {
-    let since = Date.now();
-    let count = 0;
-    return () => {
-        if (++count % 64) return false;
-        if (Date.now() - since < 40) return false;
-        since = Date.now();
-        return true;
-    };
-}
-
-export const pause = (signal: AbortSignal) =>
-    new Promise<void>((done, fail) =>
-        setTimeout(() => (signal.aborted ? fail(abortError()) : done()), 0)
-    );
 
 function toEntry(row: Row): Entry {
     return [

@@ -99,6 +99,8 @@ export class XtreamProvider implements ProviderClient {
         );
         return this.source;
     }
+    /** Everything a search or a Home row needs is in memory. */
+    prepared = () => this.titles.prepared;
     connections = () => accountUsage(this.source.id, this.client);
     revision = (kind: Kind) =>
         this.lists.revision(kind === 'movie' ? 'vod' : kind);

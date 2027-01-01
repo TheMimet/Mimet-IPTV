@@ -1070,6 +1070,25 @@ The Playwright suite `apps/tv-e2e` runs in four shards on every pull request.
 Xtream and M3U sources connect directly from the TV there; pass `server: true`
 to `addSource` for a test about the home server.
 
+## Steady requests and the launch screen (Mimet)
+
+Chromium 53 has no abortable `fetch`: a request the app gave up stayed open and
+kept one of the six connections to that host, so six silent requests blocked
+every later one, streams included. `legacy-fetch.ts` therefore sends requests
+that carry a signal over XHR, whose abort closes the connection.
+
+Direct Xtream requests run at most four at a time, newest first
+(`steady-requests.ts`). One that stays silent is asked again on another
+connection after 4 and 7 seconds, and the losers are aborted. Whole lists are
+never asked twice. A film that has not begun after 10 seconds is opened once
+more, then reported; a picture not finished after 20 seconds is dropped.
+
+The launch screen also covers a start with kept Home rows. Behind it
+(`launch.loading`) search titles and Home rows are made at full speed; it closes
+when they are ready, after 20 seconds with kept rows or 30 without, or with
+Beklemeden aç. Work left after that (`background-work.ts`) pauses for 700 ms
+after every key, except work the viewer waits for, such as a search.
+
 ## Artwork and optional TMDB metadata
 
 Stalker artwork resolves portal-root and protocol-relative paths through the

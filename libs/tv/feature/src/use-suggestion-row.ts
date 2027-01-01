@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { TmdbApiClient, toTmdbLanguage } from '@iptvnator/shared/tmdb';
 import { tvLog } from '@iptvnator/tv/data-access';
+import { soon } from './launch-work';
 import type {
     Kind,
     Media,
@@ -162,7 +163,7 @@ export function useSuggestionRow(
                     setRevision((n) => n + 1);
                 })
                 .catch(() => undefined);
-        }, START_DELAY_MS);
+        }, soon(START_DELAY_MS));
         return () => {
             clearTimeout(timer);
             abort.abort();

@@ -7,10 +7,11 @@ import {
     type HiddenContent,
     type PopularTitles,
 } from '@iptvnator/shared/interfaces';
-import { tvLog } from '@iptvnator/tv/data-access';
+import { launch, tvLog } from '@iptvnator/tv/data-access';
 import type { Kind, Media, ProviderClient } from '@iptvnator/tv/util';
 import { hiddenOf } from './hidden-content';
 import type { HomeRow } from './home-rows';
+import { soon } from './launch-work';
 import { newestRows } from './newest-rows';
 
 /**
@@ -73,6 +74,9 @@ export function keepFocusInPlace(render: () => void) {
     });
 }
 
+/** Whether this week's rows are made, or cannot be (see the launch screen). */
+export const popularRowsDone = (sourceId: string) => cache.has(sourceId);
+
 export function usePopularRows(
     client: ProviderClient | undefined,
     sourceId: string,
@@ -96,7 +100,8 @@ export function usePopularRows(
         const start = () => void run().catch(() => undefined);
         const run = async () => {
             if (!ready('movie') || !ready('series')) {
-                if (++attempts < ATTEMPTS) timer = setTimeout(start, RETRY_MS);
+                if (launch.loading || ++attempts < ATTEMPTS)
+                    timer = setTimeout(start, soon(RETRY_MS));
                 return;
             }
             // Mimet: the newest titles first; they need no service at all.
@@ -129,7 +134,7 @@ export function usePopularRows(
             );
             keepFocusInPlace(() => setRevision((n) => n + 1));
         };
-        timer = setTimeout(start, START_DELAY_MS);
+        timer = setTimeout(start, soon(START_DELAY_MS));
         return () => {
             clearTimeout(timer);
             abort.abort();

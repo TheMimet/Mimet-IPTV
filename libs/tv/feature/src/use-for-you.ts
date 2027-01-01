@@ -16,7 +16,7 @@ import {
     toTmdbLanguage,
     type ForYouSeed,
 } from '@iptvnator/shared/tmdb';
-import { tvLog } from '@iptvnator/tv/data-access';
+import { launch, tvLog } from '@iptvnator/tv/data-access';
 import type {
     Kind,
     Media,
@@ -26,6 +26,7 @@ import type {
 } from '@iptvnator/tv/util';
 import { hiddenOf } from './hidden-content';
 import type { HomeRow } from './home-rows';
+import { soon } from './launch-work';
 import { keepFocusInPlace } from './use-popular-rows';
 
 /**
@@ -140,7 +141,8 @@ export function useForYou(
         const start = () => void run().catch(() => undefined);
         const run = async () => {
             if (!ready('movie') || !ready('series')) {
-                if (++attempts < ATTEMPTS) timer = setTimeout(start, RETRY_MS);
+                if (launch.loading || ++attempts < ATTEMPTS)
+                    timer = setTimeout(start, soon(RETRY_MS));
                 return;
             }
             const row = await loadForYou(
@@ -160,7 +162,7 @@ export function useForYou(
             );
             if (row) keepFocusInPlace(() => setRevision((n) => n + 1));
         };
-        timer = setTimeout(start, START_DELAY_MS);
+        timer = setTimeout(start, soon(START_DELAY_MS));
         return () => {
             clearTimeout(timer);
             abort.abort();

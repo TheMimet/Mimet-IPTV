@@ -2,7 +2,7 @@ import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { playbackState } from './playback-state';
 import { tvLog } from './tv-log';
 import * as live from './live-format';
-import { LIVE_START_MS, seekReady } from './video-start';
+import { seekReady, StartWatch } from './video-start';
 
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
@@ -106,7 +106,7 @@ export class NativePlayer {
                 if (this.tryTransportStream() || this.reconnect()) return;
                 if (this.item.kind === 'live' && !this.confirmed)
                     live.forgetLiveTs();
-                clearTimeout(this.startWatch);
+                this.startWatch.stop();
                 this.failure(live.UNPLAYABLE);
             },
             timeupdate: () => {
@@ -147,7 +147,7 @@ export class NativePlayer {
         this.confirmed = false;
         this.setSource(url);
         this.video.load();
-        this.watchLiveStart();
+        this.watchStart();
         try {
             await this.video.play();
         } catch (error) {
@@ -173,17 +173,22 @@ export class NativePlayer {
     }
     private liveFallback = false;
     private startRetries = 0;
-    private startWatch?: ReturnType<typeof setTimeout>;
-    /** A live channel that neither plays nor fails: on the owner's TV it loaded forever. */
-    private watchLiveStart() {
-        clearTimeout(this.startWatch);
+    private startWatch = new StartWatch();
+    /** A title that neither plays nor fails: on the owner's TV it loaded forever. */
+    private watchStart() {
         const generation = this.generation;
-        if (this.item?.kind !== 'live') return;
-        this.startWatch = setTimeout(() => {
-            if (this.generation !== generation || this.confirmed) return;
-            tvLog().warn('player', 'Live did not start in 15 s');
-            if (!this.tryTransportStream()) this.failure(live.UNPLAYABLE);
-        }, LIVE_START_MS);
+        const item = this.item;
+        const gone = () => this.generation !== generation || this.confirmed;
+        const fail = () => this.failure(live.UNPLAYABLE);
+        if (item?.kind === 'live')
+            this.startWatch.live(gone, () => {
+                if (!this.tryTransportStream()) fail();
+            });
+        else if (item)
+            this.startWatch.film(this.video, gone, fail, () => {
+                const url = this.lastPlayback?.url;
+                if (url && !this.reconnectTimer) this.reopen(item, url, 1000);
+            });
     }
     /** A live HLS (.m3u8) the TV refused is tried once as MPEG-TS (.ts); see live-format. */
     private tryTransportStream(): boolean {
@@ -196,7 +201,7 @@ export class NativePlayer {
         this.lastPlayback = { sourceId: item.sourceId, url: ts };
         this.opened = Date.now();
         this.reopen(item, ts, 300);
-        this.watchLiveStart();
+        this.watchStart();
         return true;
     }
     /** A refused open retries twice; a stream that played and then dropped reopens in place, 3 times in 5 minutes at most. */
@@ -273,7 +278,7 @@ export class NativePlayer {
         this.persist();
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = undefined;
-        clearTimeout(this.startWatch);
+        this.startWatch.stop();
         this.cancelRestore();
         this.item = undefined;
         this.confirmed = false;
