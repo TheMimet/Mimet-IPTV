@@ -53,7 +53,8 @@ test('returning to the app preserves an existing playback session without resolv
     await page.locator('.channel').first().click();
     await expect(page.locator('video[src], video source')).toHaveAttribute(
         'src',
-        /live/
+        // This browser refuses the HLS form first; the session is the .ts one.
+        /live.*\.ts$/
     );
     let registrations = 0;
     page.on('request', (request) => {
