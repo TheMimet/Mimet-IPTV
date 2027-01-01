@@ -25,9 +25,19 @@ import type { WatchSyncAccount } from './watch-sync';
 
 export const REMOTE_LINK_RELAY = PHONE_LINK_RELAY;
 /** A remote that heard nothing for this long says the TV app is closed. */
-export const REMOTE_HELLO_TIMEOUT_MS = 6000;
-/** Commands older than this (relay clock) are ignored: they missed their moment. */
-export const REMOTE_COMMAND_MAX_AGE_S = 60;
+export const REMOTE_HELLO_TIMEOUT_MS = 10_000;
+/** While its screen is open, a remote says hello at least this often. */
+export const REMOTE_HELLO_EVERY_MS = 4 * 60_000;
+/**
+ * What the TV reads back when it connects, so that a remote opened before
+ * the TV app, or while the TV's network hung, still gets its answer.
+ * Longer than REMOTE_HELLO_EVERY_MS.
+ */
+export const REMOTE_BACKLOG = '5m';
+/** "Open on TV" and a search still count after this many seconds. */
+const LATE_OPEN_S = 60;
+/** A pause or a seek does not: the viewer pressed again or gave up. */
+const LATE_KEY_S = 10;
 
 export interface RemoteLinkTopics {
     commands: string;
@@ -206,6 +216,21 @@ export function parseRemoteCommand(value: unknown): RemoteCommand | null {
         }
     }
     return null;
+}
+
+/**
+ * The command as it counts `age` seconds after it was sent. One that missed
+ * its moment only says that a remote is there.
+ */
+export function remoteCommandNow(
+    command: RemoteCommand,
+    age: number
+): RemoteCommand {
+    const limit =
+        command.c === 'open' || command.c === 'search'
+            ? LATE_OPEN_S
+            : LATE_KEY_S;
+    return age <= limit ? command : { c: 'hello' };
 }
 
 export function parseRemoteState(value: unknown): RemoteState | null {

@@ -10,7 +10,7 @@ import {
 /** The part of ntfy the stream guard uses, on this machine only. */
 export async function startRelay() {
     const lines: { id: string; topic: string; line: string }[] = [];
-    const open: { topic: string; response: ServerResponse }[] = [];
+    const open: { topics: string[]; response: ServerResponse }[] = [];
     const server = createServer((request, response) => {
         response.setHeader('Access-Control-Allow-Origin', '*');
         const url = new URL(request.url ?? '/', 'http://relay');
@@ -27,8 +27,8 @@ export async function startRelay() {
                     message: body,
                 });
                 lines.push({ id, topic, line });
-                open.filter((one) => one.topic === topic).forEach((one) =>
-                    one.response.write(`data: ${line}\n\n`)
+                open.filter((one) => one.topics.includes(topic ?? '')).forEach(
+                    (one) => one.response.write(`data: ${line}\n\n`)
                 );
                 response.end(line);
             });
@@ -36,12 +36,19 @@ export async function startRelay() {
         }
         const since = url.searchParams.get('since');
         const at = lines.findIndex((one) => one.id === since);
-        const missed = lines.slice(at + 1).filter((l) => l.topic === topic);
+        const topics = (topic ?? '').split(',');
+        // Without `since` only what comes from now on, as on the real relay.
+        const missed = since
+            ? lines.slice(at + 1).filter((l) => topics.includes(l.topic))
+            : [];
         if (mode === 'sse') {
             response.setHeader('Content-Type', 'text/event-stream');
-            response.write(': hello\n\n');
+            const time = Math.floor(Date.now() / 1000);
+            response.write(
+                `event: open\ndata: ${JSON.stringify({ id: 'o', time, event: 'open' })}\n\n`
+            );
             missed.forEach((l) => response.write(`data: ${l.line}\n\n`));
-            open.push({ topic, response });
+            open.push({ topics, response });
             return;
         }
         response.end(missed.map((l) => l.line).join('\n'));

@@ -42,6 +42,7 @@
             background: #46d369;
         }
         &[data-status='offline'] .remote__dot,
+        &[data-status='no-relay'] .remote__dot,
         &[data-status='no-account'] .remote__dot {
             background: #e50914;
         }

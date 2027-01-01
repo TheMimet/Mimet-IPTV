@@ -15,6 +15,7 @@
  * Plain ES2015 without DOM types: runs on the LG TV (Chromium 53), in the
  * Angular app, and is compiled by web-backend.
  */
+import { listenToRelay, type RelaySource } from './relay-listener';
 import { openRemote, relayEvent, sealRemote } from './remote-link';
 import type { RemoteLinkTopics } from './remote-link';
 import { holderOf, parseNote } from './stream-guard-notes';
@@ -429,39 +430,12 @@ export function streamGuardUsage(answer: unknown): StreamGuardUsage | null {
     return isFinite(active) ? { active, max: max > 0 ? max : 1 } : null;
 }
 
-/**
- * The browser's EventSource as a guard listener. It reconnects by itself; a
- * relay that refused it for good is tried again after a minute.
- */
+/** The browser's EventSource as a guard listener, kept alive. */
 export function guardListener(
-    open: (url: string) => {
-        // The browser's own handler types are not known without DOM types.
-        onmessage: unknown;
-        onerror: unknown;
-        readyState: number;
-        close(): void;
-    }
+    open: (url: string) => RelaySource
 ): StreamGuardOptions['listen'] {
     return (url, line) => {
-        let closed = false;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        let source: ReturnType<typeof open> | undefined;
-        const start = () => {
-            timer = undefined;
-            if (closed) return;
-            const events = (source = open(url));
-            events.onmessage = (event: { data: unknown }) =>
-                line(String(event.data));
-            events.onerror = () => {
-                if (events.readyState === 2 && !timer && !closed)
-                    timer = setTimeout(start, 60_000);
-            };
-        };
-        start();
-        return () => {
-            closed = true;
-            if (timer) clearTimeout(timer);
-            if (source) source.close();
-        };
+        const listener = listenToRelay(url, open, { line });
+        return () => listener.close();
     };
 }

@@ -359,7 +359,8 @@ export class SerialDetailsComponent implements OnDestroy {
                       episode: Number(episode.episode_num) || undefined,
                       seriesTitle: title || undefined,
                   }
-                : { kind: 'series', id: String(item.series_id), title, poster }
+                : { kind: 'series', id: String(item.series_id), title, poster },
+            this.xtreamStore.currentPlaylist()?.id
         );
     }
 

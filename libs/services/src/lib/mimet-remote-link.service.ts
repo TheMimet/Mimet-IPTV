@@ -8,8 +8,10 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+    REMOTE_HELLO_EVERY_MS,
     REMOTE_HELLO_TIMEOUT_MS,
     REMOTE_LINK_RELAY,
+    listenToRelay,
     openRemote,
     parseRemoteState,
     relayEvent,
@@ -20,13 +22,20 @@ import {
     type RemoteCommand,
     type RemoteItem,
     type RemoteLinkTopics,
+    type RelayListener,
     type RemoteState,
 } from '@iptvnator/shared/interfaces';
 import { NotificationService } from './notifications/notification.service';
 import { PlaylistsService } from './playlists.service';
 
-/** While the remote screen is open it says hello this often, so the TV keeps reporting. */
-const HELLO_EVERY_MS = 4 * 60_000;
+/** No answer yet: hello is said again after these, then at the usual pace. */
+const HELLO_AGAIN_MS = [20_000, 60_000];
+
+interface RemoteAccount {
+    topics: RemoteLinkTopics;
+    /** This device's sources on the account. */
+    playlistIds: string[];
+}
 
 export type RemoteLinkStatus =
     /** No Xtream source on this device: nothing to pair by. */
@@ -34,8 +43,10 @@ export type RemoteLinkStatus =
     | 'connecting'
     /** The TV answered. */
     | 'online'
-    /** Nothing came back: the TV app is closed or on another source. */
-    | 'offline';
+    /** Nothing came back: the TV app is closed, or its network is down. */
+    | 'offline'
+    /** This device cannot reach the relay, so nothing is known of the TV. */
+    | 'no-relay';
 
 /**
  * Mimet: this app as the TV's remote, and "open on TV". Talks to the TV
@@ -58,9 +69,15 @@ export class MimetRemoteLinkService {
     readonly stateAt = signal(0);
     readonly busy = computed(() => this.status() === 'connecting');
 
-    private topics: RemoteLinkTopics | null = null;
-    private events?: EventSource;
-    private hello?: ReturnType<typeof setInterval>;
+    /** The source the TV answered on; until then this device's first one. */
+    readonly playlistId = signal('');
+
+    private accounts: RemoteAccount[] = [];
+    /** The account the TV answered on. */
+    private answered?: RemoteAccount;
+    private events?: RelayListener;
+    private hello?: ReturnType<typeof setTimeout>;
+    private unanswered = 0;
     private silence?: ReturnType<typeof setTimeout>;
     private listeners = 0;
 
@@ -75,12 +92,15 @@ export class MimetRemoteLinkService {
         }
     }
 
-    /** The account to pair by: the first Xtream source on this device. */
-    private async findTopics(): Promise<RemoteLinkTopics | null> {
-        if (this.topics) return this.topics;
+    /**
+     * Every Xtream account on this device. The TV may be on any of them, so
+     * the remote asks on all and keeps to the one the TV answers on.
+     */
+    private async findAccounts(): Promise<RemoteAccount[]> {
         const rows = (await firstValueFrom(
             this.injector.get(PlaylistsService).getAllPlaylists()
         )) as Playlist[];
+        const found = new Map<string, RemoteAccount>();
         for (const playlist of rows) {
             if (!playlist.serverUrl || playlist.macAddress) continue;
             const account = watchSyncAccount(
@@ -88,9 +108,16 @@ export class MimetRemoteLinkService {
                 playlist.username,
                 playlist.password
             );
-            if (account) return (this.topics = remoteLinkTopics(account));
+            if (!account) continue;
+            const known = found.get(account.id);
+            if (known) known.playlistIds.push(playlist._id);
+            else
+                found.set(account.id, {
+                    topics: remoteLinkTopics(account),
+                    playlistIds: [playlist._id],
+                });
         }
-        return null;
+        return (this.accounts = [...found.values()]);
     }
 
     /** Starts listening to the TV (remote screen opened). */
@@ -98,83 +125,164 @@ export class MimetRemoteLinkService {
         this.listeners++;
         if (this.events) return;
         this.status.set('connecting');
-        const topics = await this.findTopics();
-        if (!topics) {
+        this.answered = undefined;
+        this.unanswered = 0;
+        const accounts = await this.findAccounts();
+        if (!accounts.length) {
             this.status.set('no-account');
             return;
         }
-        if (!this.listeners || this.events || !this.window?.EventSource) return;
-        const events = new this.window.EventSource(
-            `${this.relay()}/${topics.state}/sse`
+        this.playlistId.set(accounts[0].playlistIds[0]);
+        const EventSource = this.window?.EventSource;
+        if (!this.listeners || this.events || !EventSource) return;
+        const path = accounts.map(({ topics }) => topics.state).join(',');
+        this.events = listenToRelay(
+            `${this.relay()}/${path}/sse`,
+            (url) => new EventSource(url),
+            {
+                line: (line) => this.hear(line),
+                opened: () => void this.sayHello(),
+            }
         );
-        this.events = events;
-        events.onmessage = (message: MessageEvent) => {
-            const event = relayEvent(String(message.data));
-            const opened = event && openRemote(topics, event.body);
-            const state = opened && parseRemoteState(opened.p);
-            if (!state) return;
-            this.state.set(state);
-            this.stateAt.set(Date.now());
-            this.status.set('online');
-            if (this.silence) clearTimeout(this.silence);
-        };
-        events.onopen = () => void this.sayHello();
+        this.window?.document.addEventListener('visibilitychange', this.wake);
         // A relay that refuses the connection never opens: say so all the same.
         this.awaitAnswer();
-        this.hello = setInterval(() => void this.sayHello(), HELLO_EVERY_MS);
     }
 
     /** Stops listening (remote screen closed). */
     disconnect(): void {
         this.listeners = Math.max(0, this.listeners - 1);
         if (this.listeners) return;
+        this.window?.document.removeEventListener(
+            'visibilitychange',
+            this.wake
+        );
         this.events?.close();
         this.events = undefined;
-        if (this.hello) clearInterval(this.hello);
-        if (this.silence) clearTimeout(this.silence);
+        if (this.hello) clearTimeout(this.hello);
+        this.stopWaiting();
     }
 
-    private async sayHello() {
-        if (this.status() !== 'online') this.status.set('connecting');
-        await this.send({ c: 'hello' }, false);
+    private readonly wake = () => {
+        if (!this.window?.document.hidden) this.events?.wake();
+    };
+
+    private hear(line: string): void {
+        const event = relayEvent(line);
+        if (!event) return;
+        for (const account of this.accounts) {
+            const opened = openRemote(account.topics, event.body);
+            const state = opened && parseRemoteState(opened.p);
+            if (!state) continue;
+            this.answered = account;
+            if (!account.playlistIds.includes(this.playlistId()))
+                this.playlistId.set(account.playlistIds[0]);
+            this.unanswered = 0;
+            this.state.set(state);
+            this.stateAt.set(Date.now());
+            this.status.set('online');
+            this.stopWaiting();
+            return;
+        }
+    }
+
+    private planHello(): void {
+        if (this.hello) clearTimeout(this.hello);
+        this.hello = setTimeout(
+            () => void this.sayHello(),
+            this.status() === 'online'
+                ? REMOTE_HELLO_EVERY_MS
+                : (HELLO_AGAIN_MS[this.unanswered++] ?? REMOTE_HELLO_EVERY_MS)
+        );
+    }
+
+    private async sayHello(): Promise<void> {
+        this.planHello();
+        const sent = await this.send({ c: 'hello' }, false);
+        if (!this.events) return;
+        // The listener's own connection may still bring an answer.
+        if (!sent && this.status() !== 'online') this.status.set('no-relay');
+        else if (sent && this.status() === 'no-relay')
+            this.status.set('connecting');
+        this.stopWaiting();
         this.awaitAnswer();
     }
 
-    private awaitAnswer() {
-        if (this.silence) clearTimeout(this.silence);
+    /** The TV answers every message; one that stays silent is gone. */
+    private awaitAnswer(): void {
+        if (this.silence) return;
         this.silence = setTimeout(() => {
-            if (this.status() === 'connecting') this.status.set('offline');
+            this.silence = undefined;
+            const before = this.status();
+            if (before !== 'connecting' && before !== 'online') return;
+            this.status.set('offline');
+            if (before === 'online') this.planHello();
         }, REMOTE_HELLO_TIMEOUT_MS);
     }
 
-    /** Sends one command; false when the relay refused it. */
-    async send(command: RemoteCommand, notify = true): Promise<boolean> {
-        const topics = await this.findTopics();
-        if (!topics) {
+    private stopWaiting(): void {
+        if (this.silence) clearTimeout(this.silence);
+        this.silence = undefined;
+    }
+
+    /**
+     * Sends one command; false when the relay refused it. It goes to the
+     * account of `playlistId`, or else to the one the TV answered on; a
+     * hello nobody answered yet goes to all.
+     */
+    async send(
+        command: RemoteCommand,
+        notify = true,
+        playlistId = ''
+    ): Promise<boolean> {
+        if (!this.accounts.length || playlistId) await this.findAccounts();
+        const { accounts } = this;
+        if (!accounts.length) {
             if (notify) this.notifications.error('MIMET_REMOTE.NO_ACCOUNT');
             return false;
         }
+        const owner = playlistId
+            ? accounts.find((a) => a.playlistIds.includes(playlistId))
+            : undefined;
+        const to =
+            command.c === 'hello' && !this.answered
+                ? accounts
+                : [owner ?? this.answered ?? accounts[0]];
+        const results = await Promise.all(
+            to.map(({ topics }) => this.post(topics, command))
+        );
+        if (results.includes(200)) {
+            if (this.events) this.awaitAnswer();
+            return true;
+        }
+        if (notify)
+            this.notifications.error(
+                results.includes(429)
+                    ? 'MIMET_REMOTE.TOO_FAST'
+                    : 'MIMET_REMOTE.SEND_FAILED'
+            );
+        return false;
+    }
+
+    /** 200, the relay's refusal, or 0 when it was not reached. */
+    private async post(
+        topics: RemoteLinkTopics,
+        command: RemoteCommand
+    ): Promise<number> {
         try {
             const response = await fetch(`${this.relay()}/${topics.commands}`, {
                 method: 'POST',
                 body: sealRemote(topics, command),
             });
-            if (response.ok) return true;
-            if (notify)
-                this.notifications.error(
-                    response.status === 429
-                        ? 'MIMET_REMOTE.TOO_FAST'
-                        : 'MIMET_REMOTE.SEND_FAILED'
-                );
+            return response.ok ? 200 : response.status;
         } catch {
-            if (notify) this.notifications.error('MIMET_REMOTE.SEND_FAILED');
+            return 0;
         }
-        return false;
     }
 
     /** "Open on TV": the TV plays a film or episode, or shows a series. */
-    async openOnTv(item: RemoteItem): Promise<void> {
-        if (await this.send({ c: 'open', item }))
+    async openOnTv(item: RemoteItem, playlistId = ''): Promise<void> {
+        if (await this.send({ c: 'open', item }, true, playlistId))
             this.notifications.success('MIMET_REMOTE.SENT', {
                 title: item.seriesTitle || item.title,
             });

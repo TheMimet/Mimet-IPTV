@@ -547,13 +547,16 @@ export class VodDetailsRouteComponent implements OnInit, OnDestroy {
         const info = this.selectedVodInfo();
         const id = data?.stream_id ?? this.route.snapshot.params['vodId'];
         if (id == null) return;
-        void this.remote.openOnTv({
-            kind: 'movie',
-            id: String(id),
-            title: info?.name || data?.name || '',
-            poster: info?.movie_image || info?.cover_big || undefined,
-            ext: data?.container_extension || undefined,
-        });
+        void this.remote.openOnTv(
+            {
+                kind: 'movie',
+                id: String(id),
+                title: info?.name || data?.name || '',
+                poster: info?.movie_image || info?.cover_big || undefined,
+                ext: data?.container_extension || undefined,
+            },
+            this.xtreamStore.currentPlaylist()?.id
+        );
     }
 
     toggleFavorite(): void {
