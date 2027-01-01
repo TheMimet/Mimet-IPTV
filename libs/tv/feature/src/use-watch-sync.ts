@@ -39,6 +39,8 @@ const QUIET_MS = 30_000;
 const TICK_MS = 10 * 60_000;
 /** The final position needs a moment to be saved after Stop. */
 const STOP_SETTLE_MS = 2_500;
+/** A failed exchange is tried once more after this. */
+const RETRY_MS = 15_000;
 /** Several quick changes (cycling tracks, a few favorites) go up once. */
 const SETTLE_MS = 4_000;
 
@@ -153,6 +155,8 @@ export function useWatchSync(
         applying: false,
         settle: undefined as ReturnType<typeof setTimeout> | undefined,
         running: false,
+        /** The last failure was tried again; cleared by a success. */
+        retried: false,
         again: null as Reason | null,
         quiet: undefined as ReturnType<typeof setTimeout> | undefined,
         fingerprint: null as string | null,
@@ -170,6 +174,7 @@ export function useWatchSync(
         if (!mode) return;
         s.running = true;
         s.schedule.ran(mode);
+        const begun = Date.now();
         try {
             for (const group of tvWatchSyncGroups(latest.current)) {
                 const client =
@@ -246,11 +251,21 @@ export function useWatchSync(
                         `Took over ${positions.length} position(s), ${favorites.length} favorite change(s), ${settings.length} setting(s), ${reminders.length} reminder(s), ${hiddenItems.length} hidden change(s) from other devices`
                     );
             }
+            s.retried = false;
         } catch (error) {
+            const seconds = ((Date.now() - begun) / 1000).toFixed(1);
             tvLog().warn(
                 'sync',
-                `Watch sync skipped: ${(error as Error)?.message || 'error'}`
+                `Watch sync skipped (${mode} after ${seconds} s): ${(error as Error)?.message || 'error'}`
             );
+            // The owner's TV loses many of these; one more try, quietly.
+            if (!s.retried && !document.hidden) {
+                s.retried = true;
+                setTimeout(
+                    () => void run(mode === 'push' ? 'flush' : 'start'),
+                    RETRY_MS
+                );
+            }
         } finally {
             s.running = false;
             const again = s.again;

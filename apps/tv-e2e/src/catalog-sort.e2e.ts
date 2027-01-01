@@ -164,6 +164,10 @@ test('changing sort cancels an old append and a late reply cannot mix catalog or
         await chooseTv(page, 'Sort by', 'title');
         await expect(page.locator('.loading')).toBeHidden();
         const collection = page.locator('.virtual-collection');
+        // The new order may still fetch its own second page before the list
+        // is back at its top; only the held reply is under test.
+        await expect(page.locator('main')).toHaveJSProperty('scrollTop', 0);
+        await page.waitForTimeout(500);
         const loaded = await collection.getAttribute('data-loaded');
         const first = await title(page).innerText();
         append.release();
@@ -215,4 +219,18 @@ test('M3U explains the missing recency dates and offers alphabetical movies', as
     ).toBeVisible();
     await chooseTv(page, 'Sort by', 'title');
     await expect(title(page)).toHaveText('A movie');
+});
+
+test('sorting works on a TV whose elements have no scrollTo', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, 'scrollTo');
+    });
+    await xtreamCatalog(page);
+    await expect(title(page)).toHaveText('Title 124');
+    await chooseTv(page, 'Sort by', 'title');
+    await expect(title(page)).toHaveText('Title 000');
+    await expect(page.locator('main')).toHaveJSProperty('scrollTop', 0);
+    await expect(page.getByText(/Sort order was not saved/)).toHaveCount(0);
 });

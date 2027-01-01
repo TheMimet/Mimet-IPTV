@@ -82,6 +82,19 @@ if (typeof Node !== 'undefined')
             },
         });
 
+// Element.scrollTo arrived in Chromium 61. Without it a new sort order was
+// saved, then reported as "not saved" on the owner's TV.
+if (typeof Element !== 'undefined')
+    define(
+        Element.prototype,
+        'scrollTo',
+        function (this: Element, x: number | ScrollToOptions, y?: number) {
+            const to = typeof x === 'object' ? x : { left: x, top: y };
+            if (to.left !== undefined) this.scrollLeft = to.left;
+            if (to.top !== undefined) this.scrollTop = to.top;
+        }
+    );
+
 /** Chromium 53 reads an options object as `true` (align to top). */
 if (
     typeof document !== 'undefined' &&
