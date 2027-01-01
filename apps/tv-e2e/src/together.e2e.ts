@@ -67,7 +67,8 @@ async function launch(page: Page, maxConnections = '1', active = '0') {
                 : { id: 701, overview: 'Dizinin tanıtımı.' };
         return route.fulfill({ json });
     });
-    const kickoff = new Date();
+    // The page's own clock: a test may have moved it.
+    const kickoff = new Date(await page.evaluate(() => Date.now()));
     kickoff.setHours(kickoff.getHours() + 2, 0, 0, 0);
     await page.route('**/player_api.php?**', async (route) => {
         const url = new URL(route.request().url());
@@ -280,6 +281,11 @@ test('an account in use elsewhere warns before the stream opens', async ({
 test('a followed team gets its match on top and a reminder', async ({
     page,
 }) => {
+    // Mid-afternoon in Türkiye: a club match after midnight is taken for a
+    // repeat and left out, so in the evening this test would find none.
+    const noon = new Date();
+    noon.setUTCHours(12, 0, 0, 0);
+    await page.clock.setSystemTime(noon);
     await launch(page);
     await page.getByRole('button', { name: 'Bugünkü maçlar' }).click();
     const rows = page.locator('.match-row');

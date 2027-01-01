@@ -153,6 +153,7 @@ export * from './lib/mimet-lists-events';
 export * from './lib/mimet-desktop';
 export * from './lib/night-downloads';
 export * from './lib/relay-listener';
+export * from './lib/relay-way';
 export * from './lib/remote-link';
 export * from './lib/shared-values';
 export * from './lib/for-you-list';

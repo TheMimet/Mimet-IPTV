@@ -396,6 +396,18 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
     margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
+// Mimet: toasts stay above the phone's bottom navigation (64px, workspace
+// shell rail), which they covered.
+@include bp.width-below(phone) {
+    body:has(.phone-nav) .mat-mdc-snack-bar-container {
+        margin-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+
+        &.app-notification--above-save-bar {
+            margin-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+        }
+    }
+}
+
 // WCAG-friendly visually-hidden helper — content stays in the
 // accessibility tree and DOM query results but occupies no layout box.
 // Used where a visible heading would duplicate adjacent navigation
