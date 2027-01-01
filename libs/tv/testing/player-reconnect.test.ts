@@ -56,6 +56,9 @@ test('a stream that drops mid-playback reopens at the same place before showing 
             t.mock.timers.tick(2000);
             assert.equal(loads, before + drop);
             assert.ok(video.src.endsWith('/movie.mkv'));
+            video.dispatchEvent(new dom.window.Event('playing'));
+            video.dispatchEvent(new dom.window.Event('seeked'));
+            assert.equal(video.currentTime, 104);
         }
         // A fourth drop within five minutes is shown.
         video.dispatchEvent(new dom.window.Event('error'));

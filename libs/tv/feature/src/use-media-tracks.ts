@@ -6,6 +6,8 @@ import {
     audioChoices,
     currentAudio,
     loadTrackPreferences,
+    oneConnection,
+    preparedTracks,
     readFileTracks,
     sameLanguage,
     saveTrackPreferences,
@@ -70,6 +72,11 @@ export function useMediaTracks(
         const controller = new AbortController();
         const element = video.current;
         if (!element) return;
+        // Read before the film opened, or not at all: see prepareTracks.
+        if (oneConnection(playing?.sourceId ?? '')) {
+            setFile(preparedTracks(url));
+            return;
+        }
         const cancel = whenPlaying(element, STEADY_MS, () => {
             readFileTracks(url, controller.signal).then((tracks) => {
                 if (!controller.signal.aborted) setFile(tracks);

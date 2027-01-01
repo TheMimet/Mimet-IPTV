@@ -60,7 +60,7 @@ async function silentFilm(t: TestContext, ready = 0) {
     };
 }
 
-test('a silent film is opened once more, then the viewer is told', async (t) => {
+test('a silent film is opened twice more, then the viewer is told', async (t) => {
     const { state, errors, tick } = await silentFilm(t);
     tick(9_999);
     assert.equal(state.loads, 0);
@@ -69,7 +69,11 @@ test('a silent film is opened once more, then the viewer is told', async (t) => 
     assert.equal(state.loads, 1);
     assert.deepEqual(errors, []);
     tick(25_000);
-    assert.equal(state.loads, 1);
+    tick(1_000);
+    assert.equal(state.loads, 2);
+    assert.deepEqual(errors, []);
+    tick(30_000);
+    assert.equal(state.loads, 2);
     assert.equal(errors.length, 1);
 });
 

@@ -158,3 +158,8 @@ export {
 export { pauseTitleWarm, TitleIndex } from './xtream-titles';
 export { playbackState } from './playback-state';
 export { artworkReader, artworkWriter } from './title-artwork';
+export {
+    oneConnection,
+    prepareTracks,
+    preparedTracks,
+} from './prepared-tracks';
