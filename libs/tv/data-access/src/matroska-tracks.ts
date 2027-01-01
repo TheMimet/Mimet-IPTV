@@ -40,6 +40,9 @@ const ID = {
     picture: 0xe0,
     width: 0xb0,
     height: 0xba,
+    additionMapping: 0x41e4,
+    additionData: 0x41ed,
+    encodings: 0x6d80,
     flagDefault: 0x88,
     flagForced: 0x55aa,
     cluster: 0x1f43b675,
@@ -125,11 +128,24 @@ function pictureSize(buffer: Uint8Array, picture: EbmlElement) {
     return width && height ? ` ${width}x${height}` : '';
 }
 
-/** ` profile 2`: 10-bit HEVC; for H.264, 110 is 10-bit. */
-function profileName(codec: string, byte: number) {
-    if (!byte) return '';
-    if (/\/HEVC/.test(codec)) return ` profile ${byte & 0x1f}`;
-    return /\/AVC/.test(codec) ? ` profile ${byte}` : '';
+/** ` profile 2 level 153`: 10-bit HEVC up to 4K60; for H.264, 110 is 10-bit. */
+function profileName(codec: string, buffer: Uint8Array, data: EbmlElement) {
+    const at = (n: number) => buffer[data.start + n] ?? 0;
+    if (!data.size || data.size < 4) return '';
+    if (/\/HEVC/.test(codec))
+        return ` profile ${at(1) & 0x1f} level ${at(12)}`;
+    return /\/AVC/.test(codec) ? ` profile ${at(1)} level ${at(3)}` : '';
+}
+
+/** ` Dolby Vision 8`: the picture carries a layer not every TV takes. */
+function dolbyVision(buffer: Uint8Array, mapping: EbmlElement) {
+    let found = '';
+    const end = Math.min(buffer.length, mapping.start + (mapping.size ?? 0));
+    children(buffer, mapping.start, end, (field) => {
+        if (field.id === ID.additionData && (field.size ?? 0) >= 4)
+            found = ` Dolby Vision ${buffer[field.start + 2] >> 1}`;
+    });
+    return found;
 }
 
 export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracksRead {
@@ -145,7 +161,8 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
         let name = '';
         let codec = '';
         let size = '';
-        let profile = 0;
+        let extra = '';
+        let profile = '';
         let isDefault = true;
         let forced = false;
         children(
@@ -161,7 +178,10 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
                 else if (field.id === ID.name) name = text(buffer, field);
                 else if (field.id === ID.codecId) codec = text(buffer, field);
                 else if (field.id === ID.codecPrivate)
-                    profile = buffer[field.start + 1] ?? 0;
+                    profile = profileName(codec, buffer, field);
+                else if (field.id === ID.additionMapping)
+                    extra += dolbyVision(buffer, field);
+                else if (field.id === ID.encodings) extra += ' packed';
                 else if (field.id === ID.picture)
                     size = pictureSize(buffer, field);
                 else if (field.id === ID.flagDefault)
@@ -171,7 +191,7 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
             }
         );
         if (type === 1 && !video)
-            video = codec + size + profileName(codec, profile);
+            video = codec + size + profile + extra;
         const list = type === 2 ? audio : type === 17 ? subtitles : undefined;
         if (!list) return;
         list.push({
