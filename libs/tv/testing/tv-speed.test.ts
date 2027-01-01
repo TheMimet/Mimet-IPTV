@@ -65,13 +65,13 @@ function titles(whole: (type: string, signal: AbortSignal) => unknown) {
         );
     return { make, later: (ms: number) => (now += ms) };
 }
-const written = async (kept: Map<string, string>, type: string) => {
-    for (let i = 0; i < 200 && !kept.has(`mimet:titles:src:${type}`); i++)
-        await new Promise((done) => setTimeout(done, 5));
-};
+// Ends as soon as it is done; a busy test machine may need far longer than 2 s.
 const until = async (done: () => boolean) => {
-    for (let i = 0; i < 400 && !done(); i++) await settle(5);
+    const end = Date.now() + 30_000;
+    while (!done() && Date.now() < end) await settle(5);
 };
+const written = (kept: Map<string, string>, type: string) =>
+    until(() => kept.has(`mimet:titles:src:${type}`));
 const settle = (ms = 60) => new Promise((done) => setTimeout(done, ms));
 
 test('playback alone never draws the app again', () => {

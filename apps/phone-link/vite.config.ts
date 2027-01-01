@@ -26,6 +26,8 @@ function watchSyncFunction(): Plugin {
                     resolve(root, 'api/pick.js'),
                     // Mimet: trakt.js holds the one Trakt connection.
                     resolve(root, 'api/trakt.js'),
+                    // Mimet: relay.js is the phone remote's second way.
+                    resolve(root, 'api/relay.js'),
                 ],
                 outdir: resolve(root, 'site/api'),
                 bundle: true,
