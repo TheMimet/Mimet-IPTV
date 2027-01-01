@@ -3,6 +3,13 @@ import { tvLog } from '@iptvnator/tv/data-access';
 
 export const RECONNECT_DELAYS = [2000, 5000, 10000, 30000];
 
+/**
+ * Mimet: away for less than this, the connected source is kept. On the
+ * owner's TV every short leave connected again and read Home once more,
+ * just as the film was opened again.
+ */
+export const SHORT_LEAVE_MS = 5 * 60 * 1000;
+
 /** Bounded retries only in the foreground and outside a playback session. */
 export function useReconnect(options: {
     key: string;
@@ -34,7 +41,9 @@ export function useReconnect(options: {
         return () => clearTimeout(timer);
     }, [options.ready, options.failed, options.busy, options.loading]);
     useEffect(() => {
-        const resume = () => {
+        let left: number | undefined;
+        const resume = (event: Event) => {
+            if (document.hidden && left === undefined) left = Date.now();
             if (document.hidden || navigator.onLine === false) {
                 setWake((n) => n + 1);
                 return;
@@ -42,6 +51,16 @@ export function useReconnect(options: {
             const current = latest.current;
             attempts.current = 0;
             setWake((n) => n + 1);
+            const short =
+                left !== undefined && Date.now() - left < SHORT_LEAVE_MS;
+            left = undefined;
+            if (
+                event.type === 'visibilitychange' &&
+                short &&
+                current.ready &&
+                !current.failed
+            )
+                return;
             if (current.enabled && !current.busy && !current.playing)
                 current.retry();
         };

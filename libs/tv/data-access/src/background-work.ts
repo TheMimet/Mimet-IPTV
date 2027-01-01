@@ -38,6 +38,9 @@ export async function awaitedWork<T>(work: () => Promise<T>): Promise<T> {
     }
 }
 
+/** Something the viewer asked for is being worked on. */
+export const viewerWaits = () => awaited > 0;
+
 const inTheWay = () =>
     !launch.loading && !awaited && Date.now() - lastInput < REST_MS;
 
