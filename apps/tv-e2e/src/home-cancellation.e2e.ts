@@ -165,12 +165,6 @@ for (const failure of ['connection', 'resolution'] as const)
         page,
     }) => {
         await setup(page);
-        // A known account does not hold the connection; this one is new.
-        await page.evaluate(() =>
-            Object.keys(localStorage)
-                .filter((key) => key.startsWith('mimet:account:'))
-                .forEach((key) => localStorage.removeItem(key))
-        );
         let offline = true;
         await page.route('**/player_api.php?**', async (route) => {
             const action =

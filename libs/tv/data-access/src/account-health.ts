@@ -1,5 +1,7 @@
 import { resolveXtreamPortalExpiration } from '@iptvnator/shared/interfaces';
 import { XtreamAccountError } from '@iptvnator/portal/xtream/client';
+import type { Source } from '@iptvnator/tv/util';
+import type { ProviderGateway } from './gateway';
 import { tvLog } from './tv-log';
 
 /**
@@ -90,13 +92,33 @@ export async function readAccount(
  * same account streamed fine on the phone.
  */
 export const ACCOUNT_WAIT_MS = 10_000;
-/** The wait for an account that was fine the last time the TV connected. */
-export const KNOWN_ACCOUNT_WAIT_MS = 1_500;
+/**
+ * The wait for an account that was fine the last time the TV connected.
+ * Longer than one quick retry (retry-gateway), so a provider that is down
+ * has shown its first error by then.
+ */
+export const KNOWN_ACCOUNT_WAIT_MS = 3_000;
+
+const failedAt: Record<string, number> = {};
+
+/** Passes a provider request on, noting when it failed. */
+export function noteFailures<T>(sourceId: string, request: Promise<T>) {
+    request.catch(() => (failedAt[sourceId] = Date.now()));
+    return request;
+}
+
+/** The source's Xtream requests, their failures noted. */
+export const notedRequests =
+    (source: Source, transport: ProviderGateway) =>
+    (params: Record<string, string>, signal: AbortSignal) =>
+        noteFailures(
+            source.id,
+            transport.request(source, 'xtream', params, signal)
+        );
 
 /**
  * How long to wait for this source's account answer. The lists and streams
- * need nothing from it, so a known, unexpired account only gets a moment; when
- * the provider is down altogether, the lists fail and reconnect instead.
+ * need nothing from it, so a known, unexpired account only gets a moment.
  */
 export function accountWait(sourceId: string, now = Date.now()): number {
     const known = accountFacts(sourceId);
@@ -122,10 +144,18 @@ export function checkAccount(
 ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
         let settled = false;
-        const timer = setTimeout(() => {
+        const started = Date.now();
+        const giveUp = () => {
             settled = true;
             onLate();
             resolve();
+        };
+        let timer = setTimeout(() => {
+            // Errors, not silence: the provider is down, and the viewer is
+            // told so once the remaining attempts have failed too.
+            if (waitMs < ACCOUNT_WAIT_MS && failedAt[sourceId] >= started)
+                timer = setTimeout(giveUp, ACCOUNT_WAIT_MS - waitMs);
+            else giveUp();
         }, waitMs);
         readAccount(sourceId, read).then(
             () => {
