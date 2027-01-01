@@ -6,11 +6,14 @@ import {
     openRemote,
     parseRemoteCommand,
     relayEvent,
+    relayWay,
     remoteCommandNow,
+    remoteDetour,
     remoteLinkTopics,
     sealRemote,
     signInAccount,
     watchSyncEndpoint,
+    type RelayWay,
     type RemoteCommand,
     type RemoteLinkTopics,
     type RemoteState,
@@ -148,12 +151,20 @@ export function usePhoneRemote(tv: TvModel, stop: () => void) {
         post(`${relayBase()}/${t.state}`, body, true);
     }
 
+    /** The relay, or around it where it refuses this network. */
+    const way = useRef<RelayWay>();
     function post(url: string, body: string, again: boolean) {
+        if (!way.current)
+            way.current = relayWay(
+                relayBase(),
+                remoteDetour(window),
+                (to, init) => fetch(to, init)
+            );
         const failed = (why: string) => {
             tvLog().warn('remote', `Answer to the phone failed: ${why}`);
             if (again) setTimeout(() => post(url, body, false), RESEND_MS);
         };
-        fetch(url, { method: 'POST', body }).then(
+        way.current.fetch(url, { method: 'POST', body }).then(
             (response) => {
                 if (!response.ok) failed(`HTTP ${response.status}`);
             },

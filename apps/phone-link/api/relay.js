@@ -1,17 +1,17 @@
 /**
- * Mimet remote detour: some networks do not let the phone reach the relay
- * (ntfy.sh) itself. The phone then asks here, and this service passes the
- * sealed message on, or reads the TV's answers. The TV stays on the relay.
+ * Mimet remote detour: some networks cannot send to the relay (ntfy.sh)
+ * themselves. The phone, the TV and the PC then ask here, and this service
+ * passes the sealed message on, or reads the answers.
  *
  *   POST ?t=<topic>            body: one sealed message -> the relay's answer
  *   GET  ?t=<topic>[,<topic>]&since=<seconds or message id>
  *                              -> the relay's messages, one JSON line each
  *
- * Only topics of the TV remote pass, so this is no open door to the relay.
+ * Only topics of the TV remote and the stream guard pass, so this is no open door to the relay.
  * Nothing is kept here and nothing can be read: the seal stays closed.
- * `why` says what the phone ran into, for the log.
+ * `why` says what the device ran into, for the log.
  */
-const TOPIC = /^mimet-r[cs]-[0-9a-f]{28}$/;
+const TOPIC = /^mimet-r[cgs]-[0-9a-f]{28}$/;
 const MAX_TOPICS = 16;
 /** The relay's own limit for one message. */
 const MAX_BODY = 4096;
@@ -63,7 +63,9 @@ async function handle(request) {
 
 function note(request, status, lines) {
     const agent = request.headers.get('user-agent') || '';
-    const app = agent.match(/(?:Electron|IPTVnator)\/[\d.]+/) || ['other'];
+    const app = agent.match(/(?:Electron|IPTVnator)\/[\d.]+|Web0S/) || [
+        'other',
+    ];
     const why = new URL(request.url).searchParams.get('why') || '';
     console.log(
         `relay ${request.method} ${app[0]} status=${status} lines=${lines} why=${why.replace(/[^\w-]/g, '').slice(0, 20)}`

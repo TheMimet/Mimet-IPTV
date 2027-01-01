@@ -3,6 +3,8 @@ import {
     REMOTE_LINK_RELAY,
     StreamGuard,
     guardListener,
+    relayWay,
+    remoteDetour,
     streamGuardTopics,
     watchSyncAccount,
     watchSyncEndpoint,
@@ -79,12 +81,15 @@ export function useStreamGuard(
         // Automated browsers stay off the real relay (as the watch sync).
         if (!storageReady || !account || !watchSyncEndpoint(window)) return;
         if (typeof EventSource === 'undefined') return;
+        const way = relayWay(relay(), remoteDetour(window), (url, init) =>
+            fetch(url, init)
+        );
         const current = new StreamGuard({
             topics: streamGuardTopics(account),
             device: 'tv',
             relay: relay(),
             store: window.localStorage,
-            fetch: (url, init) => fetch(url, init),
+            fetch: way.fetch,
             listen: guardListener((url) => new EventSource(url)),
             usage: () => {
                 const client = latest.current.provider.current;
@@ -97,7 +102,7 @@ export function useStreamGuard(
         const leave = () => {
             const last = current.leave();
             if (last && navigator.sendBeacon)
-                navigator.sendBeacon(last.url, last.body);
+                navigator.sendBeacon(way.beacon(last.url), last.body);
         };
         window.addEventListener('pagehide', leave);
         return () => {

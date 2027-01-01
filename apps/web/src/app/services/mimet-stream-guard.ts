@@ -9,6 +9,8 @@ import {
 } from '@iptvnator/services';
 import {
     guardListener,
+    relayWay,
+    remoteDetour,
     REMOTE_LINK_RELAY,
     StreamGuard,
     streamGuardTopics,
@@ -16,6 +18,7 @@ import {
     watchSyncAccount,
     watchSyncEndpoint,
     type PlaylistMeta,
+    type RelayWay,
     type StreamGuardAnswer,
     type StreamGuardHolder,
     type StreamGuardUse,
@@ -60,6 +63,7 @@ export class MimetStreamGuardService implements MimetStreamGuard {
         selectAllPlaylistsMeta
     );
     private readonly guards = new Map<string, StreamGuard>();
+    private way?: RelayWay;
     private readonly uses = signal<readonly LocalUse[]>([]);
     /** Set by the download guard, which is loaded later. */
     parked: (downloadId: number) => void = () => undefined;
@@ -68,7 +72,11 @@ export class MimetStreamGuardService implements MimetStreamGuard {
         this.window?.addEventListener('pagehide', () => {
             for (const guard of this.guards.values()) {
                 const last = guard.leave();
-                if (last) navigator.sendBeacon?.(last.url, last.body);
+                if (last)
+                    navigator.sendBeacon?.(
+                        this.way?.beacon(last.url) ?? last.url,
+                        last.body
+                    );
             }
         });
     }
@@ -211,14 +219,18 @@ export class MimetStreamGuardService implements MimetStreamGuard {
         if (!source || !account) return undefined;
         let guard = this.guards.get(account.id);
         if (!guard) {
+            const relay =
+                window.localStorage.getItem('mimet:remote-relay') ||
+                REMOTE_LINK_RELAY;
+            this.way ??= relayWay(relay, remoteDetour(window), (url, init) =>
+                window.fetch(url, init)
+            );
             guard = new StreamGuard({
                 topics: streamGuardTopics(account),
                 device: this.device,
-                relay:
-                    window.localStorage.getItem('mimet:remote-relay') ||
-                    REMOTE_LINK_RELAY,
+                relay,
                 store: window.localStorage,
-                fetch: (url, init) => window.fetch(url, init),
+                fetch: this.way.fetch,
                 listen: guardListener((url) => new EventSource(url)),
                 usage: () => this.usage(source),
             });
