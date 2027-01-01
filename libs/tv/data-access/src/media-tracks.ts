@@ -1,4 +1,5 @@
 import { lunaCall } from './luna';
+import { preparedTracks } from './prepared-tracks';
 import { tvLog } from './tv-log';
 import {
     locateTracks,
@@ -290,6 +291,8 @@ export async function readFileTracks(
     signal: AbortSignal,
     load: RangeLoader = fetchRange
 ): Promise<FileTracks | undefined> {
+    const known = preparedTracks(url);
+    if (known) return known;
     // The app's own reading first: on the owner's TV it always worked, and
     // starting the TV service for it froze the screen for up to 6 s.
     try {

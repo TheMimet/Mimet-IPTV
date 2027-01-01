@@ -137,6 +137,11 @@ test('failed resume preserves the old position; stop cancels retries before anot
     const f = fixture();
     try {
         await f.player.play(f.item, { url: 'https://media.example/vod' }, 1200);
+        // A provider that does not answer yet is not a refused position.
+        t.mock.timers.tick(60000);
+        assert.deepEqual(f.errors, []);
+        f.state.duration = 3600;
+        f.state.ready = 4;
         f.emit('playing');
         t.mock.timers.tick(31000);
         assert.equal(f.saved.length, 0);
