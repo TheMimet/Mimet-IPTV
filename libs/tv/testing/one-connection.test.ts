@@ -1,7 +1,14 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { NativePlayer, preparedTracks } from '@iptvnator/tv/data-access';
+import {
+    NativePlayer,
+    preparedTracks,
+    PROVIDER_REFUSED,
+    REFUSED_WAITS_MS,
+    TV_CANNOT_PLAY,
+    undecodable,
+} from '@iptvnator/tv/data-access';
 import type { Media, Progress } from '@iptvnator/tv/util';
 
 const film: Media = {
@@ -67,10 +74,11 @@ function tv(t: TestContext, connections: number) {
         currentTime: { value: 0, writable: true },
     });
     const saved: Progress[] = [];
+    const errors: string[] = [];
     const player = new NativePlayer(
         video,
         async (progress) => void saved.push(progress),
-        () => undefined,
+        (message) => errors.push(message),
         () => undefined
     );
     t.after(() => {
@@ -85,7 +93,7 @@ function tv(t: TestContext, connections: number) {
             new dom.window.Event('visibilitychange')
         );
     };
-    return { player, video, state, saved, log, net, emit, show };
+    return { player, video, state, saved, errors, log, net, emit, show };
 }
 const url = (name: string) => `https://p.invalid/movie/u/p/${name}.mkv`;
 
@@ -154,4 +162,40 @@ test('a film that ended stays, so the next episode can follow', async (t) => {
     f.emit('ended');
     f.show(true);
     assert.equal(f.video.src, url('6'));
+});
+
+async function refused(t: TestContext, status: number) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const f = tv(t, 2);
+    f.net.status = status;
+    const settled = async () => {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    await f.player.play(film, { url: url(`refused${status}`) }, 0);
+    for (const wait of REFUSED_WAITS_MS) {
+        f.emit('error');
+        await settled();
+        assert.deepEqual(f.errors, [], 'still trying');
+        t.mock.timers.tick(wait);
+    }
+    f.emit('error');
+    return f;
+}
+
+test('a film the provider refuses is tried for a while, then named as refused', async (t) => {
+    const f = await refused(t, 403);
+    assert.deepEqual(f.errors, [PROVIDER_REFUSED]);
+});
+
+test('a film the provider sends but the TV refuses says so', async (t) => {
+    const f = await refused(t, 206);
+    assert.deepEqual(f.errors, [TV_CANNOT_PLAY]);
+});
+
+test('pictures the TV never decodes are known', () => {
+    assert.ok(undecodable('V_AV1 1920x1080'));
+    assert.ok(undecodable('V_MPEG4/ISO/AVC 1920x1080 profile 110'));
+    assert.ok(!undecodable('V_MPEG4/ISO/AVC 1920x1080 profile 100'));
+    assert.ok(!undecodable('V_MPEGH/ISO/HEVC 3840x2160 profile 2'));
+    assert.ok(!undecodable(undefined));
 });

@@ -120,6 +120,10 @@ export const TR: Record<string, string> = {
         'Kaldığın yer yüklenemedi (kayıt korunuyor). Tekrar oynatın veya zaman çubuğundan bir konum seçin.',
     'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.':
         'Bu yayın oynatılamadı. Video biçimi TV tarafından desteklenmiyor olabilir veya bağlantı kesildi.',
+    'The provider is not giving this title right now. Wait a minute and retry, or choose another version.':
+        'Sağlayıcı bu yayını şu an vermiyor. Bir dakika sonra tekrar dene veya başka bir sürümünü seç.',
+    'The provider sends this title, but the TV could not open it. Choose another version.':
+        'Sağlayıcı bu yayını gönderiyor ama TV açamadı. Başka bir sürümünü seç.',
 
     // Titles and details
     Details: 'Detaylar',

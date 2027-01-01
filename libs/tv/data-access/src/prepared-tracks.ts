@@ -1,5 +1,5 @@
 import { accountFacts } from './account-health';
-import { directTracks, type FileTracks } from './media-tracks';
+import { codecs, directTracks, type FileTracks } from './media-tracks';
 import { tvLog } from './tv-log';
 
 /** Longest wait for the names; the film opens without them after that. */
@@ -33,7 +33,7 @@ export async function prepareTracks(sourceId: string, url: string) {
         last = { url, tracks };
         tvLog().info(
             'player',
-            `Track names read before opening: ${tracks.audio.length} audio, ${tracks.text.length} subtitle`
+            `Track names read before opening: ${tracks.audio.length} audio, ${tracks.text.length} subtitle${codecs(tracks)}`
         );
     } catch {
         tvLog().info('player', 'Track names not read; opening without them');

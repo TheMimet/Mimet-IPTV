@@ -80,3 +80,25 @@ test('a file that is not Matroska yields no tracks', async () => {
     const tracks = await directTracks('http://p/1.mp4', loader(Buffer.from('ftypisom'), []));
     assert.deepEqual(tracks, { audio: [], text: [] });
 });
+
+test('the picture is described with its size and profile', async () => {
+    const size = Buffer.concat([
+        el(0xb0, Buffer.from([0x0f, 0x00])),
+        el(0xba, Buffer.from([0x08, 0x70])),
+    ]);
+    const picture = el(
+        0xae,
+        Buffer.concat([
+            num(0x83, 1),
+            str(0x86, 'V_MPEGH/ISO/HEVC'),
+            el(0x63a2, Buffer.from([1, 0x22, 0])),
+            el(0xe0, size),
+        ])
+    );
+    const file = Buffer.concat([
+        el(0x1a45dfa3, str(0x4282, 'matroska')),
+        el(0x18538067, el(0x1654ae6b, picture)),
+    ]);
+    const tracks = await directTracks('http://p/3.mkv', loader(file, []));
+    assert.equal(tracks.video, 'V_MPEGH/ISO/HEVC 3840x2160 profile 2');
+});

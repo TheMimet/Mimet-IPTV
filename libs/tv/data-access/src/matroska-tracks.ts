@@ -6,8 +6,6 @@ import type { FileTrack, FileTracks } from './media-tracks';
  */
 export interface FileTracksRead extends FileTracks {
     readonly container: 'matroska' | 'unknown';
-    /** The picture's codec, e.g. V_MPEGH/ISO/HEVC, to explain a refused file. */
-    readonly video?: string;
 }
 
 /** UTF-8 without TextDecoder, which Chromium 53 has but not every test runner. */
@@ -38,6 +36,10 @@ const ID = {
     languageBcp47: 0x22b59d,
     name: 0x536e,
     codecId: 0x86,
+    codecPrivate: 0x63a2,
+    picture: 0xe0,
+    width: 0xb0,
+    height: 0xba,
     flagDefault: 0x88,
     flagForced: 0x55aa,
     cluster: 0x1f43b675,
@@ -111,6 +113,25 @@ function text(buffer: Uint8Array, element: EbmlElement) {
         .trim();
 }
 
+/** ` 3840x2160` */
+function pictureSize(buffer: Uint8Array, picture: EbmlElement) {
+    let width = 0;
+    let height = 0;
+    const end = Math.min(buffer.length, picture.start + (picture.size ?? 0));
+    children(buffer, picture.start, end, (field) => {
+        if (field.id === ID.width) width = uint(buffer, field);
+        else if (field.id === ID.height) height = uint(buffer, field);
+    });
+    return width && height ? ` ${width}x${height}` : '';
+}
+
+/** ` profile 2`: 10-bit HEVC; for H.264, 110 is 10-bit. */
+function profileName(codec: string, byte: number) {
+    if (!byte) return '';
+    if (/\/HEVC/.test(codec)) return ` profile ${byte & 0x1f}`;
+    return /\/AVC/.test(codec) ? ` profile ${byte}` : '';
+}
+
 export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracksRead {
     const audio: FileTrack[] = [];
     const subtitles: FileTrack[] = [];
@@ -123,6 +144,8 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
         let bcp47 = '';
         let name = '';
         let codec = '';
+        let size = '';
+        let profile = 0;
         let isDefault = true;
         let forced = false;
         children(
@@ -137,13 +160,18 @@ export function parseTracks(buffer: Uint8Array, tracks: EbmlElement): FileTracks
                     bcp47 = text(buffer, field);
                 else if (field.id === ID.name) name = text(buffer, field);
                 else if (field.id === ID.codecId) codec = text(buffer, field);
+                else if (field.id === ID.codecPrivate)
+                    profile = buffer[field.start + 1] ?? 0;
+                else if (field.id === ID.picture)
+                    size = pictureSize(buffer, field);
                 else if (field.id === ID.flagDefault)
                     isDefault = uint(buffer, field) === 1;
                 else if (field.id === ID.flagForced)
                     forced = uint(buffer, field) === 1;
             }
         );
-        if (type === 1 && !video) video = codec;
+        if (type === 1 && !video)
+            video = codec + size + profileName(codec, profile);
         const list = type === 2 ? audio : type === 17 ? subtitles : undefined;
         if (!list) return;
         list.push({
