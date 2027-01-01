@@ -136,9 +136,11 @@ export function useForYou(
         const ready = (kind: Kind) => client.titlesReady?.(kind) !== false;
         let attempts = 0;
         let timer: ReturnType<typeof setTimeout>;
+        // Leaving Home cancels the work, which then rejects: never unhandled.
+        const start = () => void run().catch(() => undefined);
         const run = async () => {
             if (!ready('movie') || !ready('series')) {
-                if (++attempts < ATTEMPTS) timer = setTimeout(run, RETRY_MS);
+                if (++attempts < ATTEMPTS) timer = setTimeout(start, RETRY_MS);
                 return;
             }
             const row = await loadForYou(
@@ -158,10 +160,7 @@ export function useForYou(
             );
             if (row) keepFocusInPlace(() => setRevision((n) => n + 1));
         };
-        timer = setTimeout(
-            () => void run().catch(() => undefined),
-            START_DELAY_MS
-        );
+        timer = setTimeout(start, START_DELAY_MS);
         return () => {
             clearTimeout(timer);
             abort.abort();
