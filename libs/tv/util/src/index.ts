@@ -142,6 +142,8 @@ export interface ProviderClient {
     listReady?(kind: Kind): boolean;
     /** Mimet: whether `eachTitle` can walk a kind without gathering its titles. */
     titlesReady?(kind: Kind): boolean;
+    /** Mimet: the search titles are in memory; the launch screen waits for it. */
+    prepared?(): boolean;
     /** The categories of a kind without its whole list. */
     categoryList?(
         kind: Kind,

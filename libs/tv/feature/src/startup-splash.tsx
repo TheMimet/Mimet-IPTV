@@ -1,23 +1,31 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { launch } from '@iptvnator/tv/data-access';
 import type { HomeRow } from './home-rows';
 import type { TvModel } from './use-tv';
 import { restoreFocus } from '@iptvnator/tv/ui';
+import { popularRowsDone } from './use-popular-rows';
 import { currentLaunchParams, launchStartsInSettings } from './launch-source';
 
 /** Longest wait for the lists before Home opens anyway. */
 const LISTS_MS = 30_000;
 /** Longest extra wait for the Home rows once the lists are in. */
 const ROWS_MS = 30_000;
+/** With the rows of the last visit at hand Home opens sooner anyway. */
+const KEPT_MS = 20_000;
+/** Longest extra wait for this week's rows once everything else is in. */
+const EXTRAS_MS = 5_000;
+const LOOK_MS = 400;
 
 /**
- * A launch screen that stays until the source is connected, its lists are
- * downloaded and the first Home rows are ready, so Home opens complete
- * instead of filling in while the viewer browses. Shown once per launch.
+ * A launch screen that stays until the source is connected, its lists and
+ * search titles are in memory and the Home rows are ready. Mimet: the owner
+ * prefers a slower start to an app that works in the background while they
+ * browse (2027-01-01). Every wait has an end. Shown once per launch.
  */
 export function useStartupSplash(
     tv: TvModel,
     rows: HomeRow[],
-    /** Home already shows the rows of the last visit: nothing to wait for. */
+    /** Home already shows the rows of the last visit: a shorter wait. */
     kept = false
 ) {
     const [state, setState] = useState<'pending' | 'shown' | 'done'>(
@@ -31,20 +39,55 @@ export function useStartupSplash(
     // second is too much for a 2019 TV while it parses large lists.
     const [timedOut, setTimedOut] = useState(false);
     const [rowsTimedOut, setRowsTimedOut] = useState(false);
+    const [prepared, setPrepared] = useState(false);
+    const [extras, setExtras] = useState(false);
     const started = useRef(0);
+    const first = useRef(true);
+    if (first.current) {
+        first.current = false;
+        // Before the source connects: its work starts at full speed.
+        launch.loading = state === 'pending';
+    }
+    const end = () => {
+        launch.loading = false;
+        setState('done');
+    };
     const lists = tv.home.length > 0;
     useEffect(() => {
         if (state !== 'pending' || !tv.storageReady) return;
-        const wanted =
-            tv.data.sources.length > 0 && tv.route.view === 'home' && !kept;
+        const wanted = tv.data.sources.length > 0 && tv.route.view === 'home';
         started.current = Date.now();
-        setState(wanted ? 'shown' : 'done');
+        if (wanted) setState('shown');
+        else end();
     }, [state, tv.storageReady]);
     useEffect(() => {
         if (state !== 'shown') return;
-        const id = setTimeout(() => setTimedOut(true), LISTS_MS);
+        const id = setTimeout(
+            () => setTimedOut(true),
+            kept ? KEPT_MS : LISTS_MS
+        );
         return () => clearTimeout(id);
-    }, [state]);
+    }, [state, kept]);
+    const client = tv.guideClient;
+    const sourceId = tv.data.activeId;
+    useEffect(() => {
+        if (state !== 'shown' || !client) return;
+        let ready = 0;
+        const id = setInterval(() => {
+            if (client.prepared?.() === false) return;
+            setPrepared(true);
+            ready = ready || Date.now();
+            if (
+                client.eachTitle &&
+                !popularRowsDone(sourceId) &&
+                Date.now() - ready < EXTRAS_MS
+            )
+                return;
+            setExtras(true);
+            clearInterval(id);
+        }, LOOK_MS);
+        return () => clearInterval(id);
+    }, [state, client, sourceId]);
     useEffect(() => {
         if (state !== 'shown' || !lists) return;
         const id = setTimeout(() => setRowsTimedOut(true), ROWS_MS);
@@ -56,10 +99,10 @@ export function useStartupSplash(
             !!tv.error ||
             tv.route.view !== 'home' ||
             timedOut ||
-            (lists && (rows.length > 0 || rowsTimedOut)));
+            (lists && ((rows.length > 0 && extras) || rowsTimedOut)));
     useEffect(() => {
         if (!finished) return;
-        setState('done');
+        end();
         // The skip button had focus; give it to Home so the remote works at once.
         restoreFocus('nav:home');
     }, [finished]);
@@ -70,9 +113,10 @@ export function useStartupSplash(
             { label: 'Kaynağa bağlanılıyor', done: !!tv.ready },
             { label: 'Film ve dizi listeleri indiriliyor', done: lists },
             { label: 'Ana sayfa hazırlanıyor', done: rows.length > 0 },
+            { label: 'Arama listesi hazırlanıyor', done: prepared },
         ],
         skip: () => {
-            setState('done');
+            end();
             restoreFocus('nav:home');
         },
     };

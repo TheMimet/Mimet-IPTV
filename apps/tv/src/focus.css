@@ -83,13 +83,17 @@ button:disabled {
     color: var(--tv-muted);
 }
 
-/* Cards: ring and scale on the artwork, no fill. */
-.poster-card,
-.resume-card,
-.person-chip,
-.episode,
-.channel-card {
-    transition: transform 0.15s ease-out;
+/* Cards: ring and scale on the artwork, no fill. Mimet: the growth is drawn
+   anew for every frame on the owner's 2019 TV (Chromium 53), four times the
+   work of the move itself; engines without overscroll-behavior skip it. */
+@supports (overscroll-behavior: none) {
+    .poster-card,
+    .resume-card,
+    .person-chip,
+    .episode,
+    .channel-card {
+        transition: transform 0.15s ease-out;
+    }
 }
 .poster-card:focus,
 .resume-card:focus,

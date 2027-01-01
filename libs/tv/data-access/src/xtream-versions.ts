@@ -5,7 +5,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { text, type Media } from '@iptvnator/tv/util';
 import { categoryChoices } from './xtream-rows';
-import { pause } from './xtream-titles';
+import { pause } from './background-work';
 
 type Row = Record<string, unknown>;
 

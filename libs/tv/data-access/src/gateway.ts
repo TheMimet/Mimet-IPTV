@@ -32,7 +32,7 @@ export const PROVIDER_CLIENT_TIMEOUT_MS = {
 } as const;
 
 /** Xtream actions answering with a whole catalog list. */
-const XTREAM_LIST_ACTIONS = [
+export const XTREAM_LIST_ACTIONS = [
     'get_live_streams',
     'get_vod_streams',
     'get_series',

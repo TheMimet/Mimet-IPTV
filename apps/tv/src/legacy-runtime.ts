@@ -1,3 +1,4 @@
+import { canStop, stoppableFetch, type StopSignal } from './legacy-fetch';
 import { installLegacyRegExp } from './legacy-regexp';
 
 /**
@@ -43,25 +44,24 @@ function pad(
     padding = padding.slice(0, length - text.length);
     return start ? padding + text : text + padding;
 }
-define(String.prototype, 'padStart', function (
-    this: string,
-    length: number,
-    filler?: string
-) {
-    return pad.call(this, length, filler, true);
-});
-define(String.prototype, 'padEnd', function (
-    this: string,
-    length: number,
-    filler?: string
-) {
-    return pad.call(this, length, filler, false);
-});
+define(
+    String.prototype,
+    'padStart',
+    function (this: string, length: number, filler?: string) {
+        return pad.call(this, length, filler, true);
+    }
+);
+define(
+    String.prototype,
+    'padEnd',
+    function (this: string, length: number, filler?: string) {
+        return pad.call(this, length, filler, false);
+    }
+);
 
-define(Promise.prototype, 'finally', function <T>(
-    this: Promise<T>,
-    callback: () => unknown
-) {
+define(Promise.prototype, 'finally', function <
+    T,
+>(this: Promise<T>, callback: () => unknown) {
     return this.then(
         (value) => Promise.resolve(callback()).then(() => value),
         (reason) =>
@@ -76,9 +76,9 @@ if (typeof Node !== 'undefined')
         Object.defineProperty(Node.prototype, 'isConnected', {
             configurable: true,
             get(this: Node) {
-                return (this.ownerDocument || document).documentElement.contains(
-                    this
-                );
+                return (
+                    this.ownerDocument || document
+                ).documentElement.contains(this);
             },
         });
 
@@ -112,7 +112,7 @@ interface Listener {
     (event: Event): void;
 }
 
-/** AbortController arrived in Chromium 66; fetch ignores this signal. */
+/** AbortController arrived in Chromium 66; its fetch cannot be stopped. */
 class LegacyAbortSignal {
     aborted = false;
     reason: unknown = undefined;
@@ -155,7 +155,10 @@ class LegacyAbortController {
         this.signal.aborted = true;
         this.signal.reason =
             reason === undefined
-                ? new DOMException('signal is aborted without reason', 'AbortError')
+                ? new DOMException(
+                      'signal is aborted without reason',
+                      'AbortError'
+                  )
                 : reason;
         let event: Event;
         try {
@@ -168,7 +171,9 @@ class LegacyAbortController {
     }
 }
 
-const scope = (typeof window !== 'undefined' ? window : self) as unknown as Loose & {
+const scope = (typeof window !== 'undefined'
+    ? window
+    : self) as unknown as Loose & {
     RegExp: RegExpConstructor;
 };
 if (typeof scope.AbortController !== 'function') {
@@ -182,6 +187,12 @@ if (typeof scope.AbortController !== 'function') {
                 return nativeFetch.call(scope, input, init);
             const signal = init.signal as unknown as LegacyAbortSignal;
             if (signal.aborted) return Promise.reject(signal.reason);
+            if (canStop(input, init as { redirect?: string }))
+                return stoppableFetch(
+                    input as string,
+                    init as Parameters<typeof stoppableFetch>[1],
+                    signal as unknown as StopSignal
+                );
             const rest = Object.assign({}, init);
             delete rest.signal;
             return new Promise<Response>((resolve, reject) => {

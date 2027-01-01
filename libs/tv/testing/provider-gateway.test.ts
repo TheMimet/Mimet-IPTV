@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    ASK_AGAIN_MS,
     createProvider,
     createProviderGateway,
     DEVICE_SERVICE_UNAVAILABLE,
@@ -189,7 +190,8 @@ test('direct whole Xtream catalog lists wait through the download budget', async
         await transport.request(xtream, 'xtream', { action }, signal());
     assert.deepEqual(
         timeout.mock.calls.map((call) => call.arguments[1]),
-        [310_000, 35_000]
+        // Only the small request is asked again when it stays silent.
+        [310_000, 35_000, ASK_AGAIN_MS[0]]
     );
 });
 

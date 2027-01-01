@@ -1,5 +1,5 @@
 import { text, type Media } from '@iptvnator/tv/util';
-import { breather, pause } from './xtream-titles';
+import { breather, pause } from './background-work';
 
 /** Shows every title of a list to `visit`, which returns false to stop. */
 export async function walkTitles(

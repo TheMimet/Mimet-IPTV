@@ -138,9 +138,23 @@ export {
     storageEstimate,
     storageIsTiny,
 } from './storage-estimate';
+export {
+    ASK_AGAIN_MS,
+    firstAnswer,
+    MOST_AT_ONCE,
+    RequestQueue,
+} from './steady-requests';
 export { titleLines, WORKER_SOURCE } from './title-lines';
 export { UNPLAYABLE } from './live-format';
 export * from './account-health';
+export {
+    awaitedWork,
+    breather,
+    launch,
+    noteInput,
+    pause,
+    REST_MS,
+} from './background-work';
 export { pauseTitleWarm, TitleIndex } from './xtream-titles';
 export { playbackState } from './playback-state';
 export { artworkReader, artworkWriter } from './title-artwork';
