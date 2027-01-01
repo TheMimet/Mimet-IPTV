@@ -1,3 +1,4 @@
+import { streamOpen } from './beside-playback';
 import { tvLog } from './tv-log';
 
 /**
@@ -11,6 +12,8 @@ import { tvLog } from './tv-log';
  *   Wi-Fi, a provider's worker); the request on it used to wait 35 s.
  */
 export const MOST_AT_ONCE = 4;
+/** While a film or channel is open: the provider's answers belong to it. */
+export const MOST_BESIDE_STREAM = 2;
 /** Silence after which the same request is sent once more, twice at most. */
 export const ASK_AGAIN_MS = [4_000, 7_000];
 /** Repeats running at the same time, for all requests together. */
@@ -20,17 +23,23 @@ export class RequestQueue {
     private running = 0;
     private waiting: { start: () => void }[] = [];
     constructor(private readonly most = MOST_AT_ONCE) {}
+    private room() {
+        return streamOpen()
+            ? Math.min(this.most, MOST_BESIDE_STREAM)
+            : this.most;
+    }
     /** Runs `work` when there is room; the newest waiting one first. */
     async run<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
-        if (this.running >= this.most) await this.turn(signal);
+        if (this.running >= this.room()) await this.turn(signal);
         else this.running++;
         try {
             return await work();
         } finally {
-            const next = this.waiting.pop();
-            // The place passes on; otherwise it is free.
-            if (next) next.start();
-            else this.running--;
+            this.running--;
+            while (this.waiting.length && this.running < this.room()) {
+                this.running++;
+                this.waiting.pop()?.start();
+            }
         }
     }
     private turn(signal: AbortSignal) {

@@ -325,3 +325,69 @@ test('Home builds the rows near the screen and around the focus', async (t) => {
     assert.deepEqual(built(), ['a', 'b', 'e', 'f', 'g']);
     await act(() => render(null, root));
 });
+
+test('many channel categories are never read one by one', async () => {
+    let wholes = 0;
+    let single = 0;
+    const index = (count: number, answer: () => string | undefined) =>
+        new TitleIndex(
+            'src',
+            async () => Array.from({ length: count }, (_, i) => String(i)),
+            async (_type, id) => {
+                single++;
+                return [{ stream_id: id, name: `Kanal ${id}` }];
+            },
+            async () => {
+                wholes++;
+                return answer();
+            }
+        );
+    await assert.rejects(
+        index(299, () => undefined).search('live', 'kanal', signal())
+    );
+    assert.deepEqual([wholes, single], [2, 0]);
+    // The second try answers.
+    const late = index(299, () => (wholes === 4 ? '7\t1\tKanal 7' : undefined));
+    assert.equal((await late.search('live', 'kanal', signal())).length, 1);
+    assert.equal(single, 0);
+    const few = index(3, () => undefined);
+    assert.equal((await few.search('live', 'kanal', signal())).length, 3);
+});
+
+test('gathering titles stops when a film opens and starts over afterwards', async (t) => {
+    webStorage(t);
+    t.after(() => pauseTitleWarm(false));
+    const asked: string[] = [];
+    const stopped: string[] = [];
+    let answers = false;
+    const index = new TitleIndex(
+        'src',
+        async () => ['1', '2', '3', '4', '5'],
+        (_type, id, own) =>
+            new Promise((done, fail) => {
+                asked.push(id);
+                if (answers) return done([{ stream_id: id, name: `F ${id}` }]);
+                own.addEventListener('abort', () => {
+                    stopped.push(id);
+                    fail(new DOMException('x', 'AbortError'));
+                });
+            })
+    );
+    const warm = index.warm('vod');
+    await until(() => asked.length === 3);
+    pauseTitleWarm(true);
+    await until(() => stopped.length === 3);
+    await new Promise((done) => setTimeout(done, 700));
+    assert.equal(asked.length, 3, 'nothing is asked beside the film');
+    answers = true;
+    pauseTitleWarm(false);
+    await warm;
+    assert.equal((await index.all('vod', signal())).length, 5);
+    // Leaving the source ends the work for good.
+    answers = false;
+    index.forget('vod');
+    const again = index.all('vod', signal());
+    await until(() => asked.length === 11);
+    index.dispose();
+    await assert.rejects(again, { name: 'AbortError' });
+});

@@ -155,7 +155,8 @@ export {
     pause,
     REST_MS,
 } from './background-work';
-export { pauseTitleWarm, TitleIndex } from './xtream-titles';
+export { pauseTitleWarm, streamOpen } from './beside-playback';
+export { TitleIndex } from './xtream-titles';
 export { playbackState } from './playback-state';
 export { artworkReader, artworkWriter } from './title-artwork';
 export {

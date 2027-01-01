@@ -423,7 +423,7 @@ export class XtreamProvider implements ProviderClient {
         };
     }
     dispose() {
-        this.titles.stop();
+        this.titles.dispose();
         this.lists.dispose();
         this.order.clear();
     }

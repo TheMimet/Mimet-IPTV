@@ -4,6 +4,7 @@ import {
     DirectProviderTransport,
     firstAnswer,
     ProviderRequestError,
+    pauseTitleWarm,
     RequestQueue,
 } from '@iptvnator/tv/data-access';
 import type { Source } from '@iptvnator/tv/util';
@@ -131,4 +132,27 @@ test('a provider that leaves one connection unanswered still answers the page', 
         transport.request(source, 'xtream', { action: 'x' }, live()),
         (error: ProviderRequestError) => error.status === 503
     );
+});
+
+test('fewer requests run beside a stream, and all of them go on after it', async (t) => {
+    t.after(() => pauseTitleWarm(false));
+    const queue = new RequestQueue();
+    const free: (() => void)[] = [];
+    const ask = () =>
+        queue.run(live(), () => new Promise<void>((done) => free.push(done)));
+    const settle = () => new Promise((done) => setTimeout(done, 5));
+    pauseTitleWarm(true);
+    const all = [ask(), ask(), ask(), ask(), ask(), ask()];
+    await settle();
+    assert.equal(free.length, 2);
+    pauseTitleWarm(false);
+    free[0]();
+    await settle();
+    assert.equal(free.length, 5);
+    while (free.length < 6) {
+        free[1]();
+        await settle();
+    }
+    free.forEach((done) => done());
+    await Promise.all(all);
 });
