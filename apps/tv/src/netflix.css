@@ -140,7 +140,7 @@ main {
     height: 860px;
 }
 .home-page .page-backdrop img {
-    object-position: center 30%;
+    object-position: center 10%;
 }
 .backdrop-scrim {
     background:
@@ -189,11 +189,12 @@ main {
     padding: 0 36px;
     min-height: 76px;
 }
-.hero button:first-child {
+.hero .actions button:first-child {
     background: #ffffff;
     color: #000000;
 }
-.hero button:not(:first-child) {
+.hero .actions button:not(:first-child),
+.hero .hero-switcher button {
     background: rgba(109, 109, 110, 0.75);
     color: #ffffff;
 }
@@ -306,4 +307,19 @@ button.primary:focus {
     .detail-hero .actions button {
         margin-bottom: 12px;
     }
+}
+
+/* The dots of capital İ, Ö and Ü stay inside the clipped two-line title. */
+.hero h1,
+.hero.compact h1 {
+    padding-top: 0.16em;
+}
+/* Home stays where it is while the source connects behind it. */
+.home-page > .loading {
+    position: absolute;
+    top: 60px;
+    left: 64px;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
 }

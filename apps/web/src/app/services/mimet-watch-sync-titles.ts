@@ -24,11 +24,14 @@ export async function describePositions(
             const row = await dataSource
                 .getContentByXtreamId(id, playlistId, 'movie')
                 .catch(() => null);
+            // Without a name the TV would show an empty card: it keeps or
+            // looks up its own.
+            if (!row?.title) continue;
             entry.meta = {
                 kind: 'movie',
-                title: row?.title ?? '',
-                poster: row?.poster_url || undefined,
-                backdrop: row?.backdrop_url || undefined,
+                title: row.title,
+                poster: row.poster_url || undefined,
+                backdrop: row.backdrop_url || undefined,
             };
             continue;
         }

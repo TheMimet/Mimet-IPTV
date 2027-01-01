@@ -90,6 +90,22 @@ export async function readAccount(
  * same account streamed fine on the phone.
  */
 export const ACCOUNT_WAIT_MS = 10_000;
+/** The wait for an account that was fine the last time the TV connected. */
+export const KNOWN_ACCOUNT_WAIT_MS = 1_500;
+
+/**
+ * How long to wait for this source's account answer. The lists and streams
+ * need nothing from it, so a known, unexpired account only gets a moment; when
+ * the provider is down altogether, the lists fail and reconnect instead.
+ */
+export function accountWait(sourceId: string, now = Date.now()): number {
+    const known = accountFacts(sourceId);
+    return known &&
+        !known.expired &&
+        (known.expires === null || known.expires > now)
+        ? KNOWN_ACCOUNT_WAIT_MS
+        : ACCOUNT_WAIT_MS;
+}
 
 /**
  * Reads the account like {@link readAccount}, but an answer that does not
@@ -101,7 +117,7 @@ export const ACCOUNT_WAIT_MS = 10_000;
 export function checkAccount(
     sourceId: string,
     read: () => Promise<unknown>,
-    waitMs = ACCOUNT_WAIT_MS,
+    waitMs = accountWait(sourceId),
     onLate: (error?: unknown) => void = logLate
 ): Promise<void> {
     return new Promise<void>((resolve, reject) => {

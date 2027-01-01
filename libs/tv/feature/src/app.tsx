@@ -7,6 +7,7 @@ import { useLiveBrowse } from './use-live-browse';
 import { useVodSequence } from './use-vod-sequence';
 import { useHomeFeature } from './use-home-feature';
 import { useHomeRows } from './home-rows';
+import { useKeptRows } from './kept-rows';
 import { useNewEpisodes } from './use-new-episodes';
 import { ReminderCard, useReminderAlerts } from './use-reminders';
 import { StreamGuardDialog } from './use-stream-guard';
@@ -43,6 +44,7 @@ import { useDetailSeason } from './use-detail-season';
 import { Live } from './live';
 import { Backdrop, TvIcon } from '@iptvnator/tv/ui';
 import { useMetadata } from './use-metadata';
+import { useMissingTitles } from './use-missing-titles';
 import { useSeriesContext } from './use-series-context';
 import { useSeriesDetails } from './use-series-details';
 import { NativePlayerView } from './native-player-view';
@@ -98,6 +100,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         tv.stop();
     });
     useSeriesContext(tv);
+    useMissingTitles(tv);
     const browse = useLiveBrowse(tv);
     const overlay = useLiveOverlay(tv, browse);
     const playlist = usePlayerPlaylist(tv, browse);
@@ -141,7 +144,6 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         r.view === 'home' && !settingsStart.current,
         tv.data.tmdb
     );
-    const splash = useStartupSplash(tv, homeRows);
     const newEpisodes = useNewEpisodes(tv);
     const suggestions = useSuggestionRow(
         tv.guideClient,
@@ -160,6 +162,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         tv.data.activeId,
         r.view === 'home' && !settingsStart.current && homeRows.length > 0
     );
+    const shownRows = useKeptRows(
+        settingsStart.current ? '' : tv.data.activeId,
+        withExtras(homeRows, [forYou, ...popular, suggestions])
+    );
+    const splash = useStartupSplash(tv, homeRows, shownRows.length > 0);
     const reminderAlerts = useReminderAlerts(tv);
     const homeTools = useHomeTools(
         tv,
@@ -313,12 +320,11 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                         tv={display}
                         feature={feature}
                         smooth={smooth}
-                        rows={withExtras(
+                        rows={
                             newEpisodes.row
-                                ? [newEpisodes.row, ...homeRows]
-                                : homeRows,
-                            [forYou, ...popular, suggestions]
-                        )}
+                                ? [newEpisodes.row, ...shownRows]
+                                : shownRows
+                        }
                         badge={newEpisodes.badge}
                         surprise={homeTools.surprise}
                         tools={homeTools.tools}

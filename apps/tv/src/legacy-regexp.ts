@@ -20,9 +20,7 @@ export function legacyPattern(source: string): string | undefined {
                 const ranges = UNICODE_PROPERTY_RANGES[name];
                 if (source[i + 2] === '{' && close > 0 && ranges) {
                     const negate = next === 'P';
-                    out += inClass
-                        ? ranges
-                        : `[${negate ? '^' : ''}${ranges}]`;
+                    out += inClass ? ranges : `[${negate ? '^' : ''}${ranges}]`;
                     i = close;
                     changed = true;
                     continue;
@@ -97,6 +95,23 @@ export function installLegacyRegExp(scope: { RegExp: RegExpConstructor }) {
     } catch {
         // Fall through: this engine needs the rewrite.
     }
+    // The build turns a literal such as /\p{L}/u into a RegExp(…) call that
+    // runs at every use. Trying the native constructor each time threw an
+    // error per title: seconds of work over the owner's 38,000 titles.
+    const known: Record<
+        string,
+        { source: string; flags: string; shared?: RegExp }
+    > = Object.create(null);
+    const rebuild = (key: string) => {
+        const kept = known[key];
+        // Without `g` and `y` a RegExp holds no state, so one serves all.
+        return (
+            kept.shared ??
+            (/[gy]/.test(kept.flags)
+                ? new Native(kept.source, kept.flags)
+                : (kept.shared = new Native(kept.source, kept.flags)))
+        );
+    };
     const Legacy = function RegExp(
         this: unknown,
         pattern: string | RegExp,
@@ -106,15 +121,19 @@ export function installLegacyRegExp(scope: { RegExp: RegExpConstructor }) {
             return new Native(pattern);
         const source = pattern instanceof Native ? pattern.source : pattern;
         const given = flags ?? (pattern instanceof Native ? pattern.flags : '');
+        const key = `${given}/${String(source)}`;
+        if (known[key]) return rebuild(key);
         try {
             return new Native(source as string, given);
         } catch (error) {
             const rewritten = legacyPattern(String(source));
             if (rewritten === undefined && given.indexOf('u') < 0) throw error;
-            return new Native(
+            const built = new Native(
                 rewritten ?? String(source),
                 given.replace(/[us]/g, '')
             );
+            known[key] = { source: built.source, flags: built.flags };
+            return built;
         }
     } as unknown as RegExpConstructor;
     Object.getOwnPropertyNames(Native).forEach((name) => {

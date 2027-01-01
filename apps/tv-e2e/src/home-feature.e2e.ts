@@ -576,9 +576,11 @@ test('Home retains saved series-wide artwork without using episode stills and pr
     await expect(cover.locator('img')).toHaveCSS('object-fit', 'cover');
     const cardBox = await page.locator('.resume-card').first().boundingBox();
     const actionBox = await page
-        .locator('.resume-action')
+        .locator('.resume-position')
         .first()
         .boundingBox();
+    // The name and what is left say enough under a cover on Home.
+    await expect(page.locator('.rail .resume-action').first()).toBeHidden();
     expect(cardBox).not.toBeNull();
     expect(actionBox).not.toBeNull();
     expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(
