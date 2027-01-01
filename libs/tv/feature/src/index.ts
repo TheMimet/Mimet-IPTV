@@ -33,6 +33,7 @@ export { pickSurprise } from './home-surprise';
 export { HomeRowStages } from './home-row-stages';
 export { PlaybackTime } from './playback-clock';
 export { newestRows } from './newest-rows';
+export { whenPlaying } from './when-playing';
 export { openWhileFocused } from './nav-open';
 export { useColourKeys } from './use-colour-keys';
 export {

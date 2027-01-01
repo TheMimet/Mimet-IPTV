@@ -16,6 +16,10 @@ import {
     type TrackChoice,
 } from '@iptvnator/tv/data-access';
 import type { Media } from '@iptvnator/tv/util';
+import { whenPlaying } from './when-playing';
+
+/** The film plays this long before its track names are read. */
+const STEADY_MS = 1500;
 
 export interface MediaTracksModel {
     audio: TrackChoice[];
@@ -64,14 +68,15 @@ export function useMediaTracks(
         applied.current = '';
         if (!key || !url || playing?.kind === 'live') return;
         const controller = new AbortController();
-        // Wait until playback opened its own connection to the provider.
-        const timer = setTimeout(() => {
+        const element = video.current;
+        if (!element) return;
+        const cancel = whenPlaying(element, STEADY_MS, () => {
             readFileTracks(url, controller.signal).then((tracks) => {
                 if (!controller.signal.aborted) setFile(tracks);
             });
-        }, 1500);
+        });
         return () => {
-            clearTimeout(timer);
+            cancel();
             controller.abort();
         };
     }, [key]);
