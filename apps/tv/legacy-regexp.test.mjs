@@ -31,8 +31,14 @@ test('Unicode property escapes become BMP ranges in and outside classes', () => 
     sameMatches('\\p{Ll}', 'u');
     sameMatches('[^\\p{L}\\p{N}]+', 'gu');
     sameMatches('[^\\p{L}\\p{N}\\p{M}]+', 'gu');
-    sameMatches('(?:^|[^\\p{L}])(?:season|sezon|сезон)[\\s_.-]*(\\d{1,2})(?!\\d)', 'iu');
-    sameMatches('(?:^|[^\\d])(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})\\s*sezon(?!\\p{L})', 'iu');
+    sameMatches(
+        '(?:^|[^\\p{L}])(?:season|sezon|сезон)[\\s_.-]*(\\d{1,2})(?!\\d)',
+        'iu'
+    );
+    sameMatches(
+        '(?:^|[^\\d])(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})\\s*sezon(?!\\p{L})',
+        'iu'
+    );
 });
 
 test('lookbehind groups are dropped and named groups become plain groups', () => {
@@ -67,4 +73,28 @@ test('the wrapper rewrites patterns an older engine rejects', () => {
     assert.equal(letter.test('ş'), true);
     assert.equal(letter.test('5'), false);
     assert.equal(new scope.RegExp('a+', 'g').flags, 'g');
+});
+
+test('a rewritten pattern is tried on the engine once, and g keeps its own state', () => {
+    let refused = 0;
+    function OldRegExp(pattern, flags) {
+        if (/\\p\{/.test(pattern)) {
+            refused++;
+            throw new SyntaxError('Invalid regular expression');
+        }
+        return new RegExp(pattern, flags);
+    }
+    OldRegExp.prototype = RegExp.prototype;
+    const scope = { RegExp: OldRegExp };
+    installLegacyRegExp(scope);
+    refused = 0;
+    for (let i = 0; i < 50; i++)
+        assert.equal(scope.RegExp('\\p{Ll}', 'u').test('aş'), true);
+    assert.equal(refused, 1);
+    const first = scope.RegExp('\\p{L}', 'gu');
+    assert.equal(first.test('ab'), true);
+    const second = scope.RegExp('\\p{L}', 'gu');
+    assert.notEqual(first, second);
+    assert.equal(second.lastIndex, 0);
+    assert.equal(second.flags, 'g');
 });

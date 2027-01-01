@@ -119,9 +119,10 @@ export function tvWatchSyncEntries(
 function mediaFrom(source: Source, entry: WatchSyncEntry): Media | undefined {
     const parsed = parseWatchSyncKey(entry.key);
     const meta = entry.meta;
-    if (!parsed || !meta) return undefined;
+    // A film needs only its id; its name is looked up (use-missing-titles).
+    if (!parsed || (!meta && parsed.kind !== 'movie')) return undefined;
     const raw: Record<string, unknown> = {};
-    if (meta.ext) raw['container_extension'] = meta.ext;
+    if (meta && meta.ext) raw['container_extension'] = meta.ext;
     if (parsed.kind === 'movie') {
         raw['stream_id'] = parsed.id;
         return {
@@ -129,13 +130,13 @@ function mediaFrom(source: Source, entry: WatchSyncEntry): Media | undefined {
             sourceId: source.id,
             providerId: parsed.id,
             kind: 'movie',
-            title: meta.title,
-            poster: meta.poster,
-            backdrop: meta.backdrop,
+            title: meta ? meta.title : '',
+            poster: meta && meta.poster,
+            backdrop: meta && meta.backdrop,
             raw,
         };
     }
-    if (!meta.series || !meta.season) return undefined;
+    if (!meta || !meta.series || !meta.season) return undefined;
     raw['id'] = parsed.id;
     raw['season'] = meta.season;
     if (meta.episode) raw['episode_num'] = meta.episode;

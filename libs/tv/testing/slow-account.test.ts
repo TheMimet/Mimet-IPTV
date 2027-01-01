@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountFacts, checkAccount } from '@iptvnator/tv/data-access';
+import {
+    accountFacts,
+    checkAccount,
+    noteFailures,
+} from '@iptvnator/tv/data-access';
 import { XtreamAccountError } from '@iptvnator/portal/xtream/client';
 
 const store = new Map<string, string>();
@@ -78,4 +82,18 @@ test('a quick answer connects at once', async () => {
         () => (late = true)
     );
     assert.equal(late, false);
+});
+
+test('a provider that answers with errors is waited for, and its failure told', async () => {
+    const attempt = (ms: number) =>
+        noteFailures(
+            'down',
+            later(ms, () => {
+                throw new Error('unavailable');
+            })
+        );
+    await assert.rejects(
+        checkAccount('down', () => attempt(10).catch(() => attempt(100)), 50),
+        /unavailable/
+    );
 });

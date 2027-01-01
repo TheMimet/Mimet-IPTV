@@ -5,7 +5,7 @@ import { restoreFocus } from '@iptvnator/tv/ui';
 import { currentLaunchParams, launchStartsInSettings } from './launch-source';
 
 /** Longest wait for the lists before Home opens anyway. */
-const LISTS_MS = 120_000;
+const LISTS_MS = 30_000;
 /** Longest extra wait for the Home rows once the lists are in. */
 const ROWS_MS = 30_000;
 
@@ -14,7 +14,12 @@ const ROWS_MS = 30_000;
  * downloaded and the first Home rows are ready, so Home opens complete
  * instead of filling in while the viewer browses. Shown once per launch.
  */
-export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
+export function useStartupSplash(
+    tv: TvModel,
+    rows: HomeRow[],
+    /** Home already shows the rows of the last visit: nothing to wait for. */
+    kept = false
+) {
     const [state, setState] = useState<'pending' | 'shown' | 'done'>(
         // Automated browser checks drive the English interface directly;
         // a Settings start is for reading Diagnostics without Home.
@@ -30,7 +35,8 @@ export function useStartupSplash(tv: TvModel, rows: HomeRow[]) {
     const lists = tv.home.length > 0;
     useEffect(() => {
         if (state !== 'pending' || !tv.storageReady) return;
-        const wanted = tv.data.sources.length > 0 && tv.route.view === 'home';
+        const wanted =
+            tv.data.sources.length > 0 && tv.route.view === 'home' && !kept;
         started.current = Date.now();
         setState(wanted ? 'shown' : 'done');
     }, [state, tv.storageReady]);

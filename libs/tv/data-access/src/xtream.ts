@@ -23,7 +23,7 @@ import { validList, type CatalogCache } from './catalog-cache';
 import { CatalogLists } from './catalog-lists';
 import { defaultCatalogCache } from './catalog-store';
 import { tvLog } from './tv-log';
-import { accountUsage, checkAccount } from './account-health';
+import { accountUsage, checkAccount, noted } from './account-health';
 import { XtreamCatalogOrder } from './xtream-order';
 import {
     categoryChoices,
@@ -58,9 +58,7 @@ export class XtreamProvider implements ProviderClient {
         transport: ProviderGateway,
         cache: CatalogCache | undefined = defaultCatalogCache()
     ) {
-        this.client = new XtreamClient(source, (params, signal) =>
-            transport.request(source, 'xtream', params, signal)
-        );
+        this.client = new XtreamClient(source, noted(source, transport));
         this.lists = new CatalogLists(
             source,
             async (type, signal) =>

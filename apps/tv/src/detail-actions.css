@@ -216,15 +216,27 @@ button.more-actions {
     }
 }
 
-/* Resume hero: the title switcher shares the action row. */
+/* Resume hero: the title switcher sits at the right, above the action row,
+   which the Home buttons fill. */
 .hero.resume .hero-copy {
     max-width: 960px;
-}
-.hero.resume .actions,
-.hero.resume .hero-switcher {
-    display: inline-flex;
-    vertical-align: middle;
+    /* The switcher is placed against the whole header. */
+    position: static;
 }
 .hero.resume .hero-switcher {
-    margin: 0 0 0 var(--tv-space-2);
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: calc(var(--tv-space-4) + 96px);
+    margin: 0;
+}
+.hero.resume .hero-switcher button {
+    min-height: 56px;
+    min-width: 72px;
+    padding: 0 16px;
+}
+/* Continue watching: the poster, its name and what is left say enough. */
+.rail .resume-card > .resume-action,
+.rail .resume-card > .muted:not(.resume-episode) {
+    display: none;
 }

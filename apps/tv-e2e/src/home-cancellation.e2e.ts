@@ -274,3 +274,42 @@ test('a Home playback retry remains cancellable while resolving its address', as
         release();
     }
 });
+
+test('pressing again while a slow provider connects still opens the title', async ({
+    page,
+}) => {
+    await setup(page, true);
+    // The provider leaves the account check unanswered, as on 2026-12-18.
+    let checks = 0;
+    await page.route('**/player_api.php?**', (route) => {
+        const action = new URL(route.request().url()).searchParams.get(
+            'action'
+        );
+        if (action && action !== 'get_account_info') return route.fallback();
+        checks++;
+        return undefined;
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Next unfinished title' }).click();
+    await expect(page.locator('.hero .home-source-name')).toHaveText(sourceA);
+    const resume = page.locator('[data-focus="hero-resume"]');
+    await resume.click();
+    await expect(
+        page.getByRole('button', { name: 'Cancel opening title' })
+    ).toBeVisible();
+    await resume.click();
+    await resume.click();
+    // The connection on its way goes on; it does not start over.
+    await page.waitForTimeout(500);
+    expect(checks).toBe(1);
+    await expect(
+        page.locator('.native-player.fullscreen video')
+    ).toHaveJSProperty('error', null, { timeout: 15_000 });
+    await expect
+        .poll(() =>
+            page
+                .locator('video')
+                .evaluate((v: HTMLVideoElement) => v.readyState)
+        )
+        .toBeGreaterThan(1);
+});

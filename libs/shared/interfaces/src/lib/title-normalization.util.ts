@@ -254,6 +254,11 @@ const PREFIX_SEPARATOR_TAIL = new RegExp(
 );
 
 const HAS_LETTER = /\p{L}/u;
+// Made once: the TV build compiles a literal again at every use, and this
+// runs for each of tens of thousands of titles.
+const HAS_LOWERCASE = /\p{Ll}/u;
+const NON_WORD_FOLDED = /[^\p{L}\p{N}]+/gu;
+const NON_WORD = /[^\p{L}\p{N}\p{M}]+/gu;
 
 /**
  * Whether any WORD survives the strip. A quality tag or a trailing language
@@ -369,7 +374,7 @@ function stripTrailingTags(value: string): string {
 
 function stripTrailingTagOnce(value: string): string {
     const result = trimRight(value);
-    const hasLowercase = /\p{Ll}/u.test(result);
+    const hasLowercase = HAS_LOWERCASE.test(result);
 
     // "The Last of Us--esp": no real title contains a double dash.
     if (DOUBLE_DASH_SUFFIX.test(result)) {
@@ -471,7 +476,7 @@ function normalizeRest(value: string, fold: boolean): string {
           // its letter instead of letting the word-splitting step below
           // turn it into a space inside the word.
           withoutTrailingTags.normalize('NFC');
-    const nonWord = fold ? /[^\p{L}\p{N}]+/gu : /[^\p{L}\p{N}\p{M}]+/gu;
+    const nonWord = fold ? NON_WORD_FOLDED : NON_WORD;
 
     return folded
         .replace(nonWord, ' ')

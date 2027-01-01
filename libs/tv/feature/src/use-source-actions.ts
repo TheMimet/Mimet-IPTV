@@ -222,7 +222,9 @@ export function useSourceActions(
         setPending(job);
         if (item.sourceId === current.data.activeId && !sourceSave.current) {
             job.activated = true;
-            current.retryConnection();
+            // A connection on its way is left alone: every press started it
+            // over, so with a slow provider no title ever opened.
+            if (!current.connecting) current.retryConnection();
         } else {
             const save = { done: false };
             sourceSave.current = save;

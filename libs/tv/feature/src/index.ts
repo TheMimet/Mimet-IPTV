@@ -9,6 +9,13 @@ export type { TvModel } from './use-tv';
 export type { VodSequence } from './use-vod-sequence';
 export { popularRows } from './use-popular-rows';
 export {
+    KEEP_ROW_MS,
+    mergeKeptRows,
+    readKeptRows,
+    saveKeptRows,
+} from './kept-rows';
+export { isNameless, namedFrom, withNames } from './use-missing-titles';
+export {
     matchInOnePass,
     matchTitle,
     rowCategories,

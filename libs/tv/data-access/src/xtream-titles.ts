@@ -11,12 +11,12 @@ type Row = Record<string, unknown>;
 /**
  * Mimet: search without the whole list. On the owner's TV a whole list does
  * not fit and downloading the films froze the screen for 8 s, so a search
- * keeps only id, category, name and artwork of each title, on the TV for a
- * week, so even the owner's 32,000 films fit. A later search or start takes
+ * keeps only id, category, name and artwork of each title, on the TV for two
+ * months (after two weeks away the owner waited for the whole list again), so even the owner's 32,000 films fit. A later search or start takes
  * no download; once a day, while nothing plays, the list is read again.
  * The titles arrive a category at a time; see {@link TitleIndex.build}.
  */
-const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const KEEP_MS = 60 * 24 * 60 * 60 * 1000;
 /** Kept titles older than this are read again once nothing plays. */
 const REFRESH_MS = 24 * 60 * 60 * 1000;
 const VERSION = 2;
