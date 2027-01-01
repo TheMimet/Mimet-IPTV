@@ -55,6 +55,12 @@ test('returning to the app preserves an existing playback session without resolv
         'src',
         /live/
     );
+    // Chromium refuses the HLS form, so the player moves on to MPEG-TS by
+    // itself: compare the address only once that has happened.
+    await expect(page.locator('video[src], video source')).toHaveAttribute(
+        'src',
+        /live.*\.ts$/
+    );
     let registrations = 0;
     page.on('request', (request) => {
         if (request.url().endsWith('/provider-targets')) registrations++;
