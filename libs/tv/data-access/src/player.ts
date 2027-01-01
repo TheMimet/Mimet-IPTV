@@ -2,9 +2,10 @@ import { Media, Playback, Progress } from '@iptvnator/tv/util';
 import { playbackState } from './playback-state';
 import { tvLog } from './tv-log';
 import * as live from './live-format';
+import { Refusal } from './film-refusal';
 import { PositionRestore } from './position-restore';
 import { prepareTracks } from './prepared-tracks';
-import { StartWatch } from './video-start';
+import { seekTarget, showsPicture, StartWatch } from './video-start';
 
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
@@ -62,14 +63,7 @@ export class NativePlayer {
                 const source = this.video.getAttribute('src')
                     ? this.video.src
                     : this.video.querySelector('source')?.src;
-                if (
-                    !this.item ||
-                    !source ||
-                    this.video.currentSrc !== source ||
-                    this.video.readyState < 2 ||
-                    this.video.paused ||
-                    this.video.ended
-                )
+                if (!this.item || !source || !showsPicture(this.video, source))
                     return;
                 this.confirmed = true;
                 if (this.liveFallback && /\.ts$/i.test(live.pathOf(source)))
@@ -114,8 +108,7 @@ export class NativePlayer {
                 if (this.tryTransportStream() || this.reconnect()) return;
                 if (this.item.kind === 'live' && !this.confirmed)
                     live.forgetLiveTs();
-                this.startWatch.stop();
-                this.failure(live.UNPLAYABLE);
+                this.giveUp();
             },
             timeupdate: () => {
                 this.restore.try(true);
@@ -172,14 +165,14 @@ export class NativePlayer {
     /** The title opens anew: it counts as playing only once it plays again. */
     private startAgain() {
         this.confirmed = false;
-        this.startRetries = 0;
+        this.refusal.reset();
         this.opened = Date.now();
     }
     async play(item: Media, playback: Playback, resume: number, revision = 0) {
         this.stop();
         if (this.lastPlayback?.url !== playback.url) this.reconnects = [];
         this.liveFallback = false;
-        this.startRetries = 0;
+        this.refusal.reset();
         const generation = ++this.generation;
         this.item = item;
         this.completed = false;
@@ -190,7 +183,7 @@ export class NativePlayer {
         this.opened = Date.now();
         tvLog().info(
             'player',
-            `Opening ${item.kind} (${live.mediaType(playback.url)})`
+            `Opening ${item.kind} (${live.mediaType(playback.url)}) #${item.providerId.slice(-4)}`
         );
         if (item.kind !== 'live' && Number.isFinite(resume) && resume > 0)
             this.restore.start(resume);
@@ -215,7 +208,7 @@ export class NativePlayer {
             if (
                 reason !== 'AbortError' &&
                 this.generation === generation &&
-                !this.startRetries &&
+                !this.refusal.tries &&
                 !this.liveFallback &&
                 !this.confirmed
             ) {
@@ -228,14 +221,14 @@ export class NativePlayer {
         this.changed();
     }
     private liveFallback = false;
-    private startRetries = 0;
+    private refusal = new Refusal();
     private startWatch = new StartWatch();
     /** A title that neither plays nor fails: on the owner's TV it loaded forever. */
     private watchStart() {
         const generation = this.generation;
         const item = this.item;
         const gone = () => this.generation !== generation || this.confirmed;
-        const fail = () => this.failure(live.UNPLAYABLE);
+        const fail = () => this.giveUp();
         if (item?.kind === 'live')
             this.startWatch.live(gone, () => {
                 if (!this.tryTransportStream()) fail();
@@ -268,10 +261,10 @@ export class NativePlayer {
         if (!item || !url) return false;
         if (!this.confirmed) {
             // One-connection providers refuse while the last stream closes.
-            if (this.startRetries >= 2) return false;
-            this.startRetries++;
-            tvLog().warn('player', `Refused; retry ${this.startRetries}/2`);
-            this.reopen(item, url, 2500);
+            const wait = this.refusal.next(item.kind === 'live');
+            if (wait === undefined) return false;
+            this.reopen(item, url, wait);
+            if (item.kind !== 'live') this.askWhy(url);
             return true;
         }
         const now = Date.now();
@@ -290,6 +283,21 @@ export class NativePlayer {
             this.watchStart();
         }
         return true;
+    }
+    private askWhy(url: string) {
+        const generation = this.generation;
+        void this.refusal.ask(
+            url,
+            () =>
+                this.generation !== generation || this.confirmed || !!this.away,
+            () => this.reconnectTimer && this.giveUp()
+        );
+    }
+    private giveUp() {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = undefined;
+        this.startWatch.stop();
+        this.failure(this.refusal.message ?? live.UNPLAYABLE);
     }
     private reopen(item: Media, url: string, delay: number, position = 0) {
         const generation = this.generation;
@@ -383,12 +391,7 @@ export class NativePlayer {
             !Number.isFinite(seconds)
         )
             return;
-        const target = Math.max(
-            0,
-            Number.isFinite(this.video.duration) && this.video.duration > 0
-                ? Math.min(this.video.duration, seconds)
-                : seconds
-        );
+        const target = seekTarget(this.video, seconds);
         if (target > 0) {
             this.restore.start(target);
             this.restore.try();

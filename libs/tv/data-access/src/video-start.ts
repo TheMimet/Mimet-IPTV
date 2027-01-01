@@ -30,6 +30,19 @@ export function seekReady(v: HTMLVideoElement, target: number) {
     );
 }
 
+/** `seconds` within the film. */
+export const seekTarget = (v: HTMLVideoElement, seconds: number) =>
+    Math.max(
+        0,
+        Number.isFinite(v.duration) && v.duration > 0
+            ? Math.min(v.duration, seconds)
+            : seconds
+    );
+
+/** Whether `source` itself is running, not one that was just replaced. */
+export const showsPicture = (v: HTMLVideoElement, source: string) =>
+    v.currentSrc === source && v.readyState >= 2 && !v.paused && !v.ended;
+
 /** Waits for a title to start; each new wait replaces the last one. */
 export class StartWatch {
     private timer?: ReturnType<typeof setTimeout>;
