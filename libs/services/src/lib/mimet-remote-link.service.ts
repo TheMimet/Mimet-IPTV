@@ -276,9 +276,11 @@ export class MimetRemoteLinkService {
         const topics = this.accounts
             .map((account) => account.topics.state)
             .slice(0, REMOTE_DETOUR_TOPICS);
+        // The relay files messages a moment late; repeats are dropped below.
+        const since = this.newest ? Math.max(1, this.newest - 5) : '30s';
         try {
             const response = await this.ask(
-                `${base}?t=${topics.join(',')}&since=${this.newest || '30s'}&why=${this.detour}`,
+                `${base}?t=${topics.join(',')}&since=${since}&why=${this.detour}`,
                 {},
                 DETOUR_TIMEOUT_MS
             );
