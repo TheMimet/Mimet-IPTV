@@ -17,6 +17,7 @@ import {
     relayEvent,
     remoteLinkTopics,
     sealRemote,
+    signInAccount,
     watchSyncAccount,
     type Playlist,
     type RemoteCommand,
@@ -94,7 +95,8 @@ export class MimetRemoteLinkService {
 
     /**
      * Every Xtream account on this device. The TV may be on any of them, so
-     * the remote asks on all and keeps to the one the TV answers on.
+     * the remote asks on all and keeps to the one the TV answers on. Each is
+     * tried with and without its server address, which may differ on the TV.
      */
     private async findAccounts(): Promise<RemoteAccount[]> {
         const rows = (await firstValueFrom(
@@ -103,19 +105,20 @@ export class MimetRemoteLinkService {
         const found = new Map<string, RemoteAccount>();
         for (const playlist of rows) {
             if (!playlist.serverUrl || playlist.macAddress) continue;
-            const account = watchSyncAccount(
-                playlist.serverUrl,
-                playlist.username,
-                playlist.password
-            );
-            if (!account) continue;
-            const known = found.get(account.id);
-            if (known) known.playlistIds.push(playlist._id);
-            else
-                found.set(account.id, {
-                    topics: remoteLinkTopics(account),
-                    playlistIds: [playlist._id],
-                });
+            const { serverUrl, username, password } = playlist;
+            for (const account of [
+                watchSyncAccount(serverUrl, username, password),
+                signInAccount(username, password),
+            ]) {
+                if (!account) continue;
+                const known = found.get(account.id);
+                if (known) known.playlistIds.push(playlist._id);
+                else
+                    found.set(account.id, {
+                        topics: remoteLinkTopics(account),
+                        playlistIds: [playlist._id],
+                    });
+            }
         }
         return (this.accounts = [...found.values()]);
     }

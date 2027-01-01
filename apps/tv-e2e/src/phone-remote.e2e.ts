@@ -4,6 +4,7 @@ import {
     parseRemoteState,
     remoteLinkTopics,
     sealRemote,
+    signInAccount,
     watchSyncAccount,
     type RemoteCommand,
     type WatchSyncAccount,
@@ -20,6 +21,10 @@ const topics = remoteLinkTopics(
         account.password
     ) as WatchSyncAccount
 );
+/** The same sign-in, as a phone with another server address knows it. */
+const otherAddress = remoteLinkTopics(
+    signInAccount(account.username, account.password) as WatchSyncAccount
+);
 
 let relay: Awaited<ReturnType<typeof startRelay>>;
 test.beforeEach(async () => {
@@ -27,20 +32,18 @@ test.beforeEach(async () => {
 });
 test.afterEach(() => relay.close());
 
-const press = (command: RemoteCommand) =>
-    fetch(`${relay.url}/${topics.commands}`, {
+const press = (command: RemoteCommand, on = topics) =>
+    fetch(`${relay.url}/${on.commands}`, {
         method: 'POST',
-        body: sealRemote(topics, command),
+        body: sealRemote(on, command),
     });
-async function answers() {
-    const log = await fetch(
-        `${relay.url}/${topics.state}/json?poll=1&since=12h`
-    );
+async function answers(on = topics) {
+    const log = await fetch(`${relay.url}/${on.state}/json?poll=1&since=12h`);
     return (await log.text())
         .split('\n')
         .filter(Boolean)
         .map((line) =>
-            parseRemoteState(openRemote(topics, JSON.parse(line).message)?.p)
+            parseRemoteState(openRemote(on, JSON.parse(line).message)?.p)
         );
 }
 
@@ -84,5 +87,12 @@ test('a remote opened before the TV app is answered, then steers it', async ({
     await press({ c: 'search', q: 'rain', kind: 'movie' });
     await expect
         .poll(async () => (await answers()).pop()?.view, { timeout: 15000 })
+        .toBe('search');
+
+    await press({ c: 'search', q: 'city', kind: 'series' }, otherAddress);
+    await expect
+        .poll(async () => (await answers(otherAddress)).pop()?.view, {
+            timeout: 15000,
+        })
         .toBe('search');
 });

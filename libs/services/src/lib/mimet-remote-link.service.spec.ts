@@ -4,6 +4,7 @@ import {
     openRemote,
     remoteLinkTopics,
     sealRemote,
+    signInAccount,
     watchSyncAccount,
     type WatchSyncAccount,
 } from '@iptvnator/shared/interfaces';
@@ -107,6 +108,23 @@ describe('MimetRemoteLinkService', () => {
             'a'
         );
         expect(sentTo('first')).toHaveLength(2);
+    });
+
+    it('finds a TV that knows the provider by another address', async () => {
+        const topics = remoteLinkTopics(
+            signInAccount('second', 'pass') as WatchSyncAccount
+        );
+        await service.connect();
+        FakeEvents.last.onmessage?.({
+            data: JSON.stringify({
+                event: 'message',
+                message: sealRemote(topics, { view: 'home' }),
+            }),
+        });
+        expect(service.status()).toBe('online');
+        expect(service.playlistId()).toBe('b');
+        await service.send({ c: 'toggle' });
+        expect(post.mock.calls.pop()?.[0]).toContain(topics.commands);
     });
 
     it('keeps asking, and a late answer brings the remote up', async () => {
